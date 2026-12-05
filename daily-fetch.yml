@@ -1,0 +1,41 @@
+name: Daily Taiwan Stock Fetch
+
+on:
+  schedule:
+    # 台灣時間 (UTC+8) 每週一至五 14:30（收盤行情更新）與 16:30（三大法人籌碼更新）
+    - cron: '30 6 * * 1-5'
+    - cron: '30 8 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch TWSE & TPEx daily stock data
+        run: python scripts/fetch_twse.py
+
+      - name: Commit updated data/stocks.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/stocks.json
+          if git diff --staged --quiet; then
+            echo "No data changes detected."
+          else
+            git commit -m "chore(data): update daily TWSE/TPEx quotes"
+            git push
+          fi
