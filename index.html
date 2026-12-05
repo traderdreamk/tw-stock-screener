@@ -1758,7 +1758,6 @@
           <p id="newsHubUpdated" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">來源：TWSE / TPEx 官方每日重訊 ＋ 公開財經 RSS 標題（點標題直達原文）</p>
         </div>
         <div class="flex items-center gap-1.5">
-          <a id="newsHubTriggerLink" href="https://github.com/traderdreamk/tw-stock-screener/actions/workflows/news-refresh.yml" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 whitespace-nowrap" title="前往 GitHub Actions 立即抓取最新重訊與新聞（約15秒）">手動抓新聞 ↗</a>
           <button type="button" id="newsHubRefreshBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap" title="重新讀取 GitHub 上最新的排程新聞檔">重新整理</button>
           <button type="button" id="closeNewsHubBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="關閉">✕</button>
         </div>
@@ -6934,7 +6933,7 @@
           showToast(`已更新至 ${String(nextTs).replace('T', ' ').slice(5, 16)} 最新新聞！`, 'success');
         } else {
           const tLabel = nextTs ? String(nextTs).replace('T', ' ').slice(5, 16) : '--';
-          showToast(`已是最新排程檔（${tLabel}）；平日每2小時自動更新，想立刻抓請點「手動抓新聞 ↗」`);
+          showToast(`已是最新新聞（${tLabel}）；平日每2小時、週末定時自動更新`);
         }
       });
       document.querySelectorAll('.nhf-btn').forEach((b) => b.addEventListener('click', () => { state.newsFilter = b.dataset.nhf; renderNewsHub(); }));
@@ -7139,12 +7138,6 @@
       injectPwaManifestIfHosted();
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
-      try {
-        const hm = window.location.hostname.match(/^([^.]+)\.github\.io$/);
-        const seg = (window.location.pathname || '').split('/').filter(Boolean)[0];
-        const tl = document.getElementById('newsHubTriggerLink');
-        if (hm && seg && tl) tl.href = `https://github.com/${hm[1]}/${seg}/actions/workflows/news-refresh.yml`;
-      } catch (e) {}
       loadNewsData(false);
       renderMacroMiniStrip();
       loadMacroData(false);
