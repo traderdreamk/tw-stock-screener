@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener 每日盤後資料自動抓取腳本
-資料來源（全官方免費、免 API Key）：
-  - 上市行情：https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL
-  - 上市估值：https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL
-  - 上市三大法人：https://www.twse.com.tw/rwd/zh/fund/T86?response=json&date=YYYYMMDD&selectType=ALLBUT0999
-  - 上櫃行情：https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes
-  - 上櫃估值：https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis
-  - 上櫃三大法人：https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading
+台股智選 TW-Screener v2.5 — 動能鎖漲停 ＋ VIP 21大分點每日買賣超自動抓取腳本
+功能：
+  1. 上市（TWSE）+ 上櫃（TPEx）每日收盤行情、成交值、估值
+  2. 官方完整產業分類（t187ap03_L + mopsfin_t187ap03_O）
+  3. 三大法人買賣超（TWSE T86 + TPEx 3insti）
+  4. 融資融券餘額與今日增減（TWSE MI_MARGN + TPEx margin_balance）
+  5. 自動累積近 25 日歷史檔（data/history.json），自動計算量比、5MA、首根漲停、金包銀
+  6. 全自動抓取 21 家指定 VIP 券商分點每日買賣超排行（嘉實 eBrokerDJ，免驗證碼）
+     並輸出 data/brokers.json 與自動合併至每檔個股的 vipBuyBrokers / vipSellBrokers
 """
 
 from __future__ import annotations
 
+import html
 import json
-import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -24,23 +25,55 @@ import requests
 
 TZ_TW = timezone(timedelta(hours=8))
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; TW-Screener-Bot/1.0; +https://github.com/)",
-    "Accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/json,*/*",
+    "Accept-Language": "zh-TW,zh;q=0.9",
 }
-TIMEOUT = 30
+TIMEOUT = 25
 
-# 常見指標股與 ETF 簡易產業對照（其餘標示為上市／上櫃一般股，使用者可自由擴充）
-SECTOR_HINT = {
-    "2330": "半導體", "2454": "半導體", "2303": "半導體", "3711": "半導體",
-    "5274": "半導體", "3529": "半導體", "2379": "半導體", "3034": "半導體",
-    "2317": "AI伺服器", "2382": "AI伺服器", "3231": "AI伺服器", "6669": "AI伺服器",
-    "2308": "電子零組件", "3008": "電子零組件", "3017": "電子零組件", "8069": "電子零組件",
-    "2357": "電腦及週邊", "6121": "電腦及週邊", "2353": "電腦及週邊", "2324": "電腦及週邊",
-    "2345": "網通設備", "2881": "金融保險", "2882": "金融保險", "2891": "金融保險",
-    "2886": "金融保險", "2884": "金融保險", "2885": "金融保險", "2892": "金融保險",
-    "2603": "航運業", "2609": "航運業", "2615": "航運業", "2618": "航運業",
-    "1519": "綠能重電", "1513": "綠能重電", "1503": "綠能重電", "1504": "綠能重電",
-    "6446": "生技醫療", "6472": "生技醫療", "3293": "文化創意",
+# 嘉實 eBrokerDJ 鏡像站台（主站優先，失敗自動切換備援）
+DJ_MIRRORS = [
+    "https://fubon-ebrokerdj.fbs.com.tw",
+    "https://djinfo.cathaysec.com.tw",
+    "https://concords.moneydj.com",
+]
+
+# 使用者專屬 21 家 VIP 追蹤分點名單：(顯示名稱, 主券商代碼 a, 頁面比對關鍵字, 屬性)
+VIP_BROKERS_CONFIG = [
+    ("凱基-永和", "9200", "凱基-永和", "波段主力"),
+    ("永豐金-敦北", "9A00", "永豐金-敦北", "主力分點"),
+    ("元大-土城永寧", "9800", "元大-土城永寧", "隔日沖"),
+    ("富邦", "9600", "富邦", "總公司/法人"),
+    ("凱基-松山", "9200", "凱基-松山", "隔日沖"),
+    ("凱基-台北", "9200", "凱基-台北", "隔日沖"),
+    ("凱基", "9200", "凱基", "總公司/法人"),
+    ("群益金鼎", "9100", "群益金鼎", "總公司/法人"),
+    ("凱基-市政", "9200", "凱基-市政", "隔日沖"),
+    ("凱基-信義", "9200", "凱基-信義", "波段主力"),
+    ("富邦-建國", "9600", "富邦-建國", "隔日沖"),
+    ("群益金鼎-大安", "9100", "群益金鼎-大安", "主力分點"),
+    ("國票-安和", "7790", "國票-安和", "隔日沖"),
+    ("元大", "9800", "元大證券", "總公司/法人"),
+    ("統一", "5850", "統一", "總公司/法人"),
+    ("統一-台中", "5850", "統一-台中", "主力分點"),
+    ("凱基-三多", "9200", "凱基-三多", "隔日沖"),
+    ("國票-敦北法人", "7790", "國票-敦北法人", "外資/法人"),
+    ("凱基-城中", "9200", "凱基-城中", "隔日沖"),
+    ("統一-城中", "5850", "統一-城中", "波段主力"),
+    ("富邦-新店", "9600", "富邦-新店", "主力分點"),
+]
+
+INDUSTRY_MAP = {
+    "01": "水泥工業", "02": "食品工業", "03": "塑膠工業", "04": "紡織纖維",
+    "05": "電機機械", "06": "電器電纜", "07": "化學生技醫療", "08": "玻璃陶瓷",
+    "09": "造紙工業", "10": "鋼鐵工業", "11": "橡膠工業", "12": "汽車工業",
+    "13": "電子工業", "14": "建材營造業", "15": "航運業", "16": "觀光餐旅",
+    "17": "金融保險業", "18": "貿易百貨業", "19": "綜合", "20": "其他業",
+    "21": "化學工業", "22": "生技醫療業", "23": "油電燃氣業", "24": "半導體業",
+    "25": "電腦及週邊設備業", "26": "光電業", "27": "通信網路業", "28": "電子零組件業",
+    "29": "電子通路業", "30": "資訊服務業", "31": "其他電子業", "32": "文化創意業",
+    "33": "農業科技業", "34": "電子商務", "35": "綠能環保", "36": "數位雲端",
+    "37": "運動休閒", "38": "居家生活",
 }
 
 
@@ -56,29 +89,18 @@ def to_float(val: Any) -> float:
         return 0.0
 
 
-def to_int(val: Any) -> int:
-    return int(round(to_float(val)))
-
-
 def roc_to_iso(roc_str: str) -> str:
-    """Convert ROC date string like '1151204' or '115/12/04' to '2026-12-04'."""
     digits = re.sub(r"\D", "", str(roc_str or ""))
     if len(digits) == 7:
-        year = int(digits[:3]) + 1911
-        return f"{year:04d}-{digits[3:5]}-{digits[5:7]}"
+        return f"{int(digits[:3]) + 1911:04d}-{digits[3:5]}-{digits[5:7]}"
     if len(digits) == 8:
         return f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
     return datetime.now(TZ_TW).strftime("%Y-%m-%d")
 
 
 def is_valid_symbol(code: str) -> bool:
-    """保留一般 4 碼普通股與常見 ETF（00 開頭 4~6 碼）。"""
     c = code.strip()
-    if re.fullmatch(r"[1-9]\d{3}", c):
-        return True
-    if re.fullmatch(r"00\d{2,4}[A-Z]?", c):
-        return True
-    return False
+    return bool(re.fullmatch(r"[1-9]\d{3}", c) or re.fullmatch(r"00\d{2,4}[A-Z]?", c))
 
 
 def safe_get_json(url: str, params: dict | None = None) -> Any:
@@ -93,20 +115,201 @@ def safe_get_json(url: str, params: dict | None = None) -> Any:
     return None
 
 
+def safe_get_dj_html(path_and_query: str) -> tuple[str, str]:
+    """從嘉實鏡像站台抓取 Big5/CP950 HTML，回傳 (base_url, decoded_html)。"""
+    for mirror in DJ_MIRRORS:
+        url = f"{mirror}{path_and_query}"
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+            if resp.status_code == 200 and len(resp.content) > 1500:
+                text = resp.content.decode("cp950", errors="ignore")
+                if "券商進出排行" in text or "GenLink2stk" in text or "sel_Broker" in text:
+                    return mirror, text
+        except Exception as exc:
+            print(f"[WARN] DJ mirror {mirror} failed: {exc}")
+    return DJ_MIRRORS[0], ""
+
+
+def parse_dj_branch_options(page_html: str) -> dict[str, str]:
+    """從 zgb0.djhtm 頁面解析所有分點名稱 -> b 參數代碼（自動支援 16 進位編碼代碼）。"""
+    mapping: dict[str, str] = {}
+    for val, label in re.findall(r'<option[^>]*value=["\']?([^"\'>\s]+)["\']?[^>]*>([^<]+)</option>', page_html, flags=re.IGNORECASE):
+        clean_label = html.unescape(label).strip()
+        if clean_label and val:
+            mapping[clean_label] = val.strip()
+    return mapping
+
+
+def parse_dj_zgb_rows(page_html: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """解析 zgb0.djhtm 的買超與賣超表格，回傳 (buy_list, sell_list)，單位：仟元。"""
+    buy_list: list[dict[str, Any]] = []
+    sell_list: list[dict[str, Any]] = []
+
+    # 逐列解析 <tr>...</tr>，相容 GenLink2stk('AS2330','台積電') 與一般文字連結
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", page_html, flags=re.IGNORECASE | re.DOTALL):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.IGNORECASE | re.DOTALL)
+        if len(tds) < 4:
+            continue
+
+        # 一個 <tr> 可能並排「買超 4 欄」與「賣超 4 欄」（共 8 欄），也可能分開為 4 欄
+        chunks = [tds[0:4]]
+        if len(tds) >= 8:
+            chunks.append(tds[4:8])
+
+        for chunk in chunks:
+            raw_stk = chunk[0]
+            m_js = re.search(r"GenLink2stk\(['\"](?:AS)?([0-9A-Za-z]+)['\"],\s*['\"]([^'\"]+)['\"]\)", raw_stk)
+            if m_js:
+                code, name = m_js.group(1).strip(), html.unescape(m_js.group(2)).strip()
+            else:
+                txt = html.unescape(re.sub(r"<[^>]+>", "", raw_stk)).strip()
+                m_txt = re.match(r"^([0-9]{4,6}[A-Za-z]?)\s*(.+)$", txt)
+                if not m_txt:
+                    continue
+                code, name = m_txt.group(1).strip(), m_txt.group(2).strip()
+
+            if not is_valid_symbol(code):
+                continue
+
+            nums = [
+                int(round(to_float(html.unescape(re.sub(r"<[^>]+>", "", c)).strip())))
+                for c in chunk[1:4]
+            ]
+            buy_k, sell_k, net_k = nums[0], nums[1], nums[2]
+            if buy_k == 0 and sell_k == 0 and net_k == 0:
+                continue
+
+            item = {"code": code, "name": name, "buyK": buy_k, "sellK": sell_k, "netK": net_k}
+            if net_k > 0:
+                buy_list.append(item)
+            elif net_k < 0:
+                sell_list.append(item)
+
+    # 依淨額絕對值排序並去重
+    def dedup_sort(items: list[dict[str, Any]], reverse_abs: bool = True) -> list[dict[str, Any]]:
+        seen: dict[str, dict[str, Any]] = {}
+        for it in items:
+            if it["code"] not in seen or abs(it["netK"]) > abs(seen[it["code"]]["netK"]):
+                seen[it["code"]] = it
+        return sorted(seen.values(), key=lambda x: abs(x["netK"]), reverse=reverse_abs)[:40]
+
+    return dedup_sort(buy_list), dedup_sort(sell_list)
+
+
+def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """抓取 21 家 VIP 分點每日買賣超（仟元），回傳 (brokers_payload, stock_vip_map)。"""
+    # Step 1: 先抓取 7 家主券商總頁面，動態解析每個分點的真實 b 代碼
+    hq_codes = sorted({hq for _, hq, _, _ in VIP_BROKERS_CONFIG})
+    hq_options: dict[str, dict[str, str]] = {}
+    hq_html_cache: dict[str, tuple[str, str]] = {}
+
+    for hq in hq_codes:
+        mirror, page_html = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={hq}&c=E&d=1")
+        hq_html_cache[hq] = (mirror, page_html)
+        hq_options[hq] = parse_dj_branch_options(page_html)
+        time.sleep(0.4)
+
+    branches_out: list[dict[str, Any]] = []
+    stock_vip_map: dict[str, dict[str, Any]] = {}
+
+    for display_name, hq, match_key, role in VIP_BROKERS_CONFIG:
+        opts = hq_options.get(hq, {})
+        b_code = None
+
+        # 精準比對分點名稱（若為總公司則優先用 b=hq）
+        if match_key in opts:
+            b_code = opts[match_key]
+        elif display_name in opts:
+            b_code = opts[display_name]
+        else:
+            norm_target = match_key.replace("-", "")
+            for k, v in opts.items():
+                if k.replace("-", "") == norm_target or k.startswith(match_key):
+                    b_code = v
+                    break
+
+        if not b_code:
+            b_code = hq  # 總公司預設 b=a
+
+        # 若剛好等於總公司且已抓過，直接重用快取
+        if b_code == hq and hq_html_cache.get(hq, ("", ""))[1]:
+            mirror, page_html = hq_html_cache[hq]
+        else:
+            mirror, page_html = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1")
+            time.sleep(0.55)
+
+        buy_list, sell_list = parse_dj_zgb_rows(page_html) if page_html else ([], [])
+        page_url = f"https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}"
+
+        branches_out.append({
+            "name": display_name,
+            "role": role,
+            "hq": hq,
+            "b": b_code,
+            "url": page_url,
+            "buyCount": len(buy_list),
+            "sellCount": len(sell_list),
+            "buy": buy_list,
+            "sell": sell_list,
+        })
+
+        for it in buy_list:
+            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netK": 0})
+            rec["buy"].append({"name": display_name, "role": role, "netK": it["netK"]})
+            rec["netK"] += it["netK"]
+        for it in sell_list:
+            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netK": 0})
+            rec["sell"].append({"name": display_name, "role": role, "netK": it["netK"]})
+            rec["netK"] += it["netK"]
+
+        print(f"[INFO] VIP Broker {display_name} (a={hq}&b={b_code}): buy={len(buy_list)}, sell={len(sell_list)}")
+
+    # 整理每檔個股的 VIP 買賣清單（依金額排序）
+    for code, rec in stock_vip_map.items():
+        rec["buy"].sort(key=lambda x: x["netK"], reverse=True)
+        rec["sell"].sort(key=lambda x: x["netK"])
+
+    brokers_payload = {
+        "trade_date": trade_date,
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "unit": "仟元",
+        "is_demo": False,
+        "branches": branches_out,
+    }
+    return brokers_payload, stock_vip_map
+
+
+def fetch_industry_map() -> dict[str, str]:
+    result: dict[str, str] = {}
+    twse_prof = safe_get_json("https://openapi.twse.com.tw/v1/opendata/t187ap03_L") or []
+    for r in twse_prof:
+        code = str(r.get("公司代號", "")).strip()
+        ind = str(r.get("產業別", "")).strip().zfill(2)
+        if code:
+            result[code] = INDUSTRY_MAP.get(ind, ind if len(ind) > 2 else "上市一般")
+
+    tpex_prof = safe_get_json("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O") or []
+    for r in tpex_prof:
+        code = str(r.get("SecuritiesCompanyCode", "")).strip()
+        ind = str(r.get("SecuritiesIndustryCode", "")).strip().zfill(2)
+        if code:
+            result[code] = INDUSTRY_MAP.get(ind, ind if len(ind) > 2 else "上櫃一般")
+
+    print(f"[INFO] Loaded official industry map for {len(result)} companies")
+    return result
+
+
 def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
-    """抓取上市三大法人買賣超（單位換算為張，避免外資／自營商子欄位重複加總）。"""
     base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
     payload = None
     for offset in range(5):
-        dt = base_dt - timedelta(days=offset)
-        ymd = dt.strftime("%Y%m%d")
+        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
         res = safe_get_json(
             "https://www.twse.com.tw/rwd/zh/fund/T86",
             params={"response": "json", "date": ymd, "selectType": "ALLBUT0999"},
         )
         if isinstance(res, dict) and res.get("stat") == "OK" and res.get("data"):
             payload = res
-            print(f"[INFO] TWSE T86 loaded for {ymd} ({len(res['data'])} rows)")
             break
         time.sleep(1.5)
 
@@ -114,8 +317,6 @@ def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
         return {}
 
     fields = payload.get("fields", [])
-    idx_code = 0
-    # 依官方欄位名稱定位，避免寫死索引
     idx_f1 = next((i for i, f in enumerate(fields) if "外陸資買賣超股數" in f), 4)
     idx_f2 = next((i for i, f in enumerate(fields) if "外資自營商買賣超股數" in f), 7)
     idx_trust = next((i for i, f in enumerate(fields) if "投信買賣超股數" in f), 10)
@@ -126,36 +327,87 @@ def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
     for row in payload["data"]:
         if len(row) <= idx_total:
             continue
-        code = str(row[idx_code]).strip()
-        foreign_shares = to_float(row[idx_f1]) + to_float(row[idx_f2])
-        trust_shares = to_float(row[idx_trust])
-        dealer_shares = to_float(row[idx_dealer])
-        total_shares = to_float(row[idx_total])
+        code = str(row[0]).strip()
         result[code] = {
-            "foreign": int(round(foreign_shares / 1000.0)),
-            "trust": int(round(trust_shares / 1000.0)),
-            "dealer": int(round(dealer_shares / 1000.0)),
-            "instTotal": int(round(total_shares / 1000.0)),
+            "foreign": int(round((to_float(row[idx_f1]) + to_float(row[idx_f2])) / 1000.0)),
+            "trust": int(round(to_float(row[idx_trust]) / 1000.0)),
+            "dealer": int(round(to_float(row[idx_dealer]) / 1000.0)),
+            "instTotal": int(round(to_float(row[idx_total]) / 1000.0)),
         }
     return result
 
 
-def fetch_twse_stocks() -> tuple[str, list[dict[str, Any]]]:
+def fetch_twse_margin(trade_date_iso: str) -> dict[str, dict[str, int]]:
+    base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
+    payload = None
+    for offset in range(5):
+        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
+        res = safe_get_json(
+            "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN",
+            params={"response": "json", "date": ymd, "selectType": "ALL"},
+        )
+        if isinstance(res, dict) and res.get("stat") == "OK" and res.get("tables"):
+            payload = res
+            break
+        time.sleep(1.5)
+
+    if not payload:
+        return {}
+
+    target = next((tb for tb in payload.get("tables", []) if len(tb.get("fields", [])) >= 14 and tb.get("data")), None)
+    if not target:
+        return {}
+
+    result: dict[str, dict[str, int]] = {}
+    for row in target["data"]:
+        if len(row) < 13:
+            continue
+        code = str(row[0]).strip()
+        m_prev, m_today = int(round(to_float(row[5]))), int(round(to_float(row[6])))
+        s_prev, s_today = int(round(to_float(row[11]))), int(round(to_float(row[12])))
+        result[code] = {
+            "marginBalance": m_today,
+            "marginChg": m_today - m_prev,
+            "shortBalance": s_today,
+            "shortChg": s_today - s_prev,
+        }
+    return result
+
+
+def fetch_tpex_margin() -> dict[str, dict[str, int]]:
+    rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance") or []
+    result: dict[str, dict[str, int]] = {}
+    for r in rows:
+        code = str(r.get("SecuritiesCompanyCode", "")).strip()
+        if not code:
+            continue
+        m_prev = to_float(r.get("MarginPurchaseBalanceOfPreviousDay") or r.get("PrevMarginBalance"))
+        m_today = to_float(r.get("MarginPurchaseBalanceOfTheDay") or r.get("MarginBalance"))
+        s_prev = to_float(r.get("ShortSaleBalanceOfPreviousDay") or r.get("PrevShortBalance"))
+        s_today = to_float(r.get("ShortSaleBalanceOfTheDay") or r.get("ShortBalance"))
+        result[code] = {
+            "marginBalance": int(round(m_today)),
+            "marginChg": int(round(m_today - m_prev)),
+            "shortBalance": int(round(s_today)),
+            "shortChg": int(round(s_today - s_prev)),
+        }
+    return result
+
+
+def fetch_twse_stocks(ind_map: dict[str, str]) -> tuple[str, list[dict[str, Any]]]:
     day_rows = safe_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") or []
     val_rows = safe_get_json("https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL") or []
-
-    val_map: dict[str, dict[str, float]] = {}
-    for r in val_rows:
-        code = str(r.get("Code", "")).strip()
-        if code:
-            val_map[code] = {
-                "pe": to_float(r.get("PEratio")),
-                "yield": to_float(r.get("DividendYield")),
-                "pb": to_float(r.get("PBratio")),
-            }
-
+    val_map = {
+        str(r.get("Code", "")).strip(): {
+            "pe": to_float(r.get("PEratio")),
+            "yield": to_float(r.get("DividendYield")),
+            "pb": to_float(r.get("PBratio")),
+        }
+        for r in val_rows if r.get("Code")
+    }
     trade_date = roc_to_iso(day_rows[0].get("Date", "")) if day_rows else datetime.now(TZ_TW).strftime("%Y-%m-%d")
     inst_map = fetch_twse_t86(trade_date)
+    margin_map = fetch_twse_margin(trade_date)
 
     stocks: list[dict[str, Any]] = []
     for r in day_rows:
@@ -168,66 +420,51 @@ def fetch_twse_stocks() -> tuple[str, list[dict[str, Any]]]:
         change = to_float(r.get("Change"))
         prev_close = close - change
         change_pct = round((change / prev_close) * 100, 2) if prev_close > 0 else 0.0
-        volume_lots = int(round(to_float(r.get("TradeVolume")) / 1000.0))
+        vol_lots = int(round(to_float(r.get("TradeVolume")) / 1000.0))
         turnover_yi = round(to_float(r.get("TradeValue")) / 1e8, 2)
 
         val = val_map.get(code, {})
         inst = inst_map.get(code, {"foreign": 0, "trust": 0, "dealer": 0, "instTotal": 0})
-        sector = "ETF" if code.startswith("00") else SECTOR_HINT.get(code, "上市一般")
+        mgn = margin_map.get(code, {"marginBalance": 0, "marginChg": 0, "shortBalance": 0, "shortChg": 0})
+        sector = "ETF" if code.startswith("00") else ind_map.get(code, "上市一般")
 
         stocks.append({
-            "code": code,
-            "name": str(r.get("Name", "")).strip(),
-            "market": "TWSE",
-            "sector": sector,
-            "open": round(to_float(r.get("OpeningPrice")), 2),
-            "high": round(to_float(r.get("HighestPrice")), 2),
-            "low": round(to_float(r.get("LowestPrice")), 2),
-            "close": round(close, 2),
-            "change": round(change, 2),
-            "changePct": change_pct,
-            "volume": volume_lots,
-            "turnover": turnover_yi,
-            "pe": round(val.get("pe", 0.0), 2),
-            "yield": round(val.get("yield", 0.0), 2),
-            "pb": round(val.get("pb", 0.0), 2),
-            **inst,
+            "code": code, "name": str(r.get("Name", "")).strip(), "market": "TWSE", "sector": sector,
+            "open": round(to_float(r.get("OpeningPrice")), 2), "high": round(to_float(r.get("HighestPrice")), 2),
+            "low": round(to_float(r.get("LowestPrice")), 2), "close": round(close, 2),
+            "change": round(change, 2), "changePct": change_pct, "volume": vol_lots, "turnover": turnover_yi,
+            "pe": round(val.get("pe", 0.0), 2), "yield": round(val.get("yield", 0.0), 2), "pb": round(val.get("pb", 0.0), 2),
+            **inst, **mgn,
         })
-
-    print(f"[INFO] TWSE parsed {len(stocks)} stocks for {trade_date}")
     return trade_date, stocks
 
 
-def fetch_tpex_stocks() -> list[dict[str, Any]]:
+def fetch_tpex_stocks(ind_map: dict[str, str]) -> list[dict[str, Any]]:
     day_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes") or []
     val_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis") or []
     inst_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading") or []
+    margin_map = fetch_tpex_margin()
 
-    val_map: dict[str, dict[str, float]] = {}
-    for r in val_rows:
-        code = str(r.get("SecuritiesCompanyCode", "")).strip()
-        if code:
-            val_map[code] = {
-                "pe": to_float(r.get("PriceEarningRatio")),
-                "yield": to_float(r.get("YieldRatio")),
-                "pb": to_float(r.get("PriceBookRatio")),
-            }
-
+    val_map = {
+        str(r.get("SecuritiesCompanyCode", "")).strip(): {
+            "pe": to_float(r.get("PriceEarningRatio")),
+            "yield": to_float(r.get("YieldRatio")),
+            "pb": to_float(r.get("PriceBookRatio")),
+        }
+        for r in val_rows if r.get("SecuritiesCompanyCode")
+    }
     inst_map: dict[str, dict[str, int]] = {}
     for r in inst_rows:
         code = str(r.get("SecuritiesCompanyCode", "")).strip()
         if not code:
             continue
-        # 依欄名關鍵字彈性擷取（TPEx 欄位偶有空白差異）
         f_net = sum(to_float(v) for k, v in r.items() if "ForeignInvestors" in k and "Net" in k)
         t_net = sum(to_float(v) for k, v in r.items() if "SecuritiesInvestmentTrustCompanies" in k and "Net" in k)
         d_net = sum(to_float(v) for k, v in r.items() if "Dealers" in k and "Net" in k and "Total" in k)
         tot = next((to_float(v) for k, v in r.items() if "Total" in k and "Net" in k and "Insti" in k), f_net + t_net + d_net)
         inst_map[code] = {
-            "foreign": int(round(f_net / 1000.0)),
-            "trust": int(round(t_net / 1000.0)),
-            "dealer": int(round(d_net / 1000.0)),
-            "instTotal": int(round(tot / 1000.0)),
+            "foreign": int(round(f_net / 1000.0)), "trust": int(round(t_net / 1000.0)),
+            "dealer": int(round(d_net / 1000.0)), "instTotal": int(round(tot / 1000.0)),
         }
 
     stocks: list[dict[str, Any]] = []
@@ -241,58 +478,133 @@ def fetch_tpex_stocks() -> list[dict[str, Any]]:
         change = to_float(r.get("Change"))
         prev_close = close - change
         change_pct = round((change / prev_close) * 100, 2) if prev_close > 0 else 0.0
-        volume_lots = int(round(to_float(r.get("TradingShares")) / 1000.0))
+        vol_lots = int(round(to_float(r.get("TradingShares")) / 1000.0))
         turnover_yi = round(to_float(r.get("TransactionAmount")) / 1e8, 2)
 
         val = val_map.get(code, {})
         inst = inst_map.get(code, {"foreign": 0, "trust": 0, "dealer": 0, "instTotal": 0})
-        sector = "ETF" if code.startswith("00") else SECTOR_HINT.get(code, "上櫃一般")
+        mgn = margin_map.get(code, {"marginBalance": 0, "marginChg": 0, "shortBalance": 0, "shortChg": 0})
+        sector = "ETF" if code.startswith("00") else ind_map.get(code, "上櫃一般")
 
         stocks.append({
-            "code": code,
-            "name": str(r.get("CompanyName", "")).strip(),
-            "market": "TPEx",
-            "sector": sector,
-            "open": round(to_float(r.get("Open")), 2),
-            "high": round(to_float(r.get("High")), 2),
-            "low": round(to_float(r.get("Low")), 2),
-            "close": round(close, 2),
-            "change": round(change, 2),
-            "changePct": change_pct,
-            "volume": volume_lots,
-            "turnover": turnover_yi,
-            "pe": round(val.get("pe", 0.0), 2),
-            "yield": round(val.get("yield", 0.0), 2),
-            "pb": round(val.get("pb", 0.0), 2),
-            **inst,
+            "code": code, "name": str(r.get("CompanyName", "")).strip(), "market": "TPEx", "sector": sector,
+            "open": round(to_float(r.get("Open")), 2), "high": round(to_float(r.get("High")), 2),
+            "low": round(to_float(r.get("Low")), 2), "close": round(close, 2),
+            "change": round(change, 2), "changePct": change_pct, "volume": vol_lots, "turnover": turnover_yi,
+            "pe": round(val.get("pe", 0.0), 2), "yield": round(val.get("yield", 0.0), 2), "pb": round(val.get("pb", 0.0), 2),
+            **inst, **mgn,
         })
-
-    print(f"[INFO] TPEx parsed {len(stocks)} stocks")
     return stocks
 
 
+def update_history_and_compute_momentum(trade_date: str, stocks: list[dict[str, Any]], data_dir: Path) -> int:
+    hist_path = data_dir / "history.json"
+    history: dict[str, Any] = {"dates": [], "series": {}}
+    if hist_path.exists():
+        try:
+            history = json.loads(hist_path.read_text(encoding="utf-8"))
+        except Exception:
+            history = {"dates": [], "series": {}}
+
+    dates: list[str] = history.get("dates", [])
+    series: dict[str, list[list[Any]]] = history.get("series", {})
+    if trade_date not in dates:
+        dates.append(trade_date)
+    dates = sorted(set(dates))[-25:]
+    valid_dates = set(dates)
+
+    for s in stocks:
+        code = s["code"]
+        rec = [trade_date, s["close"], s["open"], s["volume"], s["changePct"]]
+        arr = [x for x in series.get(code, []) if x[0] in valid_dates and x[0] != trade_date]
+        arr.append(rec)
+        arr.sort(key=lambda x: x[0])
+        series[code] = arr
+
+        last5 = arr[-5:]
+        ma5 = round(sum(x[1] for x in last5) / len(last5), 2) if last5 else s["close"]
+        s["ma5"] = ma5
+        s["aboveMa5"] = s["close"] >= ma5
+
+        prev_vols = [x[3] for x in arr[:-1][-5:] if x[3] > 0]
+        s["volRatio"] = round(s["volume"] / (sum(prev_vols) / len(prev_vols)), 2) if prev_vols else 0.0
+
+        streak = 0
+        for x in reversed(arr):
+            if x[4] >= 9.5:
+                streak += 1
+            else:
+                break
+        s["limitUpStreak"] = streak
+
+        prev_day = arr[-2] if len(arr) >= 2 else None
+        s["isFirstLimitUp"] = (
+            s["changePct"] >= 9.5 and streak == 1
+            and (prev_day is None or prev_day[4] < 9.5)
+            and (s["volRatio"] >= 1.5 or s["volume"] >= 1500)
+        )
+
+        jin_bao_yin = False
+        if s["changePct"] >= 9.5 and len(arr) >= 3:
+            p1, p2 = arr[-2], arr[-3]
+            earlier = arr[-5:-2]
+            if any(x[4] >= 9.5 for x in earlier) and ((p1[1] < p1[2] or p1[4] < 0) or (p2[1] < p2[2] or p2[4] < 0)):
+                jin_bao_yin = True
+        s["isJinBaoYin"] = jin_bao_yin
+
+    hist_path.write_text(json.dumps({"dates": dates, "series": series}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return len(dates)
+
+
 def main() -> None:
-    trade_date, twse_stocks = fetch_twse_stocks()
-    tpex_stocks = fetch_tpex_stocks()
+    ind_map = fetch_industry_map()
+    trade_date, twse_stocks = fetch_twse_stocks(ind_map)
+    tpex_stocks = fetch_tpex_stocks(ind_map)
     all_stocks = twse_stocks + tpex_stocks
 
     if not all_stocks:
         raise RuntimeError("No stock data fetched from TWSE or TPEx; aborting write.")
 
-    all_stocks.sort(key=lambda x: x["volume"], reverse=True)
-    out_path = Path(__file__).resolve().parent.parent / "data" / "stocks.json"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    history_days = update_history_and_compute_momentum(trade_date, all_stocks, data_dir)
 
+    # 抓取 21 家 VIP 追蹤分點每日買賣超並合併到每檔個股
+    brokers_payload, stock_vip_map = fetch_vip_brokers(trade_date)
+    (data_dir / "brokers.json").write_text(
+        json.dumps(brokers_payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    for s in all_stocks:
+        vip = stock_vip_map.get(s["code"])
+        if vip:
+            s["vipBuyBrokers"] = vip["buy"]
+            s["vipSellBrokers"] = vip["sell"]
+            s["vipBuyCount"] = len(vip["buy"])
+            s["vipNetK"] = vip["netK"]
+        else:
+            s["vipBuyBrokers"] = []
+            s["vipSellBrokers"] = []
+            s["vipBuyCount"] = 0
+            s["vipNetK"] = 0
+
+    all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "source": "TWSE OpenAPI & TPEx OpenAPI",
+        "source": "TWSE OpenAPI, TPEx OpenAPI & eBrokerDJ VIP Brokers",
         "is_demo": False,
+        "history_days": history_days,
+        "vip_broker_count": len(brokers_payload["branches"]),
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
-    out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks to {out_path}")
+    (data_dir / "stocks.json").write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    print(f"[OK] Saved {len(all_stocks)} stocks & {len(brokers_payload['branches'])} VIP brokers.")
 
 
 if __name__ == "__main__":
