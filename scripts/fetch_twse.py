@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v5.0 — 全功能自用版（90日K線 × 官方重訊＆RSS新聞速看 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v6.0 — 全功能自用版（含總經戰情室：三大法人金額 × 期交所期權未平倉 × 散戶多空比 × 美股隔夜）（90日K線 × 官方重訊＆RSS新聞速看 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -30,7 +30,7 @@ import requests
 
 TZ_TW = timezone(timedelta(hours=8))
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "User-Agent": os.getenv("TW_SCREENER_UA") or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     "Accept": "text/html,application/json,*/*",
     "Accept-Language": "zh-TW,zh;q=0.9",
 }
@@ -777,7 +777,41 @@ def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
     }
 
 
+LAST_TWSE_MARGIN_SUMMARY: dict[str, Any] = {}
+
+
+def _parse_twse_margin_summary(payload: dict[str, Any], ymd: str = "") -> dict[str, Any]:
+    tables = payload.get("tables") or []
+    summary_tb = next((tb for tb in tables if tb.get("data") and any("融資金額" in str(r[0]) for r in tb.get("data", []) if r)), None)
+    if not summary_tb:
+        return {}
+    out: dict[str, Any] = {}
+    if ymd and len(ymd) == 8:
+        out["date"] = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:8]}"
+    elif payload.get("date") and len(str(payload["date"])) == 8:
+        d = str(payload["date"])
+        out["date"] = f"{d[:4]}-{d[4:6]}-{d[6:8]}"
+    for row in summary_tb.get("data", []):
+        if len(row) < 6:
+            continue
+        lbl = str(row[0]).strip()
+        prev_v = to_float(row[4])
+        today_v = to_float(row[5])
+        if "融資金額" in lbl:
+            # 單位：仟元 -> 除以 100,000 得「億元」
+            out["marginBalYi"] = round(today_v / 100000.0, 2)
+            out["marginChgYi"] = round((today_v - prev_v) / 100000.0, 2)
+        elif lbl.startswith("融資("):
+            out["marginLots"] = int(round(today_v))
+            out["marginLotsChg"] = int(round(today_v - prev_v))
+        elif lbl.startswith("融券("):
+            out["shortLots"] = int(round(today_v))
+            out["shortLotsChg"] = int(round(today_v - prev_v))
+    return out
+
+
 def fetch_twse_margin(trade_date_iso: str) -> dict[str, dict[str, int]]:
+    global LAST_TWSE_MARGIN_SUMMARY
     base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
     payload = None
     for offset in range(5):
@@ -785,6 +819,9 @@ def fetch_twse_margin(trade_date_iso: str) -> dict[str, dict[str, int]]:
         res = safe_get_json("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN", params={"response": "json", "date": ymd, "selectType": "ALL"})
         if isinstance(res, dict) and res.get("stat") == "OK" and res.get("tables"):
             payload = res
+            parsed_sum = _parse_twse_margin_summary(res, ymd)
+            if parsed_sum.get("marginBalYi"):
+                LAST_TWSE_MARGIN_SUMMARY = parsed_sum
             break
         time.sleep(1.5)
     if not payload:
@@ -1721,9 +1758,557 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
             print(f"[WARN] Discord notify failed: {exc}")
 
 
+# ==================== v6.0 MACRO & DERIVATIVES ENGINE ====================
+US_MACRO_SYMBOLS = [
+    ("^SOX", "費城半導體", "SOX", "pts"),
+    ("^IXIC", "那斯達克", "NASDAQ", "pts"),
+    ("^GSPC", "標普 500", "S&P500", "pts"),
+    ("^DJI", "道瓊工業", "DOW", "pts"),
+    ("TSM", "台積電 ADR", "TSM", "usd"),
+    ("NVDA", "輝達", "NVDA", "usd"),
+    ("^VIX", "VIX 恐慌指數", "VIX", "idx"),
+    ("^TNX", "美債10Y殖利率", "US10Y", "pct"),
+    ("TWD=X", "美元／台幣", "USDTWD", "fx"),
+]
+
+
+def _roc_or_ymd_to_iso(raw: str) -> str:
+    s = str(raw or "").strip()
+    m = re.match(r"^(\d{4})[-/]?(\d{2})[-/]?(\d{2})$", s)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    m2 = re.match(r"^(\d{2,3})[/-](\d{1,2})[/-](\d{1,2})$", s)
+    if m2:
+        yr = int(m2.group(1)) + 1911
+        return f"{yr:04d}-{int(m2.group(2)):02d}-{int(m2.group(3)):02d}"
+    return ""
+
+
+def _safe_get_text(url: str, timeout: int = 18) -> str:
+    for attempt in range(2):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=timeout)
+            r.raise_for_status()
+            return r.content.decode("utf-8-sig", errors="replace")
+        except Exception as exc:
+            if attempt == 1:
+                print(f"[WARN] GET text {url} failed: {exc}")
+            else:
+                time.sleep(1.0)
+    return ""
+
+
+def _parse_bfi82u_payload(res: Any) -> dict[str, Any]:
+    if not isinstance(res, dict) or res.get("stat") != "OK" or not res.get("data"):
+        return {}
+    iso = _roc_or_ymd_to_iso(res.get("date", ""))
+    out: dict[str, Any] = {"date": iso} if iso else {}
+    for row in res.get("data", []):
+        if len(row) < 4:
+            continue
+        name = str(row[0]).strip()
+        net_yi = round(to_float(row[3]) / 1e8, 2)
+        if "外資及陸資" in name and "不含" in name:
+            out["twseForeignYi"] = net_yi
+        elif name == "投信":
+            out["twseTrustYi"] = net_yi
+        elif "自營商" in name and "自行" in name:
+            out["twseDealerSelfYi"] = net_yi
+        elif "自營商" in name and "避險" in name:
+            out["twseDealerHedgeYi"] = net_yi
+        elif name == "合計":
+            out["twseInstTotalYi"] = net_yi
+    if "twseDealerSelfYi" in out or "twseDealerHedgeYi" in out:
+        out["twseDealerYi"] = round((out.get("twseDealerSelfYi") or 0.0) + (out.get("twseDealerHedgeYi") or 0.0), 2)
+    return out
+
+
+def _parse_tpex_3insti_summary(res: Any) -> dict[str, Any]:
+    if not isinstance(res, dict) or not res.get("tables"):
+        return {}
+    tb = res["tables"][0]
+    rows = tb.get("data") or []
+    if not rows:
+        return {}
+    iso = _roc_or_ymd_to_iso(tb.get("date") or res.get("date") or "")
+    out: dict[str, Any] = {"date": iso} if iso else {}
+    for row in rows:
+        if len(row) < 4:
+            continue
+        name = str(row[0]).replace("\u3000", "").strip()
+        net_yi = round(to_float(row[3]) / 1e8, 2)
+        if name.startswith("外資及陸資合計"):
+            out["otcForeignYi"] = net_yi
+        elif name == "投信":
+            out["otcTrustYi"] = net_yi
+        elif name.startswith("自營商合計"):
+            out["otcDealerYi"] = net_yi
+        elif "自營商" in name and "自行" in name:
+            out["otcDealerSelfYi"] = net_yi
+        elif "自營商" in name and "避險" in name:
+            out["otcDealerHedgeYi"] = net_yi
+        elif name.startswith("三大法人合計"):
+            out["otcInstTotalYi"] = net_yi
+    return out
+
+
+def fetch_us_macro_snapshot() -> dict[str, Any]:
+    items: list[dict[str, Any]] = []
+    for sym, label, short_tag, unit in US_MACRO_SYMBOLS:
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{requests.utils.quote(sym, safe='')}?interval=1d&range=5d"
+        try:
+            r = requests.get(url, headers={**HEADERS, "Accept": "application/json"}, timeout=10)
+            if r.status_code != 200:
+                continue
+            j = r.json()
+            res = ((j.get("chart") or {}).get("result") or [None])[0]
+            if not res:
+                continue
+            meta = res.get("meta") or {}
+            closes = [c for c in (((res.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []) if c is not None]
+            timestamps = res.get("timestamp") or []
+            price = meta.get("regularMarketPrice")
+            if price is None and closes:
+                price = closes[-1]
+            if price is None:
+                continue
+            prev = None
+            if len(closes) >= 2:
+                # Use the prior daily close (skip duplicate if regularMarketPrice matches last bar)
+                prev = closes[-2]
+            if prev is None or prev == 0:
+                prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+            chg = (float(price) - float(prev)) if (prev is not None and float(prev) != 0) else 0.0
+            pct = (chg / float(prev) * 100.0) if (prev is not None and float(prev) != 0) else 0.0
+            mkt_ts = meta.get("regularMarketTime") or (timestamps[-1] if timestamps else None)
+            dt_str = ""
+            if mkt_ts:
+                dt_str = datetime.fromtimestamp(int(mkt_ts), tz=TZ_TW).strftime("%m/%d %H:%M")
+            dec = 3 if unit == "fx" else 2
+            items.append({
+                "symbol": sym,
+                "short": short_tag,
+                "name": label,
+                "unit": unit,
+                "price": round(float(price), dec),
+                "change": round(chg, dec),
+                "changePct": round(pct, 2),
+                "timeTw": dt_str,
+            })
+        except Exception as exc:
+            print(f"[WARN] US macro {sym} skipped: {exc}")
+        time.sleep(0.12)
+    return {
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "symbols": items,
+    }
+
+
+def fetch_and_update_macro(
+    trade_date_iso: str,
+    data_dir: Path,
+    twse_margin_summary: dict[str, Any] | None = None,
+    us_only: bool = False,
+) -> dict[str, Any]:
+    """Fetch official TWSE / TPEx / TAIFEX macro & derivatives + US overnight snapshot into data/macro.json (rolling 60d)."""
+    macro_path = data_dir / "macro.json"
+    existing: dict[str, Any] = {}
+    if macro_path.exists():
+        try:
+            existing = json.loads(macro_path.read_text(encoding="utf-8"))
+        except Exception:
+            existing = {}
+
+    hist_map: dict[str, dict[str, Any]] = {}
+    for row in (existing.get("history") or []):
+        d = _roc_or_ymd_to_iso(row.get("date", ""))
+        if d:
+            hist_map[d] = dict(row, date=d)
+
+    def merge_day(iso: str, fields: dict[str, Any]) -> None:
+        if not iso:
+            return
+        cur = hist_map.setdefault(iso, {"date": iso})
+        for k, v in fields.items():
+            if k == "date" or v is None:
+                continue
+            cur[k] = v
+
+    # US overnight snapshot (always refreshed when reachable; keeps prior cache if unreachable)
+    us_snap = fetch_us_macro_snapshot()
+    if not us_snap.get("symbols") and existing.get("us_market"):
+        us_snap = existing["us_market"]
+
+    if us_only:
+        out_payload = dict(existing) if existing else {
+            "version": "6.0",
+            "trade_date": trade_date_iso,
+            "is_demo": False,
+            "latest": {},
+            "history": [],
+        }
+        out_payload["version"] = "6.0"
+        out_payload["updated_at"] = datetime.now(TZ_TW).isoformat(timespec="seconds")
+        out_payload["us_market"] = us_snap
+        macro_path.write_text(json.dumps(out_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"[INFO] macro.json updated (US overnight only: {len(us_snap.get('symbols', []))} symbols).")
+        return out_payload
+
+    status: dict[str, bool] = {}
+    ref_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
+
+    # 1. TWSE FMTQIK (TAIEX index + total market turnover in 億元; fetch current & previous month for instant multi-day curve)
+    try:
+        months_to_fetch = [ref_dt.replace(day=1)]
+        if len(hist_map) < 20:
+            prev_m = (ref_dt.replace(day=1) - timedelta(days=1)).replace(day=1)
+            months_to_fetch.insert(0, prev_m)
+        fmt_ok = False
+        for mdt in months_to_fetch:
+            res = safe_get_json("https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK", params={"response": "json", "date": mdt.strftime("%Y%m%d")})
+            if isinstance(res, dict) and res.get("stat") == "OK" and res.get("data"):
+                for row in res["data"]:
+                    if len(row) < 6:
+                        continue
+                    iso = _roc_or_ymd_to_iso(row[0])
+                    if not iso:
+                        continue
+                    turn_yi = round(to_float(row[2]) / 1e8, 1)
+                    idx_close = round(to_float(row[4]), 2)
+                    idx_chg = round(to_float(row[5]), 2)
+                    prev_close = idx_close - idx_chg
+                    idx_pct = round((idx_chg / prev_close) * 100.0, 2) if prev_close > 0 else 0.0
+                    merge_day(iso, {
+                        "taiex": idx_close,
+                        "taiexChg": idx_chg,
+                        "taiexPct": idx_pct,
+                        "taiexTurnoverYi": turn_yi,
+                    })
+                    fmt_ok = True
+            time.sleep(0.3)
+        status["taiex"] = fmt_ok
+    except Exception as exc:
+        print(f"[WARN] FMTQIK failed: {exc}")
+        status["taiex"] = False
+
+    # 2. TPEx Index (tpex_index -> recent ~4-5 trading days)
+    try:
+        otc_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_index") or []
+        otc_ok = False
+        if isinstance(otc_rows, list):
+            for r in otc_rows:
+                iso = _roc_or_ymd_to_iso(r.get("Date", ""))
+                if not iso:
+                    continue
+                c = round(to_float(r.get("Close")), 2)
+                chg = round(to_float(r.get("Change")), 2)
+                prev_c = c - chg
+                pct = round((chg / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
+                if c > 0:
+                    merge_day(iso, {"otc": c, "otcChg": chg, "otcPct": pct})
+                    otc_ok = True
+        status["otc"] = otc_ok
+    except Exception as exc:
+        print(f"[WARN] TPEx index failed: {exc}")
+        status["otc"] = False
+
+    # 3. TWSE BFI82U (三大法人買賣金額 億元 — auto-fill up to 8 recent missing trading days on initial bootstrap)
+    try:
+        bfi_ok = False
+        candidate_dates = sorted([d for d in hist_map.keys() if d <= trade_date_iso], reverse=True)
+        if trade_date_iso not in candidate_dates:
+            candidate_dates.insert(0, trade_date_iso)
+        need_dates = [candidate_dates[0]] + [d for d in candidate_dates[1:10] if "twseInstTotalYi" not in hist_map.get(d, {})][:7]
+        for idx_i, iso in enumerate(need_dates):
+            ymd = iso.replace("-", "")
+            res = safe_get_json("https://www.twse.com.tw/rwd/zh/fund/BFI82U", params={"response": "json", "dayDate": ymd, "type": "day"})
+            parsed = _parse_bfi82u_payload(res)
+            if parsed.get("twseInstTotalYi") is not None:
+                target_iso = parsed.get("date") or iso
+                merge_day(target_iso, parsed)
+                if idx_i == 0:
+                    bfi_ok = True
+            if len(need_dates) > 1:
+                time.sleep(0.35)
+        status["twse_insti_amt"] = bfi_ok
+    except Exception as exc:
+        print(f"[WARN] TWSE BFI82U failed: {exc}")
+        status["twse_insti_amt"] = False
+
+    # 4. TPEx 三大法人買賣金額彙總表 (latest trade date + up to 4 recent missing dates)
+    try:
+        otc_i_ok = False
+        latest_iso = sorted([d for d in hist_map.keys() if d <= trade_date_iso], reverse=True)[:5] or [trade_date_iso]
+        need_otc = [latest_iso[0]] + [d for d in latest_iso[1:] if "otcInstTotalYi" not in hist_map.get(d, {})][:3]
+        for idx_i, iso in enumerate(need_otc):
+            d_slash = iso.replace("-", "/")
+            res = safe_get_json(
+                "https://www.tpex.org.tw/www/zh-tw/insti/summary",
+                params={"type": "Daily", "date": d_slash, "response": "json"},
+            )
+            parsed = _parse_tpex_3insti_summary(res)
+            if parsed.get("otcInstTotalYi") is not None:
+                merge_day(parsed.get("date") or iso, parsed)
+                if idx_i == 0:
+                    otc_i_ok = True
+            if len(need_otc) > 1:
+                time.sleep(0.25)
+        status["otc_insti_amt"] = otc_i_ok
+    except Exception as exc:
+        print(f"[WARN] TPEx insti summary failed: {exc}")
+        status["otc_insti_amt"] = False
+
+    # 5. TWSE 大盤信用交易總表 (融資餘額金額 億元 — reuse LAST_TWSE_MARGIN_SUMMARY if already fetched)
+    try:
+        ms = dict(twse_margin_summary or LAST_TWSE_MARGIN_SUMMARY or {})
+        if not ms.get("marginBalYi"):
+            for off in range(4):
+                ymd = (ref_dt - timedelta(days=off)).strftime("%Y%m%d")
+                res = safe_get_json("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN", params={"response": "json", "date": ymd, "selectType": "MS"})
+                if isinstance(res, dict) and res.get("stat") == "OK" and res.get("tables"):
+                    ms = _parse_twse_margin_summary(res, ymd)
+                    if ms.get("marginBalYi"):
+                        break
+                time.sleep(0.3)
+        if ms.get("marginBalYi"):
+            merge_day(ms.get("date") or trade_date_iso, ms)
+            status["margin_amt"] = True
+        else:
+            status["margin_amt"] = False
+        # Initial bootstrap: fill up to 7 recent missing trading days of TWSE margin balance (fast ~2s)
+        cand_m = sorted([d for d in hist_map.keys() if d <= trade_date_iso], reverse=True)[1:10]
+        miss_m = [d for d in cand_m if "marginBalYi" not in hist_map.get(d, {})][:7]
+        for miso in miss_m:
+            mymd = miso.replace("-", "")
+            mres = safe_get_json("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN", params={"response": "json", "date": mymd, "selectType": "MS"})
+            if isinstance(mres, dict) and mres.get("stat") == "OK" and mres.get("tables"):
+                mp = _parse_twse_margin_summary(mres, mymd)
+                if mp.get("marginBalYi"):
+                    merge_day(mp.get("date") or miso, mp)
+            time.sleep(0.28)
+    except Exception as exc:
+        print(f"[WARN] TWSE margin summary failed: {exc}")
+        status["margin_amt"] = False
+
+    # 6. TAIFEX Futures Institutional OI (TX 大台 / MTX 小台 / TMF 微台) + Total Market OI -> Retail Long/Short Ratio
+    try:
+        fi_rows = safe_get_json("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate") or []
+        df_rows = safe_get_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut") or []
+        fut_date = ""
+        oi_by_code = {"TX": 0, "MTX": 0, "TMF": 0}
+        if isinstance(df_rows, list):
+            for r in df_rows:
+                c = str(r.get("Contract", "")).strip()
+                if c not in oi_by_code:
+                    continue
+                if "/" in str(r.get("ContractMonth(Week)", "")):
+                    continue
+                if str(r.get("TradingSession", "")).strip() != "一般":
+                    continue
+                oi_val = to_float(r.get("OpenInterest"))
+                if oi_val > 0:
+                    oi_by_code[c] += int(round(oi_val))
+                    if not fut_date:
+                        fut_date = _roc_or_ymd_to_iso(r.get("Date", ""))
+
+        cname_map = {"臺股期貨": "tx", "小型臺指期貨": "mtx", "微型臺指期貨": "tmf"}
+        role_map = {"外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
+        fut_data: dict[str, dict[str, int]] = {"tx": {}, "mtx": {}, "tmf": {}}
+        if isinstance(fi_rows, list):
+            for r in fi_rows:
+                ck = cname_map.get(str(r.get("ContractCode", "")).strip())
+                rk = role_map.get(str(r.get("Item", "")).strip())
+                if not ck or not rk:
+                    continue
+                if not fut_date:
+                    fut_date = _roc_or_ymd_to_iso(r.get("Date", ""))
+                fut_data[ck][f"{rk}OiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
+                fut_data[ck][f"{rk}OiLong"] = int(round(to_float(r.get("OpenInterest(Long)"))))
+                fut_data[ck][f"{rk}OiShort"] = int(round(to_float(r.get("OpenInterest(Short)"))))
+                fut_data[ck][f"{rk}TradeNet"] = int(round(to_float(r.get("TradingVolume(Net)"))))
+
+        if fut_date and fut_data["tx"]:
+            day_f: dict[str, Any] = {
+                "txTotalOI": oi_by_code["TX"],
+                "txForeignOiNet": fut_data["tx"].get("foreignOiNet"),
+                "txForeignTradeNet": fut_data["tx"].get("foreignTradeNet"),
+                "txTrustOiNet": fut_data["tx"].get("trustOiNet"),
+                "txDealerOiNet": fut_data["tx"].get("dealerOiNet"),
+                "mtxTotalOI": oi_by_code["MTX"],
+                "tmfTotalOI": oi_by_code["TMF"],
+            }
+            if oi_by_code["MTX"] > 0 and fut_data["mtx"]:
+                inst_mtx_net = (
+                    fut_data["mtx"].get("foreignOiNet", 0)
+                    + fut_data["mtx"].get("trustOiNet", 0)
+                    + fut_data["mtx"].get("dealerOiNet", 0)
+                )
+                retail_mtx = -inst_mtx_net
+                day_f["mtxRetailNet"] = retail_mtx
+                day_f["mtxRetailRatio"] = round((retail_mtx / oi_by_code["MTX"]) * 100.0, 2)
+            if oi_by_code["TMF"] > 0 and fut_data["tmf"]:
+                inst_tmf_net = (
+                    fut_data["tmf"].get("foreignOiNet", 0)
+                    + fut_data["tmf"].get("trustOiNet", 0)
+                    + fut_data["tmf"].get("dealerOiNet", 0)
+                )
+                retail_tmf = -inst_tmf_net
+                day_f["tmfRetailNet"] = retail_tmf
+                day_f["tmfRetailRatio"] = round((retail_tmf / oi_by_code["TMF"]) * 100.0, 2)
+            merge_day(fut_date, day_f)
+            status["taifex_fut"] = True
+        else:
+            status["taifex_fut"] = False
+    except Exception as exc:
+        print(f"[WARN] TAIFEX futures OI failed: {exc}")
+        status["taifex_fut"] = False
+
+    # 7. TAIFEX Put/Call Ratio (returns ~23 trading days at once!)
+    try:
+        pc_rows = safe_get_json("https://openapi.taifex.com.tw/v1/PutCallRatio") or []
+        pc_ok = False
+        if isinstance(pc_rows, list):
+            for r in pc_rows:
+                iso = _roc_or_ymd_to_iso(r.get("Date", ""))
+                if not iso:
+                    continue
+                oi_ratio = round(to_float(r.get("PutCallOIRatio%")), 2)
+                vol_ratio = round(to_float(r.get("PutCallVolumeRatio%")), 2)
+                if oi_ratio > 0:
+                    merge_day(iso, {
+                        "pcOiRatio": oi_ratio,
+                        "pcVolRatio": vol_ratio,
+                        "putOI": int(round(to_float(r.get("PutOI")))),
+                        "callOI": int(round(to_float(r.get("CallOI")))),
+                    })
+                    pc_ok = True
+        status["taifex_pc"] = pc_ok
+    except Exception as exc:
+        print(f"[WARN] TAIFEX PutCallRatio failed: {exc}")
+        status["taifex_pc"] = False
+
+    # 8. TAIFEX TXO Options Institutional CALL / PUT OI
+    try:
+        ocp_rows = safe_get_json("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfCallsAndPutsBytheDate") or []
+        txo_date = ""
+        txo_fields: dict[str, Any] = {}
+        if isinstance(ocp_rows, list):
+            for r in ocp_rows:
+                if str(r.get("ContractCode", "")).strip() != "臺指選擇權":
+                    continue
+                if str(r.get("Item", "")).strip() != "外資及陸資":
+                    continue
+                cp = str(r.get("CallPut", "")).strip().upper()
+                if not txo_date:
+                    txo_date = _roc_or_ymd_to_iso(r.get("Date", ""))
+                if cp == "CALL":
+                    txo_fields["txoForeignCallOiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
+                    txo_fields["txoForeignCallValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)")) / 100000.0, 2)
+                elif cp == "PUT":
+                    txo_fields["txoForeignPutOiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
+                    txo_fields["txoForeignPutValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)")) / 100000.0, 2)
+        if txo_date and txo_fields:
+            merge_day(txo_date, txo_fields)
+            status["taifex_opt"] = True
+        else:
+            status["taifex_opt"] = False
+    except Exception as exc:
+        print(f"[WARN] TAIFEX TXO options failed: {exc}")
+        status["taifex_opt"] = False
+
+    # 9. TAIFEX Daily Foreign Exchange Rates (UTF-8-BOM CSV!)
+    try:
+        fx_txt = _safe_get_text("https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates")
+        fx_ok = False
+        if fx_txt:
+            reader = csv.DictReader(io.StringIO(fx_txt))
+            for r in reader:
+                iso = _roc_or_ymd_to_iso(r.get("日期") or r.get("Date") or "")
+                usd_twd = to_float(r.get("美元_新台幣(匯率)") or r.get("USD/NTD") or 0)
+                if iso and usd_twd > 10:
+                    merge_day(iso, {"usdTwd": round(usd_twd, 3)})
+                    fx_ok = True
+        status["taifex_fx"] = fx_ok
+    except Exception as exc:
+        print(f"[WARN] TAIFEX FX failed: {exc}")
+        status["taifex_fx"] = False
+
+    # Keep rolling 60 most recent trading days & compute day-over-day TX Foreign OI delta where prior day exists
+    sorted_dates = sorted(hist_map.keys())[-60:]
+    history_list = [hist_map[d] for d in sorted_dates]
+    prev_tx_f = None
+    prev_fx = None
+    for row in history_list:
+        cur_tx_f = row.get("txForeignOiNet")
+        if cur_tx_f is not None and prev_tx_f is not None:
+            row["txForeignOiChg"] = int(cur_tx_f) - int(prev_tx_f)
+        if cur_tx_f is not None:
+            prev_tx_f = int(cur_tx_f)
+        cur_fx = row.get("usdTwd")
+        if cur_fx is not None and prev_fx is not None:
+            row["usdTwdChg"] = round(float(cur_fx) - float(prev_fx), 3)
+        if cur_fx is not None:
+            prev_fx = float(cur_fx)
+
+    # Latest consolidated snapshot (pick newest available value per metric in case 14:30/16:30/21:30 release at different times)
+    latest_date = trade_date_iso
+    if sorted_dates:
+        # Prefer newest date that has core index or futures data
+        core_dates = [d for d in sorted_dates if hist_map[d].get("taiex") or hist_map[d].get("txForeignOiNet")]
+        latest_date = core_dates[-1] if core_dates else sorted_dates[-1]
+
+    latest: dict[str, Any] = {"date": latest_date}
+    if latest_date in hist_map:
+        latest.update(hist_map[latest_date])
+    # Carry-forward margin balance/FX if intraday run (e.g. 14:30/16:30) precedes 21:30 credit release
+    field_dates: dict[str, str] = {}
+    for key in [
+        "taiex", "otc", "twseInstTotalYi", "otcInstTotalYi", "marginBalYi",
+        "txForeignOiNet", "mtxRetailRatio", "pcOiRatio", "txoForeignCallOiNet", "usdTwd",
+    ]:
+        for d in reversed(sorted_dates):
+            if hist_map[d].get(key) is not None:
+                field_dates[key] = d
+                if latest.get(key) is None:
+                    # Copy related group of keys from that newest available day
+                    group_map = {
+                        "taiex": ["taiex", "taiexChg", "taiexPct", "taiexTurnoverYi"],
+                        "otc": ["otc", "otcChg", "otcPct"],
+                        "twseInstTotalYi": ["twseForeignYi", "twseTrustYi", "twseDealerSelfYi", "twseDealerHedgeYi", "twseDealerYi", "twseInstTotalYi"],
+                        "otcInstTotalYi": ["otcForeignYi", "otcTrustYi", "otcDealerSelfYi", "otcDealerHedgeYi", "otcDealerYi", "otcInstTotalYi"],
+                        "marginBalYi": ["marginBalYi", "marginChgYi", "marginLots", "marginLotsChg", "shortLots", "shortLotsChg"],
+                        "txForeignOiNet": ["txTotalOI", "txForeignOiNet", "txForeignOiChg", "txForeignTradeNet", "txTrustOiNet", "txDealerOiNet"],
+                        "mtxRetailRatio": ["mtxTotalOI", "mtxRetailNet", "mtxRetailRatio", "tmfTotalOI", "tmfRetailNet", "tmfRetailRatio"],
+                        "pcOiRatio": ["pcOiRatio", "pcVolRatio", "putOI", "callOI"],
+                        "txoForeignCallOiNet": ["txoForeignCallOiNet", "txoForeignCallValYi", "txoForeignPutOiNet", "txoForeignPutValYi"],
+                        "usdTwd": ["usdTwd", "usdTwdChg"],
+                    }
+                    for gk in group_map[key]:
+                        if hist_map[d].get(gk) is not None:
+                            latest[gk] = hist_map[d][gk]
+                break
+
+    out_payload = {
+        "version": "6.0",
+        "trade_date": latest_date,
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "is_demo": False,
+        "source_status": status,
+        "field_dates": field_dates,
+        "latest": latest,
+        "us_market": us_snap,
+        "history": history_list,
+    }
+    macro_path.write_text(json.dumps(out_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    ok_cnt = sum(1 for v in status.values() if v)
+    print(f"[INFO] macro.json saved: {len(history_list)}d history, {ok_cnt}/{len(status)} TW feeds ok, {len(us_snap.get('symbols', []))} US symbols.")
+    return out_payload
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v5.0 Daily Fetch")
-    ap.add_argument("--news-only", action="store_true", help="Only refresh official MOPS announcements & RSS news (fast pre-market run)")
+    ap = argparse.ArgumentParser(description="TW-Screener v6.0 Daily Fetch")
+    ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
+    ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     args = ap.parse_args()
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
@@ -1739,7 +2324,26 @@ def main() -> None:
             except Exception:
                 sym_list = []
         counts = fetch_mops_announcements_and_news(sym_list, data_dir)
-        print(f"[OK] Pre-market news-only refresh done (matched symbols={len(counts)}).")
+        try:
+            td_guess = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+            fetch_and_update_macro(td_guess, data_dir, us_only=True)
+        except Exception as exc:
+            print(f"[WARN] Pre-market US macro refresh skipped: {exc}")
+        print(f"[OK] Pre-market news + US macro refresh done (matched symbols={len(counts)}).")
+        return
+
+    if args.macro_only:
+        td_ref = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+        stocks_path = data_dir / "stocks.json"
+        if stocks_path.exists():
+            try:
+                sp = json.loads(stocks_path.read_text(encoding="utf-8"))
+                if sp.get("trade_date"):
+                    td_ref = str(sp["trade_date"])
+            except Exception:
+                pass
+        fetch_and_update_macro(td_ref, data_dir, us_only=False)
+        print(f"[OK] Macro-only refresh done (ref_date={td_ref}).")
         return
 
     ind_map = fetch_industry_map()
@@ -1819,11 +2423,17 @@ def main() -> None:
     for s in all_stocks:
         s["newsCount"] = news_counts.get(s["code"], 0)
 
+    # v6.0 總經＆期權未平倉＆美股隔夜戰情室 (data/macro.json，失敗不影響主行情)
+    try:
+        fetch_and_update_macro(trade_date, data_dir, twse_margin_summary=LAST_TWSE_MARGIN_SUMMARY, us_only=False)
+    except Exception as exc:
+        print(f"[WARN] macro.json fetch skipped: {exc}")
+
     all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "version": "5.0",
+        "version": "6.0",
         "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & 21 VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
@@ -1838,7 +2448,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v5.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     send_notifications(trade_date, all_stocks)
 
