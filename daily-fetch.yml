@@ -1,11 +1,23 @@
-name: Daily Taiwan Stock Fetch
+ame: Daily Taiwan Stock Fetch
 
 on:
   schedule:
-    # 台灣時間 (UTC+8) 每週一至五 14:30（收盤行情更新）與 16:30（三大法人籌碼更新）
-    - cron: '30 6 * * 1-5'
-    - cron: '30 8 * * 1-5'
+    - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值
+    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點初版
+    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置股
+    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券＋當沖完整精準版
   workflow_dispatch:
+    inputs:
+      backfill_days:
+        description: '一次性回補歷史日K天數（平常留 0；首次啟用可選 60 補滿近三個月K線）'
+        required: false
+        default: '0'
+        type: choice
+        options:
+          - '0'
+          - '30'
+          - '60'
+          - '90'
 
 permissions:
   contents: write
@@ -23,19 +35,33 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install requests
+          fi
 
-      - name: Fetch TWSE & TPEx daily stock data
+      - name: Optional historical K-line backfill
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.backfill_days != '0' }}
+        run: python scripts/backfill_history.py --days "${{ inputs.backfill_days }}"
+
+      - name: Fetch TWSE & TPEx daily stock data (v4.0)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python scripts/fetch_twse.py
 
-      - name: Commit updated data/stocks.json
+      - name: Commit updated data files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/stocks.json
+          git add data/
           if git diff --staged --quiet; then
             echo "No data changes detected."
           else
-            git commit -m "chore(data): update daily TWSE/TPEx quotes"
+            git commit -m "chore(data): update daily TWSE/TPEx v4.0 data"
             git push
           fi
