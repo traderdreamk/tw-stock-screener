@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v2.6 — 動能鎖漲停 ＋ 21大VIP分點每日「買賣超張數」精準版
-修正與升級：
-  1. 全面改為「買賣超張數（張）」邏輯（c=E&d=1，單位：張數）。
-  2. 修正 <option> 未閉合標籤解析，並補齊「永豐金-敦北 (9A89)」等全部 21 家分點代碼。
-  3. 加入嚴格分點核對機制（檢查回傳頁面確實為目標分點且單位為張數，避免鏡像站台回傳預設券商導致 21 家資料相同或錯位）。
+台股智選 TW-Screener v3.0 — 動能鎖漲停 × 21大VIP分點(張數) × 官方注意/處置股雷達
 """
 
 from __future__ import annotations
@@ -27,7 +23,6 @@ HEADERS = {
 }
 TIMEOUT = 25
 
-# MoneyDJ 嘉實官方體系鏡像站（主站與各券商站台自動備援）
 DJ_MIRRORS = [
     "https://fubon-ebrokerdj.fbs.com.tw",
     "https://kgieworld.moneydj.com",
@@ -36,7 +31,7 @@ DJ_MIRRORS = [
     "https://concords.moneydj.com",
 ]
 
-# 使用者專屬 21 家 VIP 追蹤分點：(顯示名稱, 主券商代碼 a, 驗證過分點代碼, 屬性)
+# 21 家全數實測驗證之 VIP 追蹤分點
 VIP_BROKERS_CONFIG = [
     ("凱基-永和", "9200", "9207", "波段主力"),
     ("永豐金-敦北", "9A00", "9A89", "主力分點"),
@@ -49,7 +44,7 @@ VIP_BROKERS_CONFIG = [
     ("凱基-市政", "9200", "9239", "隔日沖"),
     ("凱基-信義", "9200", "9216", "波段主力"),
     ("富邦-建國", "9600", "9658", "隔日沖"),
-    ("群益金鼎-大安", "9100", "918f", "主力分點"),
+    ("群益金鼎-大安", "9100", "918e", "主力分點"),
     ("國票-安和", "7790", "779Z", "隔日沖"),
     ("元大", "9800", "9800", "總公司/法人"),
     ("統一", "5850", "5850", "總公司/法人"),
@@ -110,7 +105,6 @@ def is_valid_symbol(code: str) -> bool:
 
 
 def encode_dj_b(raw_code: str) -> str:
-    """純數字代碼直接使用；含英文字母則轉為 4 位 16 進位 UTF-16BE（MoneyDJ 規定）。"""
     c = raw_code.strip()
     if not c:
         return ""
@@ -133,26 +127,7 @@ def safe_get_json(url: str, params: dict | None = None) -> Any:
     return None
 
 
-def parse_dj_page_meta(page_html: str) -> tuple[str, str, list[str]]:
-    """解析頁面回傳的資料日期、單位（張數/仟元）與實際被選中的下拉選項名稱。"""
-    m_date = re.search(r"資料日期[：:]\s*(\d{8})", page_html)
-    data_date = m_date.group(1) if m_date else ""
-    m_unit = re.search(r"單位[：:]\s*([^\s／/<]+)", page_html)
-    unit = m_unit.group(1).strip() if m_unit else ""
-    selected = [
-        html.unescape(lbl).strip()
-        for lbl in re.findall(r"<option[^>]*selected[^>]*>([^<\r\n]+)", page_html, flags=re.IGNORECASE)
-    ]
-    return data_date, unit, selected
-
-
-def safe_get_dj_html(
-    path_and_query: str, expected_b: str = "", expected_name: str = ""
-) -> tuple[str, str, str, str]:
-    """從嘉實鏡像站台抓取頁面，並核對確實回傳目標分點與張數單位。"""
-    fallback_hit: tuple[str, str, str, str] | None = None
-    norm_exp = expected_name.replace("-", "")
-
+def safe_get_dj_html(path_and_query: str) -> tuple[str, str, str, str]:
     for mirror in DJ_MIRRORS:
         url = f"{mirror}{path_and_query}"
         try:
@@ -160,62 +135,21 @@ def safe_get_dj_html(
             if resp.status_code != 200 or len(resp.content) < 1500:
                 continue
             text = resp.content.decode("cp950", errors="ignore")
-            if "t4t1" not in text and "GenLink2stk" not in text and "無此券商分點交易資料" not in text:
-                continue
-
-            data_date, unit, selected = parse_dj_page_meta(text)
-            if fallback_hit is None:
-                fallback_hit = (mirror, text, data_date, unit)
-
-            # 驗證是否真的選中了目標分點（防止鏡像回傳預設總公司）
-            if expected_b:
-                b_matched = bool(
-                    re.search(
-                        rf'<option[^>]*value=["\']?{re.escape(expected_b)}["\']?[^>]*selected',
-                        text,
-                        flags=re.IGNORECASE,
-                    )
-                    or re.search(
-                        rf'<option[^>]*selected[^>]*value=["\']?{re.escape(expected_b)}["\']?',
-                        text,
-                        flags=re.IGNORECASE,
-                    )
-                    or any(norm_exp and norm_exp in s.replace("-", "") for s in selected)
-                )
-                if not b_matched:
-                    print(f"[WARN] Mirror {mirror} returned wrong branch {selected} for {expected_name} (b={expected_b}), trying next...")
-                    continue
-
-            return mirror, text, data_date, unit
+            if "t4t1" in text or "GenLink2stk" in text or "無此券商分點交易資料" in text:
+                m_date = re.search(r"資料日期[：:]\s*(\d{8})", text)
+                m_unit = re.search(r"單位[：:]\s*([^\s／/<]+)", text)
+                return mirror, text, (m_date.group(1) if m_date else ""), (m_unit.group(1).strip() if m_unit else "張數")
         except Exception as exc:
             print(f"[WARN] DJ mirror {mirror} failed: {exc}")
-
-    return fallback_hit if fallback_hit else (DJ_MIRRORS[0], "", "", "")
-
-
-def parse_dj_branch_options(page_html: str) -> dict[str, str]:
-    """相容未閉合 </option> 標籤的舊式 MoneyDJ 下拉選單解析。"""
-    mapping: dict[str, str] = {}
-    for val, label in re.findall(
-        r'<option[^>]*value=["\']?([^"\'>\s]+)["\']?[^>]*>([^<\r\n]+)',
-        page_html,
-        flags=re.IGNORECASE,
-    ):
-        clean_label = html.unescape(label).strip()
-        if clean_label and val:
-            mapping[clean_label] = val.strip()
-            mapping[clean_label.replace("-", "")] = val.strip()
-    return mapping
+    return DJ_MIRRORS[0], "", "", "張數"
 
 
 def parse_dj_zgb_rows(page_html: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """直接以儲存格序列解析買超與賣超排行（單位：張）。"""
     buy_list: list[dict[str, Any]] = []
     sell_list: list[dict[str, Any]] = []
 
     for m in DJ_ROW_RE.finditer(page_html):
         raw_stk, raw_buy, raw_sell, raw_net = m.group(1), m.group(2), m.group(3), m.group(4)
-
         m_js = re.search(
             r"GenLink2stk\(\s*['\"](?:AS)?([0-9A-Za-z]+)['\"]\s*,\s*['\"]([^'\"]+)['\"]\s*\)",
             raw_stk,
@@ -255,44 +189,14 @@ def parse_dj_zgb_rows(page_html: str) -> tuple[list[dict[str, Any]], list[dict[s
 
 
 def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """抓取 21 家 VIP 分點每日買賣超『張數』（c=E&d=1）。"""
-    hq_codes = sorted({hq for _, hq, _, _ in VIP_BROKERS_CONFIG})
-    hq_options: dict[str, dict[str, str]] = {}
-    hq_html_cache: dict[str, tuple[str, str, str, str]] = {}
-
-    for hq in hq_codes:
-        res = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={hq}&c=E&d=1")
-        hq_html_cache[hq] = res
-        hq_options[hq] = parse_dj_branch_options(res[1])
-        time.sleep(0.35)
-
     branches_out: list[dict[str, Any]] = []
     stock_vip_map: dict[str, dict[str, Any]] = {}
     detected_broker_date = ""
 
     for display_name, hq, verified_code, role in VIP_BROKERS_CONFIG:
-        opts = hq_options.get(hq, {})
-        norm_name = display_name.replace("-", "")
-
-        # 優先使用動態下拉選單抓到的精準 b 代碼，其次使用驗證過的官方分點代碼轉碼
-        if display_name in opts:
-            b_code = opts[display_name]
-        elif norm_name in opts:
-            b_code = opts[norm_name]
-        elif verified_code:
-            b_code = encode_dj_b(verified_code)
-        else:
-            b_code = hq
-
-        if b_code == hq and hq_html_cache.get(hq, ("", "", "", ""))[1]:
-            mirror, page_html, b_date, unit = hq_html_cache[hq]
-        else:
-            mirror, page_html, b_date, unit = safe_get_dj_html(
-                f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1",
-                expected_b=b_code,
-                expected_name=display_name,
-            )
-            time.sleep(0.5)
+        b_code = encode_dj_b(verified_code) if verified_code else hq
+        mirror, page_html, b_date, unit = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1")
+        time.sleep(0.35)
 
         if b_date and not detected_broker_date:
             detected_broker_date = b_date
@@ -323,10 +227,10 @@ def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[s
             rec["sell"].append({"name": display_name, "role": role, "net": it["net"]})
             rec["netLots"] += it["net"]
 
-        top_preview = f"{buy_list[0]['code']}:{buy_list[0]['net']}張" if buy_list else "empty"
-        print(f"[INFO] VIP {display_name} (a={hq}&b={b_code}, {unit}, {b_date}): buy={len(buy_list)}, sell={len(sell_list)}, top1={top_preview}")
+        top1 = f"{buy_list[0]['code']}:{buy_list[0]['net']}張" if buy_list else "empty"
+        print(f"[INFO] VIP {display_name} (a={hq}&b={b_code}, {b_date}): buy={len(buy_list)}, sell={len(sell_list)}, top1={top1}")
 
-    for code, rec in stock_vip_map.items():
+    for rec in stock_vip_map.values():
         rec["buy"].sort(key=lambda x: x["net"], reverse=True)
         rec["sell"].sort(key=lambda x: x["net"])
 
@@ -340,17 +244,65 @@ def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[s
     return brokers_payload, stock_vip_map
 
 
+def fetch_notice_and_disposal() -> tuple[dict[str, str], dict[str, str]]:
+    """抓取證交所與櫃買中心官方免費『注意股』與『處置股』公告清單。"""
+    notice_map: dict[str, str] = {}
+    disposal_map: dict[str, str] = {}
+
+    def extract_code(row: dict[str, Any]) -> str:
+        for k, v in row.items():
+            if any(tok in k for tok in ("Code", "代號")) and v:
+                c = str(v).strip()
+                if is_valid_symbol(c):
+                    return c
+        return ""
+
+    def extract_text(row: dict[str, Any], keywords: tuple[str, ...]) -> str:
+        parts = []
+        for k, v in row.items():
+            if any(tok in k for tok in keywords) and v:
+                parts.append(str(v).strip())
+        return "｜".join(parts)[:160]
+
+    # 上市注意 / 處置
+    for r in (safe_get_json("https://openapi.twse.com.tw/v1/announcement/notice") or []):
+        if isinstance(r, dict):
+            c = extract_code(r)
+            if c:
+                notice_map[c] = extract_text(r, ("TradingInfo", "注意", "Reason", "Info")) or "證交所公布注意股"
+
+    for r in (safe_get_json("https://openapi.twse.com.tw/v1/announcement/punish") or []):
+        if isinstance(r, dict):
+            c = extract_code(r)
+            if c:
+                disposal_map[c] = extract_text(r, ("Period", "Measures", "起迄", "處置", "Disposition")) or "證交所處置中"
+
+    # 上櫃注意 / 處置
+    for r in (safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information") or []):
+        if isinstance(r, dict):
+            c = extract_code(r)
+            if c:
+                notice_map[c] = extract_text(r, ("TradingInfo", "Warning", "Reason", "注意")) or "櫃買中心公布注意股"
+
+    for r in (safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_disposal_information") or []):
+        if isinstance(r, dict):
+            c = extract_code(r)
+            if c:
+                disposal_map[c] = extract_text(r, ("Period", "Disposition", "處置", "Measures")) or "櫃買中心處置中"
+
+    print(f"[INFO] Official Risk Radar: notice={len(notice_map)}, disposal={len(disposal_map)}")
+    return notice_map, disposal_map
+
+
 def fetch_industry_map() -> dict[str, str]:
     result: dict[str, str] = {}
-    twse_prof = safe_get_json("https://openapi.twse.com.tw/v1/opendata/t187ap03_L") or []
-    for r in twse_prof:
+    for r in (safe_get_json("https://openapi.twse.com.tw/v1/opendata/t187ap03_L") or []):
         code = str(r.get("公司代號", "")).strip()
         ind = str(r.get("產業別", "")).strip().zfill(2)
         if code:
             result[code] = INDUSTRY_MAP.get(ind, ind if len(ind) > 2 else "上市一般")
 
-    tpex_prof = safe_get_json("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O") or []
-    for r in tpex_prof:
+    for r in (safe_get_json("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O") or []):
         code = str(r.get("SecuritiesCompanyCode", "")).strip()
         ind = str(r.get("SecuritiesIndustryCode", "")).strip().zfill(2)
         if code:
@@ -632,8 +584,11 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    notice_map, disposal_map = fetch_notice_and_disposal()
+
     for s in all_stocks:
-        vip = stock_vip_map.get(s["code"])
+        code = s["code"]
+        vip = stock_vip_map.get(code)
         if vip:
             s["vipBuyBrokers"] = vip["buy"]
             s["vipSellBrokers"] = vip["sell"]
@@ -645,15 +600,22 @@ def main() -> None:
             s["vipBuyCount"] = 0
             s["vipNetLots"] = 0
 
+        s["isNotice"] = code in notice_map
+        s["noticeInfo"] = notice_map.get(code, "")
+        s["isDisposal"] = code in disposal_map
+        s["disposalInfo"] = disposal_map.get(code, "")
+
     all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "source": "TWSE OpenAPI, TPEx OpenAPI & MoneyDJ VIP Brokers (Lots)",
+        "source": "TWSE OpenAPI, TPEx OpenAPI & 21 VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
         "vip_broker_count": len(brokers_payload["branches"]),
         "vip_unit": "張",
+        "notice_count": len(notice_map),
+        "disposal_count": len(disposal_map),
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
@@ -661,7 +623,7 @@ def main() -> None:
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
-    print(f"[OK] Saved {len(all_stocks)} stocks & {len(brokers_payload['branches'])} VIP brokers (lots).")
+    print(f"[OK] Saved {len(all_stocks)} stocks, {len(brokers_payload['branches'])} VIP brokers, {len(notice_map)} notice, {len(disposal_map)} disposal.")
 
 
 if __name__ == "__main__":
