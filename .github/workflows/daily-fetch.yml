@@ -2,21 +2,22 @@ name: Daily Taiwan Stock Fetch
 
 on:
   schedule:
-    - cron: '20 0 * * 1-5'   # 台灣 08:20 盤前新聞＋重訊早報速看（快速模式 ~15秒）
+    - cron: '20 0 * * 1-5'   # 台灣 08:20 盤前新聞＋重訊＋美股隔夜早報（快速模式 ~20秒）
     - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值
-    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點初版
-    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置＋重訊新聞
-    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券＋當沖完整精準版
+    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點＋期權未平倉初版
+    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置＋重訊新聞＋總經
+    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券金額＋當沖完整精準版
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新模式（full=全市場行情＋新聞；news_only=僅快速刷新重訊與新聞）'
+        description: '更新模式（full=全市場行情＋總經＋新聞；news_only=僅重訊新聞＋美股隔夜；macro_only=僅台股總經期權＋美股）'
         required: false
         default: 'full'
         type: choice
         options:
           - 'full'
           - 'news_only'
+          - 'macro_only'
       backfill_days:
         description: '一次性回補歷史日K天數（已補過請留 0）'
         required: false
@@ -52,15 +53,19 @@ jobs:
           fi
 
       - name: Optional historical K-line backfill
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'news_only' && inputs.backfill_days != '0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'full' && inputs.backfill_days != '0' }}
         run: python scripts/backfill_history.py --days "${{ inputs.backfill_days }}"
 
-      - name: Fast pre-market news & MOPS refresh (08:20 TW)
+      - name: Fast pre-market news, MOPS & US overnight macro refresh (08:20 TW)
         if: ${{ (github.event_name == 'schedule' && github.event.schedule == '20 0 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'news_only') }}
         run: python scripts/fetch_twse.py --news-only
 
-      - name: Full TWSE & TPEx daily stock fetch (v5.0)
-        if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '20 0 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'news_only')) }}
+      - name: Fast Taiwan macro, TAIFEX futures/options OI & US overnight refresh
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'macro_only' }}
+        run: python scripts/fetch_twse.py --macro-only
+
+      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v6.0)
+        if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '20 0 * * 1-5') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only'))) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -76,6 +81,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No data changes detected."
           else
-            git commit -m "chore(data): update TWSE/TPEx & news v5.0 data"
+            git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro & news v6.0 data"
             git push
           fi
