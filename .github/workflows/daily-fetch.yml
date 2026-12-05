@@ -2,8 +2,10 @@ name: Daily Taiwan Stock Fetch
 
 on:
   schedule:
-    - cron: '30 6 * * 1-5'
-    - cron: '30 8 * * 1-5'
+    - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值
+    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點初版
+    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置股
+    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券完整精準版
   workflow_dispatch:
 
 permissions:
@@ -22,9 +24,14 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            pip install requests
+          fi
 
-      - name: Fetch TWSE, TPEx & 21 VIP Brokers
+      - name: Fetch TWSE & TPEx daily stock data
         run: python scripts/fetch_twse.py
 
       - name: Commit updated data files
@@ -35,6 +42,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No data changes detected."
           else
-            git commit -m "chore(data): update daily TWSE/TPEx & 21 VIP broker chips"
+            git commit -m "chore(data): update daily TWSE/TPEx, VIP brokers & ETF data"
             git push
           fi
