@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v5.5｜動能鎖漲停 × 集團題材 × 多格式匯出 × 零股存股</title>
+  <title>台股智選 TW-Screener v6.0｜動能鎖漲停 × 總經期權 × 集團題材 × 零股存股</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -70,7 +70,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v5.5</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v6.0</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -176,6 +176,11 @@
 
     <!-- ==================== VIEW 1: MOMENTUM SCREENER ==================== -->
     <section id="view-screener" class="space-y-5">
+      <!-- v6.0 Compact Macro & US Overnight Ticker Strip -->
+      <div id="macroMiniStrip" class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/80 px-3 py-2 flex items-center justify-between gap-2 text-[11px] overflow-x-auto shadow-xs">
+        <div id="macroMiniItems" class="flex items-center gap-3 whitespace-nowrap tabular-nums"></div>
+        <button type="button" id="jumpMacroWarRoomBtn" class="shrink-0 px-2 py-0.5 rounded-lg font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 whitespace-nowrap">總經戰情室 ↗</button>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
           <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>一鍵策略：
@@ -1333,6 +1338,75 @@
         <div id="moodKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs"></div>
       </div>
 
+      <!-- v6.0: Taiwan Macro, Institutional NTD Flow, TAIFEX Futures/Options OI & US Overnight War Room -->
+      <div id="macroWarRoom" class="rounded-2xl border border-indigo-500/30 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm sm:text-base font-bold flex items-center gap-2">
+                <i data-lucide="globe-2" class="w-4 h-4 text-indigo-400"></i>
+                <span>台股盤後總經＆期權籌碼戰情室</span>
+              </h3>
+              <span id="macroDateBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 tabular-nums">--</span>
+              <span id="macroSourceBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">載入中</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">整合加權／櫃買指數、三大法人買賣金額（億）、期交所大台／小台／微台未平倉、散戶多空比、選擇權 P/C Ratio、融資金額與美股隔夜行情。</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span id="macroUsUpdated" class="text-[10px] text-slate-400 tabular-nums hidden sm:inline"></span>
+            <button type="button" id="macroRefreshBtn" class="px-2.5 py-1 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">重新整理</button>
+          </div>
+        </div>
+
+        <!-- US Overnight Ribbon -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <span>美股隔夜＆國際參考</span>
+              <span class="text-[10px] font-normal text-slate-400">（每日 08:20 盤前＋盤後自動同步・紅漲綠跌）</span>
+            </span>
+          </div>
+          <div id="macroUsRibbon" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px]"></div>
+        </div>
+
+        <!-- 6 Core Taiwan Macro KPI Cards -->
+        <div id="macroKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <!-- Institutional Breakdown (TWSE vs TPEx) & Futures-Spot Sync Diagnosis -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-7 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">三大法人買賣超金額拆解（億元）</span>
+              <span class="text-[10px] text-slate-400">自營商分列「自行」與「避險」</span>
+            </div>
+            <div id="macroInstBars" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]"></div>
+          </div>
+          <div class="lg:col-span-5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">期現貨籌碼客觀判讀</span>
+              <span class="text-[10px] text-slate-400">僅供研究參考</span>
+            </div>
+            <div id="macroSyncNotes" class="space-y-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Multi-Day Interactive Macro Trend Chart -->
+        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex flex-wrap bg-slate-200/70 dark:bg-slate-900 p-0.5 rounded-xl text-[11px] font-semibold gap-0.5">
+              <button type="button" data-mtrend="inst" class="mtrend-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-rose-500 shadow-sm">三大法人金額(億)</button>
+              <button type="button" data-mtrend="pc" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">加權 vs P/C Ratio</button>
+              <button type="button" data-mtrend="margin" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">加權 vs 融資金額</button>
+              <button type="button" data-mtrend="fx" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">加權 vs 美元匯率</button>
+              <button type="button" data-mtrend="fut" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">外資期貨／散戶比</button>
+            </div>
+            <span id="macroTrendMeta" class="text-[10px] text-slate-400 tabular-nums">滾動累積最多 60 個交易日</span>
+          </div>
+          <div class="relative h-64"><canvas id="macroTrendChart"></canvas></div>
+          <p id="macroTrendNote" class="text-[10px] text-slate-400"></p>
+        </div>
+      </div>
+
       <!-- v4.0 + v5.5: Interactive Sector / Theme / Corporate Group Capital Heatmap -->
       <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-3.5">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -1881,7 +1955,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v5.5・資料源：MOPS 每日重訊、財經公開 RSS、TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v6.0・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -1940,7 +2014,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [],
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst',
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -1948,7 +2022,7 @@
       filters: { search: '', market: 'ALL', sector: 'ALL', groupId: '', chip: 'ALL', minChangePct: '', minVolRatio: '', minVolume: '', minTurnover: '', minPrice: '', ma5: 'ALL' },
       watchlist: [],
       notes: {},
-      charts: { dist: null, sector: null, inst: null, etfCombo: null, hAvgCurve: null, tjEquity: null }
+      charts: { dist: null, sector: null, inst: null, etfCombo: null, hAvgCurve: null, tjEquity: null, macroTrend: null }
     };
 
     function loadLocalState() {
@@ -2456,6 +2530,7 @@
         options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tickColor, callback: (v) => v + '%' }, grid: { color: gridColor } }, y: { ticks: { color: tickColor }, grid: { display: false } } } }
       });
 
+      renderMacroWarRoom();
       const topInst = [...base].sort((a, b) => Math.abs(b.instTotal) - Math.abs(a.instTotal)).slice(0, 10).sort((a, b) => b.instTotal - a.instTotal);
       state.charts.inst = new Chart(document.getElementById('instChart'), {
         type: 'bar',
@@ -4383,6 +4458,415 @@
           <td class="py-2 pl-2 pr-4 text-right tabular-nums font-semibold ${b.samples ? colorClass(b.avgClosePct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgClosePct, 2) + '%' : '--'}</td>
         </tr>
       `).join('');
+    }
+
+    // ==================== v6.0 MACRO, DERIVATIVES & US OVERNIGHT ENGINE ====================
+    const PREVIEW_MACRO = {"version":"6.0","trade_date":"2026-12-04","updated_at":"2026-12-06T00:54:02+08:00","is_demo":true,"source_status":{"taiex":true,"otc":true,"twse_insti_amt":true,"otc_insti_amt":true,"margin_amt":true,"taifex_fut":true,"taifex_pc":true,"taifex_opt":true,"taifex_fx":true},"field_dates":{"taiex":"2026-12-04","otc":"2026-12-04","twseInstTotalYi":"2026-12-04","otcInstTotalYi":"2026-12-04","marginBalYi":"2026-12-04","txForeignOiNet":"2026-12-04","mtxRetailRatio":"2026-12-04","pcOiRatio":"2026-12-04","txoForeignCallOiNet":"2026-12-04","usdTwd":"2026-12-04"},"latest":{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035},"us_market":{"updated_at":"2026-12-06T00:53:53+08:00","symbols":[{"symbol":"^SOX","short":"SOX","name":"費城半導體","unit":"pts","price":9362.48,"change":-639.81,"changePct":-6.4,"timeTw":"12/05 06:15"},{"symbol":"^IXIC","short":"NASDAQ","name":"那斯達克","unit":"pts","price":24186.78,"change":-586.24,"changePct":-2.37,"timeTw":"12/05 06:15"},{"symbol":"^GSPC","short":"S&P500","name":"標普 500","unit":"pts","price":7297.07,"change":-108.91,"changePct":-1.47,"timeTw":"12/05 05:45"},{"symbol":"^DJI","short":"DOW","name":"道瓊工業","unit":"pts","price":50760.79,"change":-396.08,"changePct":-0.77,"timeTw":"12/05 05:48"},{"symbol":"TSM","short":"TSM","name":"台積電 ADR","unit":"usd","price":358.41,"change":-17.64,"changePct":-4.69,"timeTw":"12/05 05:00"},{"symbol":"NVDA","short":"NVDA","name":"輝達","unit":"usd","price":138.81,"change":-11.76,"changePct":-7.81,"timeTw":"12/05 05:00"},{"symbol":"^VIX","short":"VIX","name":"VIX 恐慌指數","unit":"idx","price":21.67,"change":3.21,"changePct":17.39,"timeTw":"12/05 05:15"},{"symbol":"^TNX","short":"US10Y","name":"美債10Y殖利率","unit":"pct","price":5.02,"change":-0.05,"changePct":-1.06,"timeTw":"12/05 03:59"},{"symbol":"TWD=X","short":"USDTWD","name":"美元／台幣","unit":"fx","price":33.039,"change":0.076,"changePct":0.23,"timeTw":"12/05 06:29"}]},"history":[{"date":"2026-11-02","taiex":44920.14,"taiexChg":-291.69,"taiexPct":-0.65,"taiexTurnoverYi":7996.9,"usdTwd":32.592},{"date":"2026-11-03","taiex":43307.54,"taiexChg":-1612.6,"taiexPct":-3.59,"taiexTurnoverYi":10020.4,"usdTwd":32.76,"usdTwdChg":0.168},{"date":"2026-11-04","taiex":42948.91,"taiexChg":-358.63,"taiexPct":-0.83,"taiexTurnoverYi":11769.3,"pcOiRatio":49.37,"pcVolRatio":85.0,"putOI":49447,"callOI":100151,"usdTwd":32.821,"usdTwdChg":0.061},{"date":"2026-11-05","taiex":41574.72,"taiexChg":-1374.19,"taiexPct":-3.2,"taiexTurnoverYi":9871.0,"pcOiRatio":44.09,"pcVolRatio":72.63,"putOI":71835,"callOI":162941,"usdTwd":32.876,"usdTwdChg":0.055},{"date":"2026-11-06","taiex":39701.64,"taiexChg":-1873.08,"taiexPct":-4.51,"taiexTurnoverYi":13210.7,"pcOiRatio":39.73,"pcVolRatio":75.85,"putOI":42414,"callOI":106751,"usdTwd":32.768,"usdTwdChg":-0.108},{"date":"2026-11-09","taiex":41661.7,"taiexChg":1960.06,"taiexPct":4.94,"taiexTurnoverYi":8770.3,"pcOiRatio":51.19,"pcVolRatio":79.81,"putOI":72387,"callOI":141416,"usdTwd":32.882,"usdTwdChg":0.114},{"date":"2026-11-10","taiex":42711.92,"taiexChg":1050.22,"taiexPct":2.52,"taiexTurnoverYi":10340.1,"pcOiRatio":66.54,"pcVolRatio":118.36,"putOI":102261,"callOI":153672,"usdTwd":32.865,"usdTwdChg":-0.017},{"date":"2026-11-11","taiex":44257.15,"taiexChg":1545.23,"taiexPct":3.62,"taiexTurnoverYi":8763.0,"pcOiRatio":65.17,"pcVolRatio":107.08,"putOI":57877,"callOI":88811,"usdTwd":32.86,"usdTwdChg":-0.005},{"date":"2026-11-12","taiex":43091.87,"taiexChg":-1165.28,"taiexPct":-2.63,"taiexTurnoverYi":10568.4,"pcOiRatio":66.69,"pcVolRatio":98.17,"putOI":85188,"callOI":127738,"usdTwd":32.889,"usdTwdChg":0.029},{"date":"2026-11-13","taiex":43675.12,"taiexChg":583.25,"taiexPct":1.35,"taiexTurnoverYi":9515.8,"pcOiRatio":57.75,"pcVolRatio":98.66,"putOI":61300,"callOI":106148,"usdTwd":32.838,"usdTwdChg":-0.051},{"date":"2026-11-16","taiex":41040.08,"taiexChg":-2635.04,"taiexPct":-6.03,"taiexTurnoverYi":9031.2,"pcOiRatio":53.79,"pcVolRatio":81.01,"putOI":82026,"callOI":152498,"usdTwd":32.886,"usdTwdChg":0.048},{"date":"2026-11-17","taiex":40092.11,"taiexChg":-947.97,"taiexPct":-2.31,"taiexTurnoverYi":10128.7,"pcOiRatio":54.08,"pcVolRatio":78.95,"putOI":104833,"callOI":193859,"usdTwd":32.85,"usdTwdChg":-0.036},{"date":"2026-11-18","taiex":40194.91,"taiexChg":102.8,"taiexPct":0.26,"taiexTurnoverYi":10751.7,"pcOiRatio":39.8,"pcVolRatio":91.97,"putOI":35515,"callOI":89241,"usdTwd":32.947,"usdTwdChg":0.097},{"date":"2026-11-19","taiex":38426.89,"taiexChg":-1768.02,"taiexPct":-4.4,"taiexTurnoverYi":9429.9,"pcOiRatio":41.0,"pcVolRatio":73.38,"putOI":56147,"callOI":136941,"usdTwd":32.942,"usdTwdChg":-0.005},{"date":"2026-11-20","taiex":36033.29,"taiexChg":-2393.6,"taiexPct":-6.23,"taiexTurnoverYi":9353.1,"pcOiRatio":30.05,"pcVolRatio":78.96,"putOI":28549,"callOI":95013,"usdTwd":32.936,"usdTwdChg":-0.006},{"date":"2026-11-23","taiex":36811.89,"taiexChg":778.6,"taiexPct":2.16,"taiexTurnoverYi":11137.4,"pcOiRatio":30.9,"pcVolRatio":54.21,"putOI":43378,"callOI":140388,"usdTwd":32.895,"usdTwdChg":-0.041,"twseDealerSelfYi":-28.99,"twseDealerHedgeYi":-161.02,"twseTrustYi":-41.55,"twseForeignYi":-289.48,"twseInstTotalYi":-521.04,"twseDealerYi":-190.01},{"date":"2026-11-24","taiex":40122.35,"taiexChg":3310.46,"taiexPct":8.99,"taiexTurnoverYi":4325.6,"pcOiRatio":45.96,"pcVolRatio":65.3,"putOI":75094,"callOI":163394,"usdTwd":32.939,"usdTwdChg":0.044,"twseDealerSelfYi":15.86,"twseDealerHedgeYi":-826.11,"twseTrustYi":97.63,"twseForeignYi":-503.9,"twseInstTotalYi":-1216.52,"twseDealerYi":-810.25},{"date":"2026-11-25","taiex":38195.43,"taiexChg":-1926.92,"taiexPct":-4.8,"taiexTurnoverYi":12297.6,"twseDealerSelfYi":-73.63,"twseDealerHedgeYi":-54.7,"twseTrustYi":550.35,"twseForeignYi":-1236.55,"twseInstTotalYi":-814.53,"twseDealerYi":-128.33,"pcOiRatio":39.84,"pcVolRatio":84.13,"putOI":36114,"callOI":90639,"usdTwd":33.126,"usdTwdChg":0.187,"marginLots":9383491,"marginLotsChg":-681476,"shortLots":169365,"shortLotsChg":-17248,"marginBalYi":4341.38,"marginChgYi":-193.67},{"date":"2026-11-26","taiex":39151.81,"taiexChg":956.38,"taiexPct":2.5,"taiexTurnoverYi":8453.4,"twseDealerSelfYi":40.03,"twseDealerHedgeYi":88.62,"twseTrustYi":212.13,"twseForeignYi":-491.81,"twseInstTotalYi":-151.03,"twseDealerYi":128.65,"pcOiRatio":52.53,"pcVolRatio":85.91,"putOI":73367,"callOI":139680,"usdTwd":32.947,"usdTwdChg":-0.179,"marginLots":8826430,"marginLotsChg":-557059,"shortLots":173621,"shortLotsChg":4256,"marginBalYi":4344.84,"marginChgYi":3.46},{"date":"2026-11-27","taiex":39308.08,"taiexChg":156.27,"taiexPct":0.4,"taiexTurnoverYi":6946.6,"twseDealerSelfYi":20.32,"twseDealerHedgeYi":-22.27,"twseTrustYi":85.21,"twseForeignYi":-296.28,"twseInstTotalYi":-213.03,"twseDealerYi":-1.95,"pcOiRatio":46.67,"pcVolRatio":82.07,"putOI":39714,"callOI":85100,"usdTwd":32.935,"usdTwdChg":-0.012,"marginLots":8724920,"marginLotsChg":-101506,"shortLots":184790,"shortLotsChg":11169,"marginBalYi":4301.72,"marginChgYi":-43.12},{"date":"2026-11-30","taiex":41119.55,"taiexChg":1811.47,"taiexPct":4.61,"taiexTurnoverYi":10444.3,"twseDealerSelfYi":4.26,"twseDealerHedgeYi":65.67,"twseTrustYi":124.37,"twseForeignYi":342.55,"twseInstTotalYi":536.85,"twseDealerYi":69.93,"pcOiRatio":60.44,"pcVolRatio":97.56,"putOI":68306,"callOI":113015,"usdTwd":32.946,"usdTwdChg":0.011,"otcForeignYi":72.91,"otcTrustYi":44.16,"otcDealerYi":10.96,"otcDealerSelfYi":3.51,"otcDealerHedgeYi":7.45,"otcInstTotalYi":128.03,"marginLots":8711811,"marginLotsChg":-13105,"shortLots":188175,"shortLotsChg":3385,"marginBalYi":4310.65,"marginChgYi":8.93},{"date":"2026-12-01","taiex":41540.04,"taiexChg":420.49,"taiexPct":1.02,"taiexTurnoverYi":10428.3,"otc":317.46,"otcChg":14.37,"otcPct":4.74,"twseDealerSelfYi":-11.34,"twseDealerHedgeYi":13.34,"twseTrustYi":245.84,"twseForeignYi":17.61,"twseInstTotalYi":265.44,"twseDealerYi":2.0,"otcForeignYi":79.8,"otcTrustYi":40.3,"otcDealerYi":3.9,"otcDealerSelfYi":-3.96,"otcDealerHedgeYi":7.86,"otcInstTotalYi":124.0,"pcOiRatio":72.42,"pcVolRatio":115.84,"putOI":92929,"callOI":128328,"usdTwd":32.943,"usdTwdChg":-0.003,"marginLots":8706209,"marginLotsChg":-5597,"shortLots":190624,"shortLotsChg":2452,"marginBalYi":4340.52,"marginChgYi":29.88},{"date":"2026-12-02","taiex":41252.01,"taiexChg":-288.03,"taiexPct":-0.69,"taiexTurnoverYi":10224.5,"otc":310.92,"otcChg":-6.54,"otcPct":-2.06,"twseDealerSelfYi":-32.13,"twseDealerHedgeYi":-24.81,"twseTrustYi":49.14,"twseForeignYi":-2.67,"twseInstTotalYi":-10.48,"twseDealerYi":-56.94,"otcForeignYi":-27.6,"otcTrustYi":62.48,"otcDealerYi":-19.96,"otcDealerSelfYi":-6.35,"otcDealerHedgeYi":-13.61,"otcInstTotalYi":14.92,"pcOiRatio":57.11,"pcVolRatio":97.32,"putOI":49074,"callOI":85931,"usdTwd":32.991,"usdTwdChg":0.048,"marginLots":8626386,"marginLotsChg":-79821,"shortLots":202320,"shortLotsChg":11696,"marginBalYi":4341.8,"marginChgYi":1.27},{"date":"2026-12-03","taiex":42043.09,"taiexChg":791.08,"taiexPct":1.92,"taiexTurnoverYi":7834.1,"otc":324.92,"otcChg":14.0,"otcPct":4.5,"twseDealerSelfYi":42.22,"twseDealerHedgeYi":30.08,"twseTrustYi":92.32,"twseForeignYi":343.77,"twseInstTotalYi":508.39,"twseDealerYi":72.3,"otcForeignYi":35.71,"otcTrustYi":20.51,"otcDealerYi":23.73,"otcDealerSelfYi":12.37,"otcDealerHedgeYi":11.36,"otcInstTotalYi":79.95,"pcOiRatio":71.83,"pcVolRatio":120.91,"putOI":80475,"callOI":112034,"usdTwd":32.946,"usdTwdChg":-0.045,"marginLots":8595094,"marginLotsChg":-31290,"shortLots":206446,"shortLotsChg":4126,"marginBalYi":4378.92,"marginChgYi":37.12},{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035}]};
+
+    function getActiveMacro() {
+      return state.macroData || PREVIEW_MACRO;
+    }
+
+    async function loadMacroData(forceRefresh = false) {
+      const canFetch = window.location.protocol === 'https:'
+        && window.location.hostname
+        && window.location.hostname !== 'localhost'
+        && !window.location.hostname.includes('googleusercontent')
+        && !window.location.hostname.includes('sandbox');
+      if (!canFetch) {
+        if (!state.macroData) state.macroData = PREVIEW_MACRO;
+        renderMacroMiniStrip();
+        if (state.activeTab === 'overview') renderMacroWarRoom();
+        return;
+      }
+      if (state.macroLoading && !forceRefresh) return;
+      state.macroLoading = true;
+      try {
+        const resp = await fetch(`./data/macro.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && (data.latest || (data.us_market && data.us_market.symbols))) {
+            state.macroData = data;
+          }
+        }
+      } catch (e) {}
+      state.macroLoading = false;
+      renderMacroMiniStrip();
+      if (state.activeTab === 'overview') renderMacroWarRoom();
+    }
+
+    function renderMacroMiniStrip() {
+      const box = document.getElementById('macroMiniItems');
+      if (!box) return;
+      const m = getActiveMacro();
+      const L = m.latest || {};
+      const us = (m.us_market && Array.isArray(m.us_market.symbols)) ? m.us_market.symbols : [];
+      const sox = us.find((x) => x.short === 'SOX');
+      const tsm = us.find((x) => x.short === 'TSM');
+      const pills = [];
+      if (L.taiex != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">加權</span><strong class="text-slate-800 dark:text-slate-100">${fmtNum(L.taiex, 0)}</strong> <span class="font-bold ${colorClass(L.taiexChg)}">${fmtSigned(L.taiexPct, 2)}%</span></span>`);
+      }
+      if (L.otc != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">櫃買</span><strong class="text-slate-800 dark:text-slate-100">${fmtNum(L.otc, 2)}</strong> <span class="font-bold ${colorClass(L.otcChg)}">${fmtSigned(L.otcPct, 2)}%</span></span>`);
+      }
+      if (L.twseInstTotalYi != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">上市法人</span><strong class="${colorClass(L.twseInstTotalYi)}">${fmtSigned(L.twseInstTotalYi, 1)}億</strong></span>`);
+      }
+      if (L.txForeignOiNet != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">外資期貨</span><strong class="${colorClass(L.txForeignOiNet)}">${fmtSigned(L.txForeignOiNet)}口</strong></span>`);
+      }
+      if (L.mtxRetailRatio != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">小台散戶</span><strong class="${colorClass(L.mtxRetailRatio)}">${fmtSigned(L.mtxRetailRatio, 1)}%</strong></span>`);
+      }
+      if (L.pcOiRatio != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">P/C</span><strong class="${L.pcOiRatio >= 100 ? 'tw-up' : 'tw-down'}">${Number(L.pcOiRatio).toFixed(1)}%</strong></span>`);
+      }
+      if (sox) {
+        pills.push(`<span><span class="text-slate-400 mr-1">費半</span><strong class="${colorClass(sox.changePct)}">${fmtSigned(sox.changePct, 2)}%</strong></span>`);
+      }
+      if (tsm) {
+        pills.push(`<span><span class="text-slate-400 mr-1">TSM ADR</span><strong class="${colorClass(tsm.changePct)}">${fmtSigned(tsm.changePct, 2)}%</strong></span>`);
+      }
+      box.innerHTML = pills.length
+        ? pills.join('<span class="text-slate-300 dark:text-slate-700">|</span>')
+        : '<span class="text-slate-400">總經與期權資料待排程同步</span>';
+    }
+
+    function renderMacroWarRoom() {
+      const m = getActiveMacro();
+      const L = m.latest || {};
+      const hist = Array.isArray(m.history) ? m.history : [];
+      const us = (m.us_market && Array.isArray(m.us_market.symbols)) ? m.us_market.symbols : [];
+      const isSnap = !!m.is_demo;
+
+      const dateEl = document.getElementById('macroDateBadge');
+      const srcEl = document.getElementById('macroSourceBadge');
+      const usUpdEl = document.getElementById('macroUsUpdated');
+      if (dateEl) dateEl.textContent = L.date ? `資料日 ${L.date}` : '尚無資料';
+      if (srcEl) {
+        if (isSnap) {
+          srcEl.textContent = '內建真實快照預覽・部署後每日自動更新';
+          srcEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25';
+        } else {
+          const st = m.source_status || {};
+          const tot = Object.keys(st).length;
+          const ok = Object.values(st).filter(Boolean).length;
+          srcEl.textContent = tot ? `官方即時同步 ${ok}/${tot}` : '官方即時資料';
+          srcEl.className = ok === tot
+            ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25'
+            : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25';
+        }
+      }
+      if (usUpdEl && m.us_market && m.us_market.updated_at) {
+        usUpdEl.textContent = `美股更新：${String(m.us_market.updated_at).replace('T', ' ').slice(5, 16)}`;
+      }
+
+      // 1. US Overnight Ribbon
+      const usBox = document.getElementById('macroUsRibbon');
+      if (usBox) {
+        if (!us.length) {
+          usBox.innerHTML = '<div class="col-span-full text-center text-slate-400 py-2">暫無美股行情快取</div>';
+        } else {
+          usBox.innerHTML = us.map((item) => {
+            const dec = item.unit === 'fx' ? 3 : (item.price >= 1000 ? 0 : 2);
+            const pStr = item.unit === 'usd' ? `$${fmtNum(item.price, 2)}` : (item.unit === 'pct' ? `${fmtNum(item.price, 2)}%` : fmtNum(item.price, dec));
+            const isVixHot = item.short === 'VIX' && item.price >= 20;
+            const cCls = colorClass(item.changePct);
+            const borderCls = isVixHot ? 'border-amber-500/50 bg-amber-500/10' : 'border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80';
+            return `
+              <div class="rounded-xl border ${borderCls} px-2.5 py-2 flex flex-col justify-between" title="${escV55(item.name)}（更新 ${escV55(item.timeTw || '')}）">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">${escV55(item.short)}</span>
+                  ${isVixHot ? '<span class="text-[8px] px-1 rounded bg-amber-500/25 text-amber-500 font-bold">警戒</span>' : ''}
+                </div>
+                <div class="text-xs font-extrabold tabular-nums mt-0.5 truncate">${pStr}</div>
+                <div class="text-[10px] font-bold tabular-nums ${cCls}">${fmtSigned(item.changePct, 2)}%</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. 6 Core Macro KPI Cards
+      const kpiBox = document.getElementById('macroKpiGrid');
+      if (kpiBox) {
+        const idxRelTag = (L.taiexPct != null && L.otcPct != null)
+          ? (L.taiexPct - L.otcPct >= 0.6 ? '權值相對抗跌／強勢' : (L.otcPct - L.taiexPct >= 0.6 ? '中小股(OTC)相對強勢' : '大盤與中小同步'))
+          : '--';
+        const txChgTxt = L.txForeignOiChg != null
+          ? `較前日 <strong class="${colorClass(L.txForeignOiChg)}">${fmtSigned(L.txForeignOiChg)}</strong> 口`
+          : (L.txForeignTradeNet != null ? `當日交易淨額 <strong class="${colorClass(L.txForeignTradeNet)}">${fmtSigned(L.txForeignTradeNet)}</strong> 口` : '待累積次日比較');
+        const mtxTag = L.mtxRetailRatio == null ? '--'
+          : (L.mtxRetailRatio <= -10 ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold">散戶偏空（反指偏多）</span>'
+            : L.mtxRetailRatio >= 10 ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold">散戶偏多（留意震盪）</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400 font-semibold">散戶中性</span>');
+        const pcTag = L.pcOiRatio == null ? '--'
+          : (L.pcOiRatio >= 115 ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 font-bold">下檔偏撐</span>'
+            : L.pcOiRatio <= 85 ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold">上檔偏壓</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400 font-semibold">多空拉鋸</span>');
+        const combinedInstYi = (L.twseInstTotalYi != null || L.otcInstTotalYi != null)
+          ? Number(L.twseInstTotalYi || 0) + Number(L.otcInstTotalYi || 0)
+          : null;
+
+        kpiBox.innerHTML = `
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>加權指數 / 櫃買指數</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800">${idxRelTag}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold ${colorClass(L.taiexChg)}">${L.taiex != null ? fmtNum(L.taiex, 2) : '--'}</span>
+              <span class="text-xs font-bold ${colorClass(L.taiexChg)}">${L.taiexChg != null ? `${fmtSigned(L.taiexChg, 1)} (${fmtSigned(L.taiexPct, 2)}%)` : ''}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>成交值 <strong>${L.taiexTurnoverYi != null ? fmtNum(L.taiexTurnoverYi, 0) : '--'}</strong> 億</span>
+              <span>櫃買 <strong>${L.otc != null ? fmtNum(L.otc, 2) : '--'}</strong> <span class="font-semibold ${colorClass(L.otcChg)}">${L.otcPct != null ? fmtSigned(L.otcPct, 2) + '%' : ''}</span></span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>三大法人買賣超金額</span>
+              <span class="text-[10px] text-slate-400 tabular-nums">上市＋上櫃 ${combinedInstYi != null ? fmtSigned(combinedInstYi, 1) + '億' : '--'}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold ${colorClass(L.twseInstTotalYi)}">${L.twseInstTotalYi != null ? fmtSigned(L.twseInstTotalYi, 2) : '--'}</span>
+              <span class="text-xs text-slate-400">億（上市）</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>外 <strong class="${colorClass(L.twseForeignYi)}">${L.twseForeignYi != null ? fmtSigned(L.twseForeignYi, 1) : '--'}</strong> · 投 <strong class="${colorClass(L.twseTrustYi)}">${L.twseTrustYi != null ? fmtSigned(L.twseTrustYi, 1) : '--'}</strong></span>
+              <span>上櫃 <strong class="${colorClass(L.otcInstTotalYi)}">${L.otcInstTotalYi != null ? fmtSigned(L.otcInstTotalYi, 1) + '億' : '--'}</strong></span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>外資大台期貨（TX）未平倉</span>
+              <span class="text-[10px] text-slate-400 tabular-nums">總OI ${L.txTotalOI ? fmtNum(L.txTotalOI) : '--'}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold ${colorClass(L.txForeignOiNet)}">${L.txForeignOiNet != null ? fmtSigned(L.txForeignOiNet) : '--'}</span>
+              <span class="text-xs text-slate-400">口</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>${txChgTxt}</span>
+              <span>投信 <strong class="${colorClass(L.txTrustOiNet)}">${L.txTrustOiNet != null ? fmtSigned(L.txTrustOiNet) : '--'}</strong></span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>小台／微台散戶多空比</span>
+              <span class="text-[10px]">${mtxTag}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold ${colorClass(L.mtxRetailRatio)}">${L.mtxRetailRatio != null ? fmtSigned(L.mtxRetailRatio, 2) + '%' : '--'}</span>
+              <span class="text-xs text-slate-400">小台（${L.mtxRetailNet != null ? fmtSigned(L.mtxRetailNet) + '口' : '--'}）</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>微台(TMF) <strong class="${colorClass(L.tmfRetailRatio)}">${L.tmfRetailRatio != null ? fmtSigned(L.tmfRetailRatio, 2) + '%' : '--'}</strong></span>
+              <span>${L.tmfRetailNet != null ? fmtSigned(L.tmfRetailNet) + '口 / OI ' + fmtNum(L.tmfTotalOI) : '--'}</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>選擇權 Put/Call Ratio</span>
+              <span class="text-[10px]">${pcTag}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold ${L.pcOiRatio >= 100 ? 'tw-up' : 'tw-down'}">${L.pcOiRatio != null ? Number(L.pcOiRatio).toFixed(2) + '%' : '--'}</span>
+              <span class="text-xs text-slate-400">未平倉比（量比 ${L.pcVolRatio != null ? Number(L.pcVolRatio).toFixed(1) + '%' : '--'}）</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>外資買權 <strong class="${colorClass(L.txoForeignCallOiNet)}">${L.txoForeignCallOiNet != null ? fmtSigned(L.txoForeignCallOiNet) : '--'}</strong>口</span>
+              <span>賣權 <strong class="${colorClass(L.txoForeignPutOiNet)}">${L.txoForeignPutOiNet != null ? fmtSigned(L.txoForeignPutOiNet) : '--'}</strong>口</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>上市融資餘額金額＆匯率</span>
+              <span class="text-[10px] text-slate-400 tabular-nums">融券 ${L.shortLots != null ? fmtNum(L.shortLots) + '張' : '--'}</span>
+            </div>
+            <div class="flex items-baseline gap-2 tabular-nums">
+              <span class="text-xl font-extrabold text-slate-900 dark:text-white">${L.marginBalYi != null ? fmtNum(L.marginBalYi, 1) : '--'}</span>
+              <span class="text-xs font-bold ${colorClass(L.marginChgYi)}">${L.marginChgYi != null ? `億（${fmtSigned(L.marginChgYi, 2)}億）` : '億'}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span>USD/TWD <strong>${L.usdTwd != null ? Number(L.usdTwd).toFixed(3) : '--'}</strong></span>
+              <span class="${L.usdTwdChg > 0 ? 'tw-down' : L.usdTwdChg < 0 ? 'tw-up' : ''}">${L.usdTwdChg != null ? `${fmtSigned(L.usdTwdChg, 3)}（${L.usdTwdChg > 0 ? '台幣貶' : L.usdTwdChg < 0 ? '台幣升' : '平'}）` : ''}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. Institutional Horizontal Breakdown Bars
+      const barsEl = document.getElementById('macroInstBars');
+      if (barsEl) {
+        const renderCol = (title, items) => {
+          const maxAbs = Math.max(10, ...items.map((x) => Math.abs(Number(x.v) || 0)));
+          return `
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${title}</div>
+              ${items.map((x) => {
+                const v = Number(x.v);
+                const ok = x.v != null && !Number.isNaN(v);
+                const w = ok ? Math.max(4, Math.min(100, Math.round((Math.abs(v) / maxAbs) * 100))) : 0;
+                const bCls = v > 0 ? 'bg-rose-500' : v < 0 ? 'bg-emerald-500' : 'bg-slate-400';
+                return `
+                  <div class="space-y-0.5">
+                    <div class="flex justify-between tabular-nums">
+                      <span class="text-slate-600 dark:text-slate-300">${x.label}</span>
+                      <span class="font-bold ${ok ? colorClass(v) : 'text-slate-400'}">${ok ? fmtSigned(v, 2) + '億' : '--'}</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full rounded-full ${bCls}" style="width:${w}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        };
+        barsEl.innerHTML = renderCol('上市 TWSE（BFI82U）', [
+          { label: '外資及陸資', v: L.twseForeignYi },
+          { label: '投信', v: L.twseTrustYi },
+          { label: '自營商（自行買賣）', v: L.twseDealerSelfYi },
+          { label: '自營商（避險）', v: L.twseDealerHedgeYi }
+        ]) + renderCol('上櫃 TPEx（三大法人彙總）', [
+          { label: '外資及陸資', v: L.otcForeignYi },
+          { label: '投信', v: L.otcTrustYi },
+          { label: '自營商（自行買賣）', v: L.otcDealerSelfYi },
+          { label: '自營商（避險）', v: L.otcDealerHedgeYi }
+        ]);
+      }
+
+      // 4. Objective Futures-Spot Sync Notes
+      const syncEl = document.getElementById('macroSyncNotes');
+      if (syncEl) {
+        const notes = [];
+        const fSpot = L.twseForeignYi;
+        const fFutDelta = L.txForeignOiChg ?? L.txForeignTradeNet;
+        if (fSpot != null && fFutDelta != null) {
+          if (fSpot > 0 && fFutDelta > 0) notes.push(['偏多同步', 'bg-rose-500/15 text-rose-500', `外資現貨買超 ${fmtSigned(fSpot, 1)} 億，且期貨偏多調整 ${fmtSigned(fFutDelta)} 口。`]);
+          else if (fSpot < 0 && fFutDelta < 0) notes.push(['偏空同步', 'bg-emerald-500/15 text-emerald-500', `外資現貨賣超 ${fmtSigned(fSpot, 1)} 億，且期貨同步偏空 ${fmtSigned(fFutDelta)} 口。`]);
+          else if (fSpot < 0 && fFutDelta > 0) notes.push(['賣現補期', 'bg-amber-500/15 text-amber-500', `外資現貨賣超 ${fmtSigned(fSpot, 1)} 億，但期貨淨買回 ${fmtSigned(fFutDelta)} 口（留意空單獲利了結或對鎖）。`]);
+          else notes.push(['買現避險', 'bg-sky-500/15 text-sky-400', `外資現貨買超 ${fmtSigned(fSpot, 1)} 億，但期貨偏空避險 ${fmtSigned(fFutDelta)} 口。`]);
+        }
+        if (L.twseForeignYi != null && L.twseTrustYi != null) {
+          if (L.twseForeignYi < 0 && L.twseTrustYi > 0) notes.push(['土洋對作', 'bg-indigo-500/15 text-indigo-400', `外資調節 ${fmtSigned(L.twseForeignYi, 1)} 億，投信逆勢買超 ${fmtSigned(L.twseTrustYi, 1)} 億承接。`]);
+          else if (L.twseForeignYi > 0 && L.twseTrustYi > 0) notes.push(['土洋齊買', 'bg-rose-500/15 text-rose-500', `外資與投信同步站在買方（合計 ${fmtSigned(L.twseForeignYi + L.twseTrustYi, 1)} 億）。`]);
+          else if (L.twseForeignYi < 0 && L.twseTrustYi < 0) notes.push(['土洋同賣', 'bg-emerald-500/15 text-emerald-500', `外資與投信同步減碼，留意權值與高持股族群賣壓。`]);
+        }
+        if (L.mtxRetailRatio != null && L.pcOiRatio != null) {
+          const pcDesc = L.pcOiRatio >= 100 ? '選擇權 P/C > 100%（下檔撐盤較強）' : '選擇權 P/C < 100%（賣權未平倉偏少、上檔壓力較重）';
+          notes.push(['散戶/期權', 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300', `小台散戶多空比 ${fmtSigned(L.mtxRetailRatio, 1)}%（微台 ${L.tmfRetailRatio != null ? fmtSigned(L.tmfRetailRatio, 1) + '%' : '--'}）；${pcDesc}。`]);
+        }
+        syncEl.innerHTML = notes.length
+          ? notes.map(([tag, cls, text]) => `<div class="flex items-start gap-2 leading-relaxed"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 mt-0.5 ${cls}">${tag}</span><span class="text-slate-600 dark:text-slate-300">${text}</span></div>`).join('')
+          : '<div class="text-slate-400">待完整載入法人金額與期貨未平倉後顯示判讀。</div>';
+      }
+
+      renderMacroTrendChart(hist);
+    }
+
+    function renderMacroTrendChart(histInput) {
+      const m = getActiveMacro();
+      const hist = Array.isArray(histInput) ? histInput : (m.history || []);
+      const mode = state.macroTrendMode || 'inst';
+      document.querySelectorAll('.mtrend-btn').forEach((b) => {
+        const on = b.dataset.mtrend === mode;
+        b.className = on
+          ? 'mtrend-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-rose-500 shadow-sm'
+          : 'mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200';
+      });
+
+      const canvas = document.getElementById('macroTrendChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (state.charts.macroTrend) { state.charts.macroTrend.destroy(); state.charts.macroTrend = null; }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const tickColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
+      const metaEl = document.getElementById('macroTrendMeta');
+      const noteEl = document.getElementById('macroTrendNote');
+      const fmtLbl = (d) => String(d || '').slice(5);
+
+      let slice = hist;
+      let datasets = [];
+      let yLeftLabel = '';
+      let yRightLabel = '加權指數';
+      let note = '';
+
+      if (mode === 'inst') {
+        slice = hist.filter((r) => r.twseInstTotalYi != null);
+        yLeftLabel = '億元';
+        datasets = [
+          { type: 'bar', label: '外資(億)', data: slice.map((r) => r.twseForeignYi ?? 0), backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 3, yAxisID: 'y' },
+          { type: 'bar', label: '投信(億)', data: slice.map((r) => r.twseTrustYi ?? 0), backgroundColor: 'rgba(56,189,248,0.82)', borderRadius: 3, yAxisID: 'y' },
+          { type: 'bar', label: '自營商(億)', data: slice.map((r) => r.twseDealerYi ?? 0), backgroundColor: 'rgba(245,158,11,0.82)', borderRadius: 3, yAxisID: 'y' },
+          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: isDark ? '#e2e8f0' : '#0f172a', borderWidth: 2, pointRadius: 2.5, tension: 0.25, yAxisID: 'y1' }
+        ];
+        note = '柱狀為上市三大法人每日買賣超金額（左軸：億元，來源 TWSE BFI82U），折線為加權指數（右軸）。';
+      } else if (mode === 'pc') {
+        slice = hist.filter((r) => r.pcOiRatio != null);
+        yLeftLabel = 'P/C %';
+        datasets = [
+          { type: 'bar', label: '未平倉 P/C Ratio (%)', data: slice.map((r) => r.pcOiRatio), backgroundColor: slice.map((r) => (r.pcOiRatio >= 100 ? 'rgba(244,63,94,0.65)' : 'rgba(16,185,129,0.65)')), borderRadius: 3, yAxisID: 'y' },
+          { type: 'line', label: '100% 多空線', data: slice.map(() => 100), borderColor: 'rgba(148,163,184,0.6)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0, yAxisID: 'y' },
+          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: '#f59e0b', borderWidth: 2, pointRadius: 2, tension: 0.25, yAxisID: 'y1' }
+        ];
+        note = '期交所臺指選擇權未平倉賣權／買權比（>100% 紅柱代表賣權未平倉較大、下檔偏撐；<100% 綠柱代表買權未平倉較大）。';
+      } else if (mode === 'margin') {
+        slice = hist.filter((r) => r.marginBalYi != null);
+        yLeftLabel = '融資(億)';
+        datasets = [
+          { type: 'line', label: '上市融資餘額(億)', data: slice.map((r) => r.marginBalYi), borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,0.12)', fill: true, borderWidth: 2, pointRadius: 3, tension: 0.25, yAxisID: 'y' },
+          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: '#38bdf8', borderWidth: 2, pointRadius: 2.5, tension: 0.25, yAxisID: 'y1' }
+        ];
+        note = '上市大盤融資餘額金額（左軸：億元，來源 TWSE MI_MARGN 信用交易統計總表）與加權指數對照。';
+      } else if (mode === 'fx') {
+        slice = hist.filter((r) => r.usdTwd != null);
+        yLeftLabel = 'USD/TWD';
+        datasets = [
+          { type: 'line', label: '美元／台幣匯率', data: slice.map((r) => r.usdTwd), borderColor: '#10b981', borderWidth: 2, pointRadius: 2, tension: 0.25, yAxisID: 'y' },
+          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: '#f43f5e', borderWidth: 2, pointRadius: 2, tension: 0.25, yAxisID: 'y1' }
+        ];
+        note = '期交所官方每日美元／新台幣參考匯率（走升代表台幣貶值、外資匯出壓力；走低代表台幣升值）。';
+      } else {
+        slice = hist.filter((r) => r.txForeignOiNet != null || r.mtxRetailRatio != null);
+        yLeftLabel = '口數';
+        yRightLabel = '散戶比 %';
+        datasets = [
+          { type: 'bar', label: '外資大台淨未平倉(口)', data: slice.map((r) => r.txForeignOiNet ?? 0), backgroundColor: slice.map((r) => ((r.txForeignOiNet || 0) >= 0 ? 'rgba(244,63,94,0.75)' : 'rgba(16,185,129,0.75)')), borderRadius: 4, yAxisID: 'y' },
+          { type: 'line', label: '小台散戶多空比(%)', data: slice.map((r) => r.mtxRetailRatio ?? null), borderColor: '#f59e0b', borderWidth: 2.5, pointRadius: 4, tension: 0.25, yAxisID: 'y1' }
+        ];
+        note = slice.length <= 1
+          ? '※ 期交所 OpenAPI 僅提供最新單日三大法人期貨未平倉；每日排程執行後會自動滾動累積最多 60 日趨勢曲線。'
+          : '左軸為外資大台（TX）淨未平倉口數（紅多綠空），右軸為小台（MTX）散戶多空比（%）。';
+      }
+
+      if (metaEl) metaEl.textContent = `目前顯示 ${slice.length} 個交易日（上限滾動 60 日）`;
+      if (noteEl) noteEl.textContent = note;
+
+      state.charts.macroTrend = new Chart(canvas, {
+        data: { labels: slice.map((r) => fmtLbl(r.date)), datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: tickColor, boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { position: 'left', title: { display: true, text: yLeftLabel, color: tickColor, font: { size: 10 } }, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            y1: { position: 'right', title: { display: true, text: yRightLabel, color: tickColor, font: { size: 10 } }, ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
     }
 
     // ==================== v5.5 BUILT-IN GROUPS / THEMES, EXPORT-IMPORT & SHARE ====================
@@ -6422,6 +6906,19 @@
         document.getElementById('dEtfLotsInput').value = (Number(b.dataset.detfSh) / 1000).toFixed(1);
         updateDetailEtfCalc('lots');
       }));
+      // v6.0 Macro War Room Events
+      document.getElementById('jumpMacroWarRoomBtn').addEventListener('click', () => {
+        switchTab('overview');
+        setTimeout(() => document.getElementById('macroWarRoom')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      });
+      document.getElementById('macroRefreshBtn').addEventListener('click', async () => {
+        await loadMacroData(true);
+        showToast('已重新載入最新總經與期權資料', 'success');
+      });
+      document.querySelectorAll('.mtrend-btn').forEach((b) => b.addEventListener('click', () => {
+        state.macroTrendMode = b.dataset.mtrend;
+        renderMacroTrendChart();
+      }));
       // v5.0 News Hub Events
       document.getElementById('openNewsHubBtn').addEventListener('click', () => openNewsHub(false));
       document.getElementById('dOpenAllNewsBtn').addEventListener('click', () => { closeDetail(); openNewsHub(false); });
@@ -6631,6 +7128,8 @@
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
       loadNewsData(false);
+      renderMacroMiniStrip();
+      loadMacroData(false);
     });
   </script>
 </body>
