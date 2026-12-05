@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v3.0｜動能鎖漲停 × VIP 21分點戰情室</title>
+  <title>台股智選 TW-Screener v3.5｜動能鎖漲停 × VIP 21分點戰情室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -64,7 +64,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v3.0</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v3.5</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -82,6 +82,9 @@
         <button type="button" data-tab="watchlist" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
           <i data-lucide="star" class="w-4 h-4"></i><span>自選覆盤</span>
           <span id="watchlistCountBadge" class="px-1.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-600 dark:text-amber-300 tabular-nums">0</span>
+        </button>
+        <button type="button" data-tab="etf" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="coins" class="w-4 h-4"></i><span>ETF 存股試算</span>
         </button>
         <button type="button" data-tab="overview" class="nav-tab px-3 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>盤面統計</span>
@@ -106,6 +109,7 @@
       <button type="button" data-tab="screener" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="flame" class="w-4 h-4"></i><span>選股</span></button>
       <button type="button" data-tab="vipbrokers" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="radar" class="w-4 h-4"></i><span>21分點</span></button>
       <button type="button" data-tab="watchlist" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="star" class="w-4 h-4"></i><span>自選(<span id="watchlistCountMobile">0</span>)</span></button>
+      <button type="button" data-tab="etf" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="coins" class="w-4 h-4"></i><span>ETF</span></button>
       <button type="button" data-tab="overview" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>統計</span></button>
     </div>
   </header>
@@ -129,10 +133,11 @@
             <option value="2000">2,000 張</option>
           </select>
         </div>
-        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-          <input id="excludeEtfToggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-rose-500" />
-          <span>預設排除 ETF</span>
-        </label>
+        <div class="inline-flex items-center bg-white/90 dark:bg-slate-900/90 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold" role="group" aria-label="標的範圍">
+          <button type="button" data-scope="stocks" class="scope-btn px-2.5 py-1 rounded-md transition-all">僅普通股</button>
+          <button type="button" data-scope="etf" class="scope-btn px-2.5 py-1 rounded-md transition-all">僅 ETF</button>
+          <button type="button" data-scope="all" class="scope-btn px-2.5 py-1 rounded-md transition-all">全部</button>
+        </div>
       </div>
     </div>
 
@@ -391,6 +396,128 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW: ETF DIVIDEND & CALCULATOR ==================== -->
+    <section id="view-etf" class="hidden space-y-5">
+      <!-- Calculator Hero Bar -->
+      <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/40 text-white p-5 shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+              <i data-lucide="coins" class="w-5 h-5 text-amber-400"></i>
+              台股 ETF 存股配息試算＆折溢價雷達
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">輸入投入本金或目標月領息，下方全市場 ETF 立即試算可買張數、年領／月領／每次領息與 10 年股息再投入複利。</p>
+          </div>
+          <div class="inline-flex bg-white/10 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" id="etfModeInvestBtn" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950">依投入本金試算</button>
+            <button type="button" id="etfModeTargetBtn" class="px-3 py-1 rounded-lg text-slate-200 hover:text-white">反推月領目標</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <div id="etfInvestInputBox">
+            <label for="etfCapitalWan" class="block text-xs text-amber-200/90 font-semibold mb-1">預計投入本金（萬元）</label>
+            <div class="flex items-center gap-2">
+              <input id="etfCapitalWan" type="number" min="1" step="10" value="100" class="w-32 px-3 py-2 rounded-xl text-base font-bold tabular-nums bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-cap="30" class="cap-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">30萬</button>
+                <button type="button" data-cap="50" class="cap-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">50萬</button>
+                <button type="button" data-cap="100" class="cap-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">100萬</button>
+                <button type="button" data-cap="300" class="cap-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">300萬</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="etfTargetInputBox" class="hidden">
+            <label for="etfTargetMonthly" class="block text-xs text-amber-200/90 font-semibold mb-1">希望平均每月領息（元）</label>
+            <div class="flex items-center gap-2">
+              <input id="etfTargetMonthly" type="number" min="1000" step="5000" value="10000" class="w-36 px-3 py-2 rounded-xl text-base font-bold tabular-nums bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-tmo="10000" class="tmo-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">1萬/月</button>
+                <button type="button" data-tmo="30000" class="tmo-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">3萬/月</button>
+                <button type="button" data-tmo="50000" class="tmo-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">5萬/月</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-2 grid grid-cols-3 gap-2.5 text-xs">
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3">
+              <div class="text-slate-300">篩選 ETF 檔數</div>
+              <div id="etfKpiCount" class="text-xl font-bold tabular-nums mt-0.5 text-white">0 檔</div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3">
+              <div class="text-slate-300">平均年化殖利率</div>
+              <div id="etfKpiAvgYield" class="text-xl font-bold tabular-nums mt-0.5 text-amber-300">0.00%</div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/10 p-3">
+              <div class="text-slate-300">溢價過高警示 (&gt;1.5%)</div>
+              <div id="etfKpiPremWarn" class="text-xl font-bold tabular-nums mt-0.5 text-rose-300">0 檔</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ETF Filters -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div>
+          <label for="etfSearch" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">搜尋 ETF 代號／名稱</label>
+          <input id="etfSearch" type="text" placeholder="例：00878、高股息、美債..." class="w-full px-3 py-1.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label for="etfFreqFilter" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">配息頻率</label>
+          <select id="etfFreqFilter" class="w-full px-3 py-1.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+            <option value="ALL">全部配息頻率</option>
+            <option value="月配">月配（12次/年）</option>
+            <option value="季配">季配（4次/年）</option>
+            <option value="半年配">半年配（2次/年）</option>
+            <option value="年配">年配（1次/年）</option>
+            <option value="不配息">不配息 / 累積型</option>
+          </select>
+        </div>
+        <div>
+          <label for="etfCatFilter" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">ETF 類型</label>
+          <select id="etfCatFilter" class="w-full px-3 py-1.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+            <option value="ALL">全部類型</option>
+            <option value="高股息">高股息</option>
+            <option value="市值型">市值型</option>
+            <option value="科技/半導體">科技/半導體</option>
+            <option value="美債/債券">美債/債券</option>
+            <option value="主動式">主動式</option>
+            <option value="槓桿/反向">槓桿/反向</option>
+            <option value="主題/海外">主題/海外</option>
+          </select>
+        </div>
+        <div>
+          <label for="etfMinYield" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">最低年化殖利率 ≥ (%)</label>
+          <input id="etfMinYield" type="number" step="0.5" min="0" placeholder="例：5" class="w-full px-3 py-1.5 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+      </div>
+
+      <!-- ETF Table -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse whitespace-nowrap text-sm">
+            <thead>
+              <tr class="bg-slate-50/90 dark:bg-slate-900 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="py-3 pl-4 pr-2">ETF 代號／名稱</th>
+                <th class="py-3 px-2.5">類型 / 配息</th>
+                <th class="py-3 px-2.5 text-right">收盤價</th>
+                <th class="py-3 px-2.5 text-right">折溢價</th>
+                <th class="py-3 px-2.5 text-right">年化殖利率</th>
+                <th class="py-3 px-2.5 text-right">近1年配息</th>
+                <th id="etfColA" class="py-3 px-2.5 text-right">可買張數</th>
+                <th id="etfColB" class="py-3 px-2.5 text-right">預估年領息</th>
+                <th id="etfColC" class="py-3 px-2.5 text-right">平均月領</th>
+                <th id="etfColD" class="py-3 px-2.5 text-right">每次領息</th>
+                <th class="py-3 pl-2 pr-4 text-right">10年複利</th>
+              </tr>
+            </thead>
+            <tbody id="etfTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 4: MARKET OVERVIEW ==================== -->
     <section id="view-overview" class="hidden space-y-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -492,7 +619,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v3.0・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
+    台股智選 TW-Screener v3.5・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
   </footer>
 
   <script>
@@ -510,7 +637,14 @@
       { code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
       { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '隔日沖', net: 655 }], vipSellBrokers: [] },
       { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
-      { code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] }
+      { code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] },
+      { code: '00878', name: '國泰永續高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivCount1Y: 4, etfDivSum1Y: 2.05, etfNav: 22.86, etfPremium: 0.52, open: 22.85, high: 23.02, low: 22.8, close: 22.98, change: 0.14, changePct: 0.61, volume: 68500, turnover: 15.7, volRatio: 1.12, ma5: 22.88, aboveMa5: true, yield: 8.92, foreign: 9850, trust: 0, dealer: 3420, instTotal: 13270, marginBalance: 24100, marginChg: 420, shortBalance: 120, shortChg: 0, vipBuyCount: 2, vipNetLots: 1850, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1120 }, { name: '富邦', role: '總公司/法人', net: 730 }], vipSellBrokers: [] },
+      { code: '00919', name: '群益台灣精選高息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivCount1Y: 4, etfDivSum1Y: 2.8, etfNav: 23.85, etfPremium: 0.42, open: 23.8, high: 24.05, low: 23.75, close: 23.95, change: 0.18, changePct: 0.76, volume: 82400, turnover: 19.7, volRatio: 1.24, ma5: 23.8, aboveMa5: true, yield: 11.69, foreign: 6420, trust: 0, dealer: 1850, instTotal: 8270, marginBalance: 31200, marginChg: 680, shortBalance: 90, shortChg: 0, vipBuyCount: 1, vipNetLots: 839, vipBuyBrokers: [{ name: '富邦-建國', role: '隔日沖', net: 839 }], vipSellBrokers: [] },
+      { code: '00929', name: '復華台灣科技優息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '月配', etfDivCount1Y: 12, etfDivSum1Y: 1.62, etfNav: 18.42, etfPremium: 0.16, open: 18.4, high: 18.52, low: 18.35, close: 18.45, change: 0.05, changePct: 0.27, volume: 54200, turnover: 10.0, volRatio: 0.98, ma5: 18.4, aboveMa5: true, yield: 8.78, foreign: 4120, trust: 0, dealer: 920, instTotal: 5040, marginBalance: 42100, marginChg: -320, shortBalance: 55, shortChg: 0, vipBuyCount: 0, vipNetLots: 0, vipBuyBrokers: [], vipSellBrokers: [] },
+      { code: '0056', name: '元大高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivCount1Y: 4, etfDivSum1Y: 3.63, etfNav: 37.1, etfPremium: 0.27, open: 37.05, high: 37.35, low: 36.95, close: 37.2, change: 0.2, changePct: 0.54, volume: 36500, turnover: 13.5, volRatio: 1.05, ma5: 37.0, aboveMa5: true, yield: 9.76, foreign: 3120, trust: 0, dealer: 840, instTotal: 3960, marginBalance: 14200, marginChg: -110, shortBalance: 80, shortChg: 0, vipBuyCount: 0, vipNetLots: 0, vipBuyBrokers: [], vipSellBrokers: [] },
+      { code: '0050', name: '元大台灣50', market: 'TWSE', sector: 'ETF', etfCategory: '市值型', etfFreq: '半年配', etfDivCount1Y: 2, etfDivSum1Y: 4.0, etfNav: 194.2, etfPremium: 0.31, open: 192.4, high: 195.2, low: 192.0, close: 194.8, change: 2.75, changePct: 1.43, volume: 18400, turnover: 35.7, volRatio: 1.15, ma5: 192.8, aboveMa5: true, yield: 2.05, foreign: 4120, trust: 0, dealer: 1250, instTotal: 5370, marginBalance: 19200, marginChg: -180, shortBalance: 540, shortChg: 12, vipBuyCount: 0, vipNetLots: 0, vipBuyBrokers: [], vipSellBrokers: [] },
+      { code: '00937B', name: '群益ESG投等債20+', market: 'TPEx', sector: 'ETF', etfCategory: '美債/債券', etfFreq: '月配', etfDivCount1Y: 12, etfDivSum1Y: 0.98, etfNav: 15.82, etfPremium: 0.19, open: 15.8, high: 15.88, low: 15.78, close: 15.85, change: 0.04, changePct: 0.25, volume: 71200, turnover: 11.3, volRatio: 1.02, ma5: 15.81, aboveMa5: true, yield: 6.18, foreign: 8420, trust: 0, dealer: 1240, instTotal: 9660, marginBalance: 18200, marginChg: 120, shortBalance: 0, shortChg: 0, vipBuyCount: 1, vipNetLots: 4065, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 4065 }], vipSellBrokers: [] },
+      { code: '00981A', name: '主動統一台股增長', market: 'TWSE', sector: 'ETF', etfCategory: '主動式', etfFreq: '季配', etfDivCount1Y: 4, etfDivSum1Y: 1.1, etfNav: 22.68, etfPremium: 1.98, open: 23.4, high: 23.5, low: 23.0, close: 23.13, change: -1.02, changePct: -4.22, volume: 360797, turnover: 83.4, volRatio: 2.1, ma5: 23.5, aboveMa5: false, yield: 4.76, foreign: 56735, trust: 0, dealer: 19225, instTotal: 75960, marginBalance: 52100, marginChg: 2100, shortBalance: 420, shortChg: 0, vipBuyCount: 1, vipNetLots: 5532, vipBuyBrokers: [{ name: '富邦', role: '總公司/法人', net: 5532 }], vipSellBrokers: [] }
     ];
 
     function buildDemoBrokers() {
@@ -541,7 +675,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      excludeEtf: true,
+      stockScope: 'stocks', etfCalcMode: 'invest', etfCapitalWan: 100, etfTargetMonthly: 10000,
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -607,7 +741,19 @@
     }
 
     // ==================== FILTER & RENDER SCREENER ====================
-    function getBaseStocks() { return state.excludeEtf ? state.stocks.filter((s) => !isEtf(s)) : state.stocks; }
+    function getBaseStocks() {
+      if (state.stockScope === 'stocks') return state.stocks.filter((s) => !isEtf(s));
+      if (state.stockScope === 'etf') return state.stocks.filter((s) => isEtf(s));
+      return state.stocks;
+    }
+    function renderScopeButtons() {
+      document.querySelectorAll('.scope-btn').forEach((btn) => {
+        const on = btn.dataset.scope === state.stockScope;
+        btn.className = on
+          ? 'scope-btn px-2.5 py-1 rounded-md bg-rose-600 text-white shadow-xs transition-all'
+          : 'scope-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-500 transition-all';
+      });
+    }
 
     function getFilteredStocks() {
       const f = state.filters;
@@ -815,7 +961,7 @@
 
       const stockMap = Object.fromEntries(state.stocks.map((s) => [s.code, s]));
       const renderRows = (list, isBuy) => {
-        const filtered = state.excludeEtf ? list.filter((it) => !String(it.code).startsWith('00')) : list;
+        const filtered = state.stockScope === 'stocks' ? list.filter((it) => !String(it.code).startsWith('00')) : (state.stockScope === 'etf' ? list.filter((it) => String(it.code).startsWith('00')) : list);
         if (!filtered.length) return '<tr><td colspan="5" class="py-8 text-center text-slate-400">尚無資料（請確認已執行 GitHub Actions 抓取）</td></tr>';
         return filtered.slice(0, 25).map((it) => {
           const st = stockMap[it.code];
@@ -1047,9 +1193,111 @@
       renderScreener();
     }
 
+    // ==================== ETF DIVIDEND & COMPOUND CALCULATOR ====================
+    function renderEtfTab() {
+      const q = (document.getElementById('etfSearch').value || '').trim().toLowerCase();
+      const freqF = document.getElementById('etfFreqFilter').value;
+      const catF = document.getElementById('etfCatFilter').value;
+      const minY = document.getElementById('etfMinYield').value;
+
+      const etfs = state.stocks.filter((s) => {
+        if (!isEtf(s)) return false;
+        if (q && !s.code.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q) && !(s.etfCategory || '').toLowerCase().includes(q)) return false;
+        const ef = s.etfFreq || '不配息/新掛牌';
+        if (freqF !== 'ALL') {
+          if (freqF === '不配息' ? !ef.includes('不配息') : ef !== freqF) return false;
+        }
+        if (catF !== 'ALL' && (s.etfCategory || '') !== catF) return false;
+        if (minY !== '' && (Number(s.yield) || 0) < Number(minY)) return false;
+        return true;
+      }).sort((a, b) => (Number(b.yield) || 0) - (Number(a.yield) || 0) || (b.volume - a.volume));
+
+      document.getElementById('etfKpiCount').textContent = `${fmtNum(etfs.length)} 檔`;
+      const yList = etfs.filter((e) => (Number(e.yield) || 0) > 0);
+      const avgY = yList.length ? yList.reduce((a, e) => a + Number(e.yield), 0) / yList.length : 0;
+      document.getElementById('etfKpiAvgYield').textContent = `${avgY.toFixed(2)}%`;
+      document.getElementById('etfKpiPremWarn').textContent = `${etfs.filter((e) => (Number(e.etfPremium) || 0) >= 1.5).length} 檔`;
+
+      const isTarget = state.etfCalcMode === 'target';
+      document.getElementById('etfColA').textContent = isTarget ? '需投入本金(萬)' : '可買張數';
+      document.getElementById('etfColB').textContent = isTarget ? '需買進張數' : '預估年領息';
+      document.getElementById('etfColC').textContent = isTarget ? '目標月領息' : '平均月領';
+      document.getElementById('etfColD').textContent = '每次領息';
+
+      const capNtd = Math.max(10000, (Number(state.etfCapitalWan) || 100) * 10000);
+      const targetMo = Math.max(1000, Number(state.etfTargetMonthly) || 10000);
+      const freqTimes = { '月配': 12, '季配': 4, '半年配': 2, '年配': 1 };
+
+      const tbody = document.getElementById('etfTableBody');
+      if (!etfs.length) {
+        tbody.innerHTML = '<tr><td colspan="11" class="py-10 text-center text-slate-400">沒有符合條件的 ETF</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = etfs.slice(0, 150).map((e) => {
+        const yPct = Number(e.yield) || 0;
+        const yRate = yPct / 100;
+        const freq = e.etfFreq || '不配息/新掛牌';
+        const times = freqTimes[freq] || 0;
+        const prem = Number(e.etfPremium) || 0;
+        const premCls = prem >= 1.5 ? 'text-rose-500 font-bold' : prem <= -1.0 ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400';
+        const freqBadge = freq === '月配' ? 'bg-rose-500/15 text-rose-400' : freq === '季配' ? 'bg-amber-500/15 text-amber-400' : freq === '半年配' ? 'bg-sky-500/15 text-sky-400' : 'bg-slate-500/15 text-slate-400';
+
+        let colA = '--', colB = '--', colC = '--', colD = '--', colDrip = '--';
+        if (!isTarget) {
+          const lots = e.close > 0 ? capNtd / (e.close * 1000) : 0;
+          const annualDiv = capNtd * yRate;
+          const monthlyDiv = annualDiv / 12;
+          const perPayout = times > 0 ? annualDiv / times : 0;
+          const drip10y = yRate > 0 ? capNtd * Math.pow(1 + yRate, 10) : capNtd;
+          colA = `${lots.toFixed(1)} 張`;
+          colB = yRate > 0 ? `$${fmtNum(Math.round(annualDiv))}` : '--';
+          colC = yRate > 0 ? `$${fmtNum(Math.round(monthlyDiv))}` : '--';
+          colD = perPayout > 0 ? `$${fmtNum(Math.round(perPayout))}` : '--';
+          colDrip = yRate > 0 ? `${Math.round(drip10y / 10000).toLocaleString('zh-TW')} 萬` : '--';
+        } else {
+          if (yRate > 0 && e.close > 0) {
+            const needCap = (targetMo * 12) / yRate;
+            const needLots = needCap / (e.close * 1000);
+            const perPayout = times > 0 ? (targetMo * 12) / times : 0;
+            const drip10y = needCap * Math.pow(1 + yRate, 10);
+            colA = `${(needCap / 10000).toFixed(1)} 萬`;
+            colB = `${needLots.toFixed(1)} 張`;
+            colC = `$${fmtNum(targetMo)}`;
+            colD = perPayout > 0 ? `$${fmtNum(Math.round(perPayout))}` : '--';
+            colDrip = `${Math.round(drip10y / 10000).toLocaleString('zh-TW')} 萬`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${e.code}">
+            <td class="py-2.5 pl-4 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-xs font-bold">${e.code}</span>
+                <span class="font-semibold">${e.name}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2.5">
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 mr-1">${e.etfCategory || 'ETF'}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${freqBadge}">${freq}</span>
+            </td>
+            <td class="py-2.5 px-2.5 text-right font-semibold tabular-nums ${colorClass(e.changePct)}">${fmtNum(e.close, 2)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-xs ${premCls}">${e.etfNav > 0 ? fmtSigned(prem, 2) + '%' : '--'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${yPct >= 6 ? 'text-amber-500' : ''}">${yPct > 0 ? yPct.toFixed(2) + '%' : '--'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-xs text-slate-500 dark:text-slate-400">${e.etfDivSum1Y > 0 ? '$' + fmtNum(e.etfDivSum1Y, 2) : '--'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-semibold">${colA}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold text-rose-500">${colB}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold text-amber-500">${colC}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-slate-600 dark:text-slate-300">${colD}</td>
+            <td class="py-2.5 pl-2 pr-4 text-right tabular-nums font-semibold text-emerald-500">${colDrip}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
-      ['screener', 'vipbrokers', 'watchlist', 'overview'].forEach((t) => {
+      ['screener', 'vipbrokers', 'watchlist', 'etf', 'overview'].forEach((t) => {
         const el = document.getElementById(`view-${t}`);
         if (t === tab) el.classList.remove('hidden'); else el.classList.add('hidden');
       });
@@ -1067,6 +1315,7 @@
       });
       if (tab === 'vipbrokers') renderVipBrokersView();
       if (tab === 'watchlist') renderWatchlist();
+      if (tab === 'etf') renderEtfTab();
       if (tab === 'overview') renderOverviewCharts();
     }
 
@@ -1084,6 +1333,7 @@
       renderScreener();
       renderVipBrokersView();
       renderWatchlist();
+      renderEtfTab();
       showToast(`已載入 ${fmtNum(list.length)} 檔真實台股與 VIP 分點資料`, 'success');
     }
 
@@ -1134,7 +1384,40 @@
       document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); });
       document.getElementById('vipThresholdSelect').value = String(state.vipThreshold);
       document.getElementById('vipThresholdSelect').addEventListener('change', (e) => { state.vipThreshold = Number(e.target.value) || 500; saveLocalState(); renderScreener(); renderVipBrokersView(); if (state.selectedCode) openDetail(state.selectedCode); showToast(`VIP 認定門檻已切換為 ≥ ${state.vipThreshold} 張`); });
-      document.getElementById('excludeEtfToggle').addEventListener('change', (e) => { state.excludeEtf = e.target.checked; populateSectorDropdown(); renderScreener(); renderVipBrokersView(); if (state.activeTab === 'overview') renderOverviewCharts(); });
+      renderScopeButtons();
+      document.querySelectorAll('.scope-btn').forEach((btn) => btn.addEventListener('click', () => {
+        state.stockScope = btn.dataset.scope;
+        renderScopeButtons();
+        populateSectorDropdown();
+        renderScreener();
+        renderVipBrokersView();
+        if (state.activeTab === 'overview') renderOverviewCharts();
+      }));
+
+      // ETF Calculator Events
+      document.getElementById('etfModeInvestBtn').addEventListener('click', () => {
+        state.etfCalcMode = 'invest';
+        document.getElementById('etfModeInvestBtn').className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950';
+        document.getElementById('etfModeTargetBtn').className = 'px-3 py-1 rounded-lg text-slate-200 hover:text-white';
+        document.getElementById('etfInvestInputBox').classList.remove('hidden');
+        document.getElementById('etfTargetInputBox').classList.add('hidden');
+        renderEtfTab();
+      });
+      document.getElementById('etfModeTargetBtn').addEventListener('click', () => {
+        state.etfCalcMode = 'target';
+        document.getElementById('etfModeTargetBtn').className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950';
+        document.getElementById('etfModeInvestBtn').className = 'px-3 py-1 rounded-lg text-slate-200 hover:text-white';
+        document.getElementById('etfTargetInputBox').classList.remove('hidden');
+        document.getElementById('etfInvestInputBox').classList.add('hidden');
+        renderEtfTab();
+      });
+      document.getElementById('etfCapitalWan').addEventListener('input', (e) => { state.etfCapitalWan = Number(e.target.value) || 100; renderEtfTab(); });
+      document.getElementById('etfTargetMonthly').addEventListener('input', (e) => { state.etfTargetMonthly = Number(e.target.value) || 10000; renderEtfTab(); });
+      document.querySelectorAll('.cap-chip').forEach((b) => b.addEventListener('click', () => { state.etfCapitalWan = Number(b.dataset.cap); document.getElementById('etfCapitalWan').value = state.etfCapitalWan; renderEtfTab(); }));
+      document.querySelectorAll('.tmo-chip').forEach((b) => b.addEventListener('click', () => { state.etfTargetMonthly = Number(b.dataset.tmo); document.getElementById('etfTargetMonthly').value = state.etfTargetMonthly; renderEtfTab(); }));
+      ['etfSearch', 'etfMinYield'].forEach((id) => document.getElementById(id).addEventListener('input', renderEtfTab));
+      ['etfFreqFilter', 'etfCatFilter'].forEach((id) => document.getElementById(id).addEventListener('change', renderEtfTab));
+      document.getElementById('etfTableBody').addEventListener('click', (e) => { const tr = e.target.closest('[data-open]'); if (tr) openDetail(tr.dataset.open); });
       document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
 
       [
@@ -1204,6 +1487,7 @@
       renderScreener();
       renderVipBrokersView();
       renderWatchlist();
+      renderEtfTab();
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
     });
