@@ -1785,17 +1785,92 @@ def _roc_or_ymd_to_iso(raw: str) -> str:
 
 
 def _safe_get_text(url: str, timeout: int = 18) -> str:
-    for attempt in range(2):
+    for attempt in range(3):
         try:
-            r = requests.get(url, headers=HEADERS, timeout=timeout)
+            r = requests.get(
+                url,
+                headers={**HEADERS, "Accept": "application/json, text/csv, */*", "Cache-Control": "no-cache"},
+                timeout=timeout,
+            )
             r.raise_for_status()
-            return r.content.decode("utf-8-sig", errors="replace")
+            txt = r.content.decode("utf-8-sig", errors="replace").strip()
+            if txt:
+                return txt
+            raise ValueError(f"empty body (HTTP {r.status_code})")
         except Exception as exc:
-            if attempt == 1:
+            if attempt == 2:
                 print(f"[WARN] GET text {url} failed: {exc}")
             else:
-                time.sleep(1.0)
+                time.sleep(2.0 * (attempt + 1))
     return ""
+
+
+def _safe_get_taifex_rows(url: str, timeout: int = 20) -> list[dict[str, Any]]:
+    """Fetch TAIFEX OpenAPI endpoint with retry backoff and auto JSON/CSV detection."""
+    taifex_headers = {**HEADERS, "Accept": "application/json, text/csv, */*", "Cache-Control": "no-cache"}
+    for attempt in range(3):
+        try:
+            r = requests.get(url, headers=taifex_headers, timeout=timeout)
+            r.raise_for_status()
+            raw = r.content
+            if not raw or not raw.strip():
+                raise ValueError(f"empty response (HTTP {r.status_code})")
+            txt = raw.decode("utf-8-sig", errors="replace").strip()
+            if txt.startswith("[") or txt.startswith("{"):
+                parsed = json.loads(txt)
+                if isinstance(parsed, list):
+                    return parsed
+                raise ValueError("JSON root is not list")
+            if txt.startswith("<"):
+                head = re.sub(r"\s+", " ", txt[:80])
+                raise ValueError(f"HTML response (HTTP {r.status_code}): {head}")
+            # CSV fallback (TAIFEX sometimes serves CSV with UTF-8 BOM or CP950)
+            if "," in txt.splitlines()[0]:
+                rows = list(csv.DictReader(io.StringIO(txt)))
+                if rows:
+                    return rows
+            raise ValueError(f"unrecognized payload head={txt[:60]!r}")
+        except Exception as exc:
+            print(f"[WARN] TAIFEX {url.rsplit('/', 1)[-1]} attempt {attempt + 1}/3: {exc}")
+            if attempt < 2:
+                time.sleep(2.0 * (attempt + 1))
+    return []
+
+
+def _fetch_taifex_fut_insti_csv(start_dt: datetime, end_dt: datetime) -> list[dict[str, Any]]:
+    """Official TAIFEX CSV download fallback & multi-day history for futures institutional OI."""
+    form = {
+        "queryStartDate": start_dt.strftime("%Y/%m/%d"),
+        "queryEndDate": end_dt.strftime("%Y/%m/%d"),
+        "commodityId": "",
+    }
+    try:
+        r = requests.post(
+            "https://www.taifex.com.tw/cht/3/futContractsDateDown",
+            data=form,
+            headers={**HEADERS, "Content-Type": "application/x-www-form-urlencoded", "Referer": "https://www.taifex.com.tw/cht/3/futContractsDate"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        txt = r.content.decode("cp950", errors="replace").strip()
+        if not txt or txt.startswith("<") or "," not in txt.splitlines()[0]:
+            return []
+        rows = list(csv.DictReader(io.StringIO(txt)))
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            out.append({
+                "Date": (row.get("日期") or "").strip(),
+                "ContractCode": (row.get("商品名稱") or "").strip(),
+                "Item": (row.get("身份別") or "").strip(),
+                "TradingVolume(Net)": (row.get("多空交易口數淨額") or "0").strip(),
+                "OpenInterest(Long)": (row.get("多方未平倉口數") or "0").strip(),
+                "OpenInterest(Short)": (row.get("空方未平倉口數") or "0").strip(),
+                "OpenInterest(Net)": (row.get("多空未平倉口數淨額") or "0").strip(),
+            })
+        return out
+    except Exception as exc:
+        print(f"[WARN] TAIFEX futContractsDateDown fallback failed: {exc}")
+        return []
 
 
 def _parse_bfi82u_payload(res: Any) -> dict[str, Any]:
@@ -2092,70 +2167,119 @@ def fetch_and_update_macro(
 
     # 6. TAIFEX Futures Institutional OI (TX 大台 / MTX 小台 / TMF 微台) + Total Market OI -> Retail Long/Short Ratio
     try:
-        fi_rows = safe_get_json("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate") or []
-        df_rows = safe_get_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut") or []
-        fut_date = ""
-        oi_by_code = {"TX": 0, "MTX": 0, "TMF": 0}
-        if isinstance(df_rows, list):
-            for r in df_rows:
-                c = str(r.get("Contract", "")).strip()
-                if c not in oi_by_code:
-                    continue
-                if "/" in str(r.get("ContractMonth(Week)", "")):
-                    continue
-                if str(r.get("TradingSession", "")).strip() != "一般":
-                    continue
-                oi_val = to_float(r.get("OpenInterest"))
-                if oi_val > 0:
-                    oi_by_code[c] += int(round(oi_val))
-                    if not fut_date:
-                        fut_date = _roc_or_ymd_to_iso(r.get("Date", ""))
-
         cname_map = {"臺股期貨": "tx", "小型臺指期貨": "mtx", "微型臺指期貨": "tmf"}
         role_map = {"外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
-        fut_data: dict[str, dict[str, int]] = {"tx": {}, "mtx": {}, "tmf": {}}
-        if isinstance(fi_rows, list):
-            for r in fi_rows:
+
+        # If fewer than 8 days of TX foreign OI exist, pull 18-day range via official CSV in 1 single request!
+        existing_tx_days = sum(1 for v in hist_map.values() if v.get("txForeignOiNet") is not None)
+        if existing_tx_days < 8:
+            csv_hist_rows = _fetch_taifex_fut_insti_csv(ref_dt - timedelta(days=20), ref_dt)
+            by_date_csv: dict[str, dict[str, dict[str, int]]] = {}
+            for r in csv_hist_rows:
+                d_iso = _roc_or_ymd_to_iso(r.get("Date", ""))
                 ck = cname_map.get(str(r.get("ContractCode", "")).strip())
                 rk = role_map.get(str(r.get("Item", "")).strip())
-                if not ck or not rk:
+                if not d_iso or not ck or not rk:
                     continue
-                if not fut_date:
-                    fut_date = _roc_or_ymd_to_iso(r.get("Date", ""))
-                fut_data[ck][f"{rk}OiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
-                fut_data[ck][f"{rk}OiLong"] = int(round(to_float(r.get("OpenInterest(Long)"))))
-                fut_data[ck][f"{rk}OiShort"] = int(round(to_float(r.get("OpenInterest(Short)"))))
-                fut_data[ck][f"{rk}TradeNet"] = int(round(to_float(r.get("TradingVolume(Net)"))))
+                bucket = by_date_csv.setdefault(d_iso, {"tx": {}, "mtx": {}, "tmf": {}})
+                bucket[ck][f"{rk}OiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
+                bucket[ck][f"{rk}TradeNet"] = int(round(to_float(r.get("TradingVolume(Net)"))))
+            for d_iso, bd in by_date_csv.items():
+                if bd["tx"]:
+                    patch: dict[str, Any] = {
+                        "txForeignOiNet": bd["tx"].get("foreignOiNet"),
+                        "txForeignTradeNet": bd["tx"].get("foreignTradeNet"),
+                        "txTrustOiNet": bd["tx"].get("trustOiNet"),
+                        "txDealerOiNet": bd["tx"].get("dealerOiNet"),
+                    }
+                    if bd["mtx"]:
+                        patch["mtxRetailNet"] = -(bd["mtx"].get("foreignOiNet", 0) + bd["mtx"].get("trustOiNet", 0) + bd["mtx"].get("dealerOiNet", 0))
+                    if bd["tmf"]:
+                        patch["tmfRetailNet"] = -(bd["tmf"].get("foreignOiNet", 0) + bd["tmf"].get("trustOiNet", 0) + bd["tmf"].get("dealerOiNet", 0))
+                    merge_day(d_iso, patch)
+            if by_date_csv:
+                time.sleep(0.8)
 
-        if fut_date and fut_data["tx"]:
+        fi_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate")
+        if not fi_rows:
+            # Dual-source fallback: official TAIFEX CSV download
+            fi_rows = _fetch_taifex_fut_insti_csv(ref_dt - timedelta(days=5), ref_dt)
+            if fi_rows:
+                # Keep only the latest trading date from fallback rows
+                valid_ds = sorted({_roc_or_ymd_to_iso(r.get("Date", "")) for r in fi_rows if _roc_or_ymd_to_iso(r.get("Date", ""))})
+                if valid_ds:
+                    newest_d = valid_ds[-1]
+                    fi_rows = [r for r in fi_rows if _roc_or_ymd_to_iso(r.get("Date", "")) == newest_d]
+                    print(f"[INFO] TAIFEX FutInsti recovered via official CSV fallback ({newest_d}).")
+
+        time.sleep(1.2)
+        df_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/DailyMarketReportFut")
+        df_date = ""
+        oi_by_code = {"TX": 0, "MTX": 0, "TMF": 0}
+        for r in df_rows:
+            c = str(r.get("Contract") or r.get("契約") or "").strip()
+            if c not in oi_by_code:
+                continue
+            cm = str(r.get("ContractMonth(Week)") or r.get("到期月份(週別)") or "")
+            if "/" in cm:
+                continue
+            sess = str(r.get("TradingSession") or r.get("交易時段") or "").strip()
+            if sess != "一般":
+                continue
+            oi_val = to_float(r.get("OpenInterest") or r.get("未沖銷契約數"))
+            if oi_val > 0:
+                oi_by_code[c] += int(round(oi_val))
+                if not df_date:
+                    df_date = _roc_or_ymd_to_iso(r.get("Date") or r.get("交易日期") or "")
+
+        fut_date = ""
+        fut_data: dict[str, dict[str, int]] = {"tx": {}, "mtx": {}, "tmf": {}}
+        for r in fi_rows:
+            ck = cname_map.get(str(r.get("ContractCode") or r.get("商品名稱") or "").strip())
+            rk = role_map.get(str(r.get("Item") or r.get("身份別") or "").strip())
+            if not ck or not rk:
+                continue
+            if not fut_date:
+                fut_date = _roc_or_ymd_to_iso(r.get("Date") or r.get("日期") or "")
+            fut_data[ck][f"{rk}OiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("多空未平倉口數淨額"))))
+            fut_data[ck][f"{rk}OiLong"] = int(round(to_float(r.get("OpenInterest(Long)") or r.get("多方未平倉口數"))))
+            fut_data[ck][f"{rk}OiShort"] = int(round(to_float(r.get("OpenInterest(Short)") or r.get("空方未平倉口數"))))
+            fut_data[ck][f"{rk}TradeNet"] = int(round(to_float(r.get("TradingVolume(Net)") or r.get("多空交易口數淨額"))))
+
+        target_fut_date = fut_date or df_date
+        if target_fut_date and fut_data["tx"]:
             day_f: dict[str, Any] = {
-                "txTotalOI": oi_by_code["TX"],
                 "txForeignOiNet": fut_data["tx"].get("foreignOiNet"),
                 "txForeignTradeNet": fut_data["tx"].get("foreignTradeNet"),
                 "txTrustOiNet": fut_data["tx"].get("trustOiNet"),
                 "txDealerOiNet": fut_data["tx"].get("dealerOiNet"),
-                "mtxTotalOI": oi_by_code["MTX"],
-                "tmfTotalOI": oi_by_code["TMF"],
             }
-            if oi_by_code["MTX"] > 0 and fut_data["mtx"]:
-                inst_mtx_net = (
+            same_oi_day = (not df_date) or (df_date == target_fut_date)
+            if same_oi_day and oi_by_code["TX"] > 0:
+                day_f["txTotalOI"] = oi_by_code["TX"]
+            if fut_data["mtx"]:
+                retail_mtx = -(
                     fut_data["mtx"].get("foreignOiNet", 0)
                     + fut_data["mtx"].get("trustOiNet", 0)
                     + fut_data["mtx"].get("dealerOiNet", 0)
                 )
-                retail_mtx = -inst_mtx_net
                 day_f["mtxRetailNet"] = retail_mtx
-                day_f["mtxRetailRatio"] = round((retail_mtx / oi_by_code["MTX"]) * 100.0, 2)
-            if oi_by_code["TMF"] > 0 and fut_data["tmf"]:
-                inst_tmf_net = (
+                mtx_oi = oi_by_code["MTX"] if (same_oi_day and oi_by_code["MTX"] > 0) else hist_map.get(target_fut_date, {}).get("mtxTotalOI", 0)
+                if mtx_oi and mtx_oi > 0:
+                    day_f["mtxTotalOI"] = mtx_oi
+                    day_f["mtxRetailRatio"] = round((retail_mtx / mtx_oi) * 100.0, 2)
+            if fut_data["tmf"]:
+                retail_tmf = -(
                     fut_data["tmf"].get("foreignOiNet", 0)
                     + fut_data["tmf"].get("trustOiNet", 0)
                     + fut_data["tmf"].get("dealerOiNet", 0)
                 )
-                retail_tmf = -inst_tmf_net
                 day_f["tmfRetailNet"] = retail_tmf
-                day_f["tmfRetailRatio"] = round((retail_tmf / oi_by_code["TMF"]) * 100.0, 2)
-            merge_day(fut_date, day_f)
+                tmf_oi = oi_by_code["TMF"] if (same_oi_day and oi_by_code["TMF"] > 0) else hist_map.get(target_fut_date, {}).get("tmfTotalOI", 0)
+                if tmf_oi and tmf_oi > 0:
+                    day_f["tmfTotalOI"] = tmf_oi
+                    day_f["tmfRetailRatio"] = round((retail_tmf / tmf_oi) * 100.0, 2)
+            merge_day(target_fut_date, day_f)
             status["taifex_fut"] = True
         else:
             status["taifex_fut"] = False
@@ -2165,23 +2289,23 @@ def fetch_and_update_macro(
 
     # 7. TAIFEX Put/Call Ratio (returns ~23 trading days at once!)
     try:
-        pc_rows = safe_get_json("https://openapi.taifex.com.tw/v1/PutCallRatio") or []
+        time.sleep(1.2)
+        pc_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/PutCallRatio")
         pc_ok = False
-        if isinstance(pc_rows, list):
-            for r in pc_rows:
-                iso = _roc_or_ymd_to_iso(r.get("Date", ""))
-                if not iso:
-                    continue
-                oi_ratio = round(to_float(r.get("PutCallOIRatio%")), 2)
-                vol_ratio = round(to_float(r.get("PutCallVolumeRatio%")), 2)
-                if oi_ratio > 0:
-                    merge_day(iso, {
-                        "pcOiRatio": oi_ratio,
-                        "pcVolRatio": vol_ratio,
-                        "putOI": int(round(to_float(r.get("PutOI")))),
-                        "callOI": int(round(to_float(r.get("CallOI")))),
-                    })
-                    pc_ok = True
+        for r in pc_rows:
+            iso = _roc_or_ymd_to_iso(r.get("Date") or r.get("日期") or "")
+            if not iso:
+                continue
+            oi_ratio = round(to_float(r.get("PutCallOIRatio%") or r.get("買賣權未平倉量比率%")), 2)
+            vol_ratio = round(to_float(r.get("PutCallVolumeRatio%") or r.get("買賣權成交量比率%")), 2)
+            if oi_ratio > 0:
+                merge_day(iso, {
+                    "pcOiRatio": oi_ratio,
+                    "pcVolRatio": vol_ratio,
+                    "putOI": int(round(to_float(r.get("PutOI") or r.get("賣權未平倉量")))),
+                    "callOI": int(round(to_float(r.get("CallOI") or r.get("買權未平倉量")))),
+                })
+                pc_ok = True
         status["taifex_pc"] = pc_ok
     except Exception as exc:
         print(f"[WARN] TAIFEX PutCallRatio failed: {exc}")
@@ -2189,24 +2313,24 @@ def fetch_and_update_macro(
 
     # 8. TAIFEX TXO Options Institutional CALL / PUT OI
     try:
-        ocp_rows = safe_get_json("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfCallsAndPutsBytheDate") or []
+        time.sleep(1.2)
+        ocp_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfCallsAndPutsBytheDate")
         txo_date = ""
         txo_fields: dict[str, Any] = {}
-        if isinstance(ocp_rows, list):
-            for r in ocp_rows:
-                if str(r.get("ContractCode", "")).strip() != "臺指選擇權":
-                    continue
-                if str(r.get("Item", "")).strip() != "外資及陸資":
-                    continue
-                cp = str(r.get("CallPut", "")).strip().upper()
-                if not txo_date:
-                    txo_date = _roc_or_ymd_to_iso(r.get("Date", ""))
-                if cp == "CALL":
-                    txo_fields["txoForeignCallOiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
-                    txo_fields["txoForeignCallValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)")) / 100000.0, 2)
-                elif cp == "PUT":
-                    txo_fields["txoForeignPutOiNet"] = int(round(to_float(r.get("OpenInterest(Net)"))))
-                    txo_fields["txoForeignPutValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)")) / 100000.0, 2)
+        for r in ocp_rows:
+            if str(r.get("ContractCode") or r.get("商品名稱") or "").strip() != "臺指選擇權":
+                continue
+            if str(r.get("Item") or r.get("身份別") or "").strip() != "外資及陸資":
+                continue
+            cp = str(r.get("CallPut") or r.get("權別") or "").strip().upper()
+            if not txo_date:
+                txo_date = _roc_or_ymd_to_iso(r.get("Date") or r.get("日期") or "")
+            if cp in ("CALL", "買權"):
+                txo_fields["txoForeignCallOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("多空未平倉口數淨額"))))
+                txo_fields["txoForeignCallValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0, 2)
+            elif cp in ("PUT", "賣權"):
+                txo_fields["txoForeignPutOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("多空未平倉口數淨額"))))
+                txo_fields["txoForeignPutValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0, 2)
         if txo_date and txo_fields:
             merge_day(txo_date, txo_fields)
             status["taifex_opt"] = True
@@ -2216,18 +2340,30 @@ def fetch_and_update_macro(
         print(f"[WARN] TAIFEX TXO options failed: {exc}")
         status["taifex_opt"] = False
 
-    # 9. TAIFEX Daily Foreign Exchange Rates (UTF-8-BOM CSV!)
+    # 9. TAIFEX Daily Foreign Exchange Rates (auto handles both UTF-8-BOM CSV & JSON + Yahoo TWD=X fallback!)
     try:
-        fx_txt = _safe_get_text("https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates")
+        time.sleep(1.2)
+        fx_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/DailyForeignExchangeRates")
         fx_ok = False
-        if fx_txt:
-            reader = csv.DictReader(io.StringIO(fx_txt))
-            for r in reader:
-                iso = _roc_or_ymd_to_iso(r.get("日期") or r.get("Date") or "")
-                usd_twd = to_float(r.get("美元_新台幣(匯率)") or r.get("USD/NTD") or 0)
-                if iso and usd_twd > 10:
-                    merge_day(iso, {"usdTwd": round(usd_twd, 3)})
-                    fx_ok = True
+        for r in fx_rows:
+            iso = _roc_or_ymd_to_iso(r.get("日期") or r.get("Date") or "")
+            usd_twd = 0.0
+            for k, v in r.items():
+                ks = str(k or "").strip()
+                if ks in ("美元_新台幣(匯率)", "美元／新台幣", "USD/NTD", "USD/TWD") or ("美元" in ks and "新台幣" in ks):
+                    usd_twd = to_float(v)
+                    if usd_twd > 10:
+                        break
+            if iso and usd_twd > 10:
+                merge_day(iso, {"usdTwd": round(usd_twd, 3)})
+                fx_ok = True
+        if not fx_ok:
+            # Fallback to Yahoo TWD=X if already fetched
+            yfx = next((x for x in (us_snap.get("symbols") or []) if x.get("symbol") == "TWD=X" and (x.get("price") or 0) > 10), None)
+            if yfx:
+                merge_day(trade_date_iso, {"usdTwd": round(float(yfx["price"]), 3)})
+                fx_ok = True
+                print(f"[INFO] FX USD/TWD recovered via TWD=X fallback ({yfx['price']}).")
         status["taifex_fx"] = fx_ok
     except Exception as exc:
         print(f"[WARN] TAIFEX FX failed: {exc}")
@@ -2306,7 +2442,7 @@ def fetch_and_update_macro(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v6.0 Daily Fetch")
+    ap = argparse.ArgumentParser(description="TW-Screener v6.0.1 Daily Fetch")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     args = ap.parse_args()
@@ -2448,7 +2584,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.0.1 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     send_notifications(trade_date, all_stocks)
 
