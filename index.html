@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v4.5｜動能鎖漲停 × 歷史K線 × 風控日誌 × 存股攤平</title>
+  <title>台股智選 TW-Screener v5.0｜動能鎖漲停 × K線 × 重訊新聞 × 零股存股</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -70,7 +70,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v4.5</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v5.0</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -104,6 +104,10 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="openNewsHubBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-all whitespace-nowrap" title="開啟官方重大訊息＆財經新聞速看">
+          <i data-lucide="newspaper" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">重訊新聞</span>
+          <span id="newsHubCountPill" class="hidden px-1 rounded text-[10px] bg-amber-500/25 tabular-nums">0</span>
+        </button>
         <label for="fileImportInput" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700" title="匯入 stocks.json">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">匯入</span>
         </label>
@@ -546,8 +550,14 @@
               <input id="tjExit" type="number" min="0.01" step="0.05" placeholder="選填" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
             </div>
             <div>
-              <label for="tjLots" class="block text-[10px] text-slate-400 mb-0.5">張數(1張=1000股)</label>
-              <input id="tjLots" type="number" min="0.001" step="1" value="1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+              <label for="tjLots" class="block text-[10px] text-slate-400 mb-0.5">數量（張／零股）</label>
+              <div class="flex gap-1">
+                <input id="tjLots" type="number" min="0.001" step="1" value="1" class="w-full min-w-0 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+                <select id="tjUnit" class="px-1.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
+                  <option value="lot">張</option>
+                  <option value="share">股</option>
+                </select>
+              </div>
             </div>
             <div>
               <label for="tjMemo" class="block text-[10px] text-slate-400 mb-0.5">檢討／劇本</label>
@@ -626,6 +636,7 @@
             <div class="inline-flex bg-white/10 p-1 rounded-xl text-xs font-semibold">
               <button type="button" id="etfModeInvestBtn" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 transition-all">依投入本金試算</button>
               <button type="button" id="etfModeTargetBtn" class="px-3 py-1 rounded-lg text-slate-200 hover:text-white transition-all">反推月領目標</button>
+              <button type="button" id="etfModeOddBtn" class="px-3 py-1 rounded-lg text-slate-200 hover:text-white transition-all">零股・定期定額</button>
             </div>
             <div class="inline-flex bg-white/10 p-1 rounded-xl text-[11px] font-semibold" title="切換試算所依據的配息基準">
               <button type="button" id="etfBasisLastBtn" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white transition-all">依最新單次配息</button>
@@ -659,6 +670,27 @@
                 <button type="button" data-tmo="50000" class="tmo-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">5萬/月</button>
               </div>
             </div>
+          </div>
+
+          <div id="etfOddInputBox" class="hidden lg:col-span-5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <label for="etfOddBudget" class="text-xs text-amber-200/90 font-semibold">每月零股預算（元）</label>
+              <select id="etfOddMinFee" class="text-[10px] bg-white/10 border border-white/20 rounded-md px-1.5 py-0.5 text-amber-200">
+                <option value="1" class="text-slate-900">手續費低消 1元（零股優惠）</option>
+                <option value="20" class="text-slate-900">手續費低消 20元（一般帳戶）</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="etfOddBudget" type="number" min="100" step="1000" value="5000" class="w-28 px-3 py-2 rounded-xl text-base font-bold tabular-nums bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-odd="1000" class="odd-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">1千</button>
+                <button type="button" data-odd="3000" class="odd-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">3千</button>
+                <button type="button" data-odd="5000" class="odd-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">5千</button>
+                <button type="button" data-odd="10000" class="odd-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">1萬</button>
+                <button type="button" data-odd="20000" class="odd-chip px-2 py-1 rounded-lg text-xs bg-white/10 hover:bg-amber-500/30 border border-white/15">2萬</button>
+              </div>
+            </div>
+            <div id="etfOddFeeWarn" class="hidden text-[10px] text-rose-300 font-semibold"></div>
           </div>
 
           <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -1047,6 +1079,10 @@
               <button type="button" data-hadd="30" class="hadd-chip px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">+30萬（加倍）</button>
               <button type="button" data-hadd="50" class="hadd-chip px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">+50萬</button>
               <button type="button" data-hadd="100" class="hadd-chip px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">+100萬</button>
+              <span class="text-slate-300 dark:text-slate-700 self-center">|</span>
+              <button type="button" data-hadd-sh="100" class="hadd-sh-chip px-2 py-1 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20">+100股</button>
+              <button type="button" data-hadd-sh="200" class="hadd-sh-chip px-2 py-1 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20">+200股</button>
+              <button type="button" data-hadd-sh="500" class="hadd-sh-chip px-2 py-1 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20">+500股</button>
             </div>
 
             <div id="hForwardResultBox" class="rounded-xl bg-amber-500/5 border border-amber-500/25 p-4 space-y-2.5 text-xs"></div>
@@ -1095,6 +1131,7 @@
               <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold mb-1.5">
                 <button type="button" id="sdModeInvest" class="px-2.5 py-1 rounded-md bg-sky-500 text-slate-950">依投入本金</button>
                 <button type="button" id="sdModeTarget" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">反推月領目標</button>
+                <button type="button" id="sdModeOdd" class="px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400">零股定期定額</button>
               </div>
               <div id="sdInvestBox" class="flex flex-wrap items-center gap-1.5">
                 <input id="sdCapWan" type="number" min="1" step="10" value="50" class="w-24 px-2.5 py-1.5 rounded-xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
@@ -1106,6 +1143,17 @@
               <div id="sdTargetBox" class="hidden flex items-center gap-1.5">
                 <input id="sdTargetMo" type="number" min="1000" step="5000" value="10000" class="w-28 px-2.5 py-1.5 rounded-xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
                 <span class="text-xs text-slate-500">元/月</span>
+              </div>
+              <div id="sdOddBox" class="hidden flex flex-wrap items-center gap-1.5">
+                <input id="sdOddBudget" type="number" min="100" step="1000" value="5000" class="w-24 px-2.5 py-1.5 rounded-xl text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+                <span class="text-xs text-slate-500">元/月</span>
+                <button type="button" data-sdodd="3000" class="sdodd-chip px-2 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">3千</button>
+                <button type="button" data-sdodd="5000" class="sdodd-chip px-2 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">5千</button>
+                <button type="button" data-sdodd="10000" class="sdodd-chip px-2 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">1萬</button>
+                <select id="sdOddMinFee" class="px-1.5 py-1 rounded-lg text-[10px] bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <option value="1">低消1元</option>
+                  <option value="20">低消20元</option>
+                </select>
               </div>
             </div>
 
@@ -1401,6 +1449,15 @@
                 <input id="dEtfLotsInput" type="number" min="0.1" step="1" value="10" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold tabular-nums" />
               </div>
             </div>
+            <div class="flex flex-wrap gap-1 text-[10px]">
+              <span class="text-slate-400 self-center mr-0.5">快選：</span>
+              <button type="button" data-detf-sh="100" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">100股</button>
+              <button type="button" data-detf-sh="300" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">300股</button>
+              <button type="button" data-detf-sh="500" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">500股</button>
+              <button type="button" data-detf-sh="1000" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">1張</button>
+              <button type="button" data-detf-sh="5000" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">5張</button>
+              <button type="button" data-detf-sh="10000" class="detf-sh-chip px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20">10張</button>
+            </div>
             <div id="dEtfCalcResult" class="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-center text-xs"></div>
             <div id="dEtfNhiTip" class="hidden text-[10px] text-amber-600 dark:text-amber-300 bg-amber-500/10 rounded-lg px-2.5 py-1.5"></div>
           </div>
@@ -1496,6 +1553,20 @@
           <div id="wResult" class="text-xs flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800"></div>
         </div>
 
+        <!-- v5.0: Per-Stock Official MOPS Announcements & Related News -->
+        <div id="dNewsSection" class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-amber-500/25 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+              <i data-lucide="newspaper" class="w-3.5 h-3.5"></i>
+              <span>近 7 日官方重大訊息＆相關新聞</span>
+              <span id="dNewsBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 tabular-nums">0 則</span>
+            </h4>
+            <button type="button" id="dOpenAllNewsBtn" class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 hover:underline">看全市場速看 ↗</button>
+          </div>
+          <div id="dNewsList" class="space-y-2 text-xs max-h-64 overflow-y-auto pr-1"></div>
+          <div id="dNewsExtLinks" class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[10px]"></div>
+        </div>
+
         <div>
           <label for="dNoteInput" class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">個人盤後覆盤筆記</label>
           <textarea id="dNoteInput" rows="3" placeholder="記錄隔日開盤劇本、5日線防守價、分點鎖單狀況..." class="w-full p-3 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></textarea>
@@ -1504,6 +1575,53 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- v5.0 Global Official MOPS & Finance News Hub Drawer -->
+  <div id="newsHubModal" class="fixed inset-0 z-50 hidden items-center justify-end bg-slate-950/60">
+    <div class="w-full max-w-3xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+            <i data-lucide="newspaper" class="w-5 h-5 text-amber-500"></i>
+            <span>台股重大訊息＆財經新聞速看</span>
+          </h3>
+          <p id="newsHubUpdated" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">來源：TWSE / TPEx 官方每日重訊 ＋ 公開財經 RSS 標題（點標題直達原文）</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="newsHubRefreshBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">重新整理</button>
+          <button type="button" id="closeNewsHubBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="關閉">✕</button>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 space-y-2.5">
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <button type="button" data-nhf="ALL" class="nhf-btn px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950">全部</button>
+          <button type="button" data-nhf="mops" class="nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">🏛 官方重訊</button>
+          <button type="button" data-nhf="rss" class="nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">📰 財經新聞</button>
+          <button type="button" data-nhf="mine" class="nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">⭐ 自選／持股相關</button>
+          <button type="button" data-nhf="limitup" class="nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">🔥 今日漲停股</button>
+          <button type="button" data-nhf="etf" class="nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">💰 ETF 配息</button>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <input id="newsHubSearch" type="text" placeholder="搜尋代號、公司名、關鍵字（例：2330、法說、庫藏股、00919）..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
+          <select id="newsHubTagFilter" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+            <option value="ALL">全部標籤</option>
+            <option value="配息">配息</option>
+            <option value="法說">法說</option>
+            <option value="自結/財報">自結/財報</option>
+            <option value="庫藏股">庫藏股</option>
+            <option value="注意/處置">注意/處置</option>
+            <option value="增資/CB">增資/CB</option>
+            <option value="併購/訂單">併購/訂單</option>
+            <option value="人事/股東會">人事/股東會</option>
+            <option value="ETF">ETF</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="newsHubList" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5"></div>
     </div>
   </div>
 
@@ -1553,7 +1671,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v4.5・資料源：TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v5.0・資料源：MOPS 每日重訊、財經公開 RSS、TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -1612,7 +1730,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null,
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL',
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -1999,6 +2117,8 @@
 
       // ETF Precision Dividend Section
       renderDetailEtfSection(s);
+      // v5.0 Per-Stock MOPS & News
+      renderDetailNews(s);
 
       // VIP 21 Broker Hits
       const qBuys = getQualBuy(s);
@@ -2565,10 +2685,24 @@
       const mfLbl = mfLabelMap[mf] || `${mf} 月除息`;
       document.getElementById('etfTableSubtitle').textContent = `目前篩選：${mfLbl}（共 ${rows.length} 檔）・點左側 + 加入自組月月配・點任一列看逐筆配息表`;
 
-      document.getElementById('etfColA').textContent = isTarget ? '需投入本金(萬)' : '可買張數';
-      document.getElementById('etfColB').textContent = isTarget ? '需買進張數' : '預估年領息';
-      document.getElementById('etfColC').textContent = isTarget ? '目標月領息' : '平均月領';
-      document.getElementById('etfColD').textContent = '每次領息 ⇅';
+      const isOdd = state.etfCalcMode === 'odd';
+      const oddBudget = Math.max(100, Number(state.etfOddBudget) || 5000);
+      const oddMinFee = Number(state.etfOddMinFee) || 1;
+      const oddFeeWarn = document.getElementById('etfOddFeeWarn');
+      if (oddFeeWarn) {
+        const effFee = Math.max(oddMinFee, oddBudget * 0.001425 * 0.28);
+        const feePct = (effFee / oddBudget) * 100;
+        if (isOdd && feePct >= 0.4) {
+          oddFeeWarn.classList.remove('hidden');
+          oddFeeWarn.textContent = `⚠️ 低消 $${oddMinFee} 元佔單筆預算 ${feePct.toFixed(2)}%（偏高！建議拉高單筆金額或改用 1 元零股低消券商）。`;
+        } else {
+          oddFeeWarn.classList.add('hidden');
+        }
+      }
+      document.getElementById('etfColA').textContent = isOdd ? '每月可買(股)' : (isTarget ? '需投入本金(萬)' : '可買張數');
+      document.getElementById('etfColB').textContent = isOdd ? '1年累積股數' : (isTarget ? '需買進張數' : '預估年領息');
+      document.getElementById('etfColC').textContent = isOdd ? '第1年估領息' : (isTarget ? '目標月領息' : '平均月領');
+      document.getElementById('etfColD').textContent = isOdd ? '存滿1張需時' : '每次領息 ⇅';
 
       const activeMonthNum = (/^\d+$/.test(mf) ? Number(mf) : 0);
       const comboSet = new Set(state.etfCombo.map((c) => c.code));
@@ -2626,7 +2760,21 @@
 
         // Payout calculation
         let colA = '--', colB = '--', colC = '--', colD = '--', colDrip = '--', nhiFlag = false;
-        if (!isTarget) {
+        if (isOdd) {
+          const shMo = e.close > 0 ? Math.floor(oddBudget / e.close) : 0;
+          const spent = shMo * e.close;
+          const rem = Math.max(0, Math.round(oddBudget - spent));
+          const shYr = shMo * 12;
+          const monthsTo1Lot = shMo > 0 ? (1000 / shMo) : 0;
+          const yrDiv = info.activeAnnualPerShare > 0 ? shYr * info.activeAnnualPerShare * 0.55 : (spent * 12 * yRate * 0.55);
+          const rm = yRate / 12;
+          const fv10 = rm > 0 ? spent * ((Math.pow(1 + rm, 120) - 1) / rm) : spent * 120;
+          colA = shMo > 0 ? `${fmtNum(shMo)} 股<div class="text-[9px] text-slate-400">剩 $${fmtNum(rem)}</div>` : '<span class="text-rose-400 text-[10px]">預算不足1股</span>';
+          colD = monthsTo1Lot > 0 ? (monthsTo1Lot >= 12 ? `${(monthsTo1Lot / 12).toFixed(1)} 年` : `${monthsTo1Lot.toFixed(1)} 月`) : '--';
+          colB = shYr > 0 ? `${fmtNum(shYr)} 股` : '--';
+          colC = yrDiv > 0 ? `$${fmtNum(Math.round(yrDiv))}` : '--';
+          colDrip = fv10 > 0 ? `${(fv10 / 10000).toFixed(1)} 萬` : '--';
+        } else if (!isTarget) {
           const annualDiv = info.activeAnnualPerShare > 0 && e.close > 0 ? lots * info.activeAnnualPerShare * 1000 : capNtd * yRate;
           const monthlyDiv = annualDiv / 12;
           const perPayout = unitDiv > 0 ? lots * unitDiv * 1000 : (info.times > 0 ? annualDiv / info.times : 0);
@@ -3334,9 +3482,12 @@
       });
 
       const isTarget = state.sdMode === 'target';
-      document.getElementById('sdColA').textContent = isTarget ? '需投入(萬)' : '可買張數';
-      document.getElementById('sdColB').textContent = isTarget ? '需買張數' : '預估年領息';
-      document.getElementById('sdColC').textContent = isTarget ? '目標月領' : '平均月領';
+      const isOddSd = state.sdMode === 'odd';
+      const sdOddB = Math.max(100, Number(state.sdOddBudget) || 5000);
+      const sdOddFee = Number(state.sdOddMinFee) || 1;
+      document.getElementById('sdColA').textContent = isOddSd ? '每月可買(股)' : (isTarget ? '需投入(萬)' : '可買張數');
+      document.getElementById('sdColB').textContent = isOddSd ? '存滿1張需時' : (isTarget ? '需買張數' : '預估年領息');
+      document.getElementById('sdColC').textContent = isOddSd ? '滿1張年領息' : (isTarget ? '目標月領' : '平均月領');
       document.getElementById('sdTableInfo').textContent = `符合普通股共 ${fmtNum(list.length)} 檔（顯示前 150 檔）・點擊右側「攤平」立即帶入成本計算`;
 
       const capNtd = Math.max(10000, (Number(state.sdCapWan) || 50) * 10000);
@@ -3354,7 +3505,19 @@
         const yRate = y / 100;
         const estDps = yRate > 0 ? s.close * yRate : 0;
         let colA = '--', colB = '--', colC = '--', colDrip = '--';
-        if (!isTarget) {
+        if (isOddSd) {
+          const shMo = s.close > 0 ? Math.floor(sdOddB / s.close) : 0;
+          const spent = shMo * s.close;
+          const mToLot = shMo > 0 ? 1000 / shMo : 0;
+          const lotDiv = estDps > 0 ? estDps * 1000 : 0;
+          const rm = yRate / 12;
+          const fv10 = rm > 0 ? spent * ((Math.pow(1 + rm, 120) - 1) / rm) : spent * 120;
+          const feeHigh = spent > 0 && (Math.max(sdOddFee, spent * 0.001425 * 0.28) / spent) >= 0.004;
+          colA = shMo > 0 ? `${fmtNum(shMo)} 股${feeHigh ? ' <span class="text-[9px] text-amber-500" title="手續費低消占比偏高">費高</span>' : ''}` : '<span class="text-slate-400 text-[10px]">不足1股</span>';
+          colB = mToLot > 0 ? (mToLot >= 12 ? `${(mToLot / 12).toFixed(1)} 年` : `${mToLot.toFixed(1)} 月`) : '--';
+          colC = lotDiv > 0 ? `$${fmtNum(Math.round(lotDiv))}` : '--';
+          colDrip = fv10 > 0 ? `${(fv10 / 10000).toFixed(1)} 萬` : '--';
+        } else if (!isTarget) {
           const lots = s.close > 0 ? capNtd / (s.close * 1000) : 0;
           const ann = capNtd * yRate;
           colA = `${lots.toFixed(2)} 張`;
@@ -4427,7 +4590,7 @@
             <td class="py-2 pl-4 pr-2 tabular-nums text-slate-500">${t.date || '--'}</td>
             <td class="py-2 px-2 font-semibold cursor-pointer hover:text-rose-500" data-open="${t.code}"><span class="font-mono mr-1">${t.code}</span>${res.name}</td>
             <td class="py-2 px-2"><span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold">${t.strat || '其他'}</span></td>
-            <td class="py-2 px-2 text-right tabular-nums">${fmtNum(t.lots, Number(t.lots) % 1 === 0 ? 0 : 2)}</td>
+            <td class="py-2 px-2 text-right tabular-nums">${Number(t.lots) < 1 ? `${fmtNum(Math.round(Number(t.lots) * 1000))}股` : `${fmtNum(t.lots, Number(t.lots) % 1 === 0 ? 0 : 2)}張`}</td>
             <td class="py-2 px-2 text-right tabular-nums">${fmtNum(t.entry, 2)}</td>
             <td class="py-2 px-2 text-right tabular-nums">${res.isClosed ? fmtNum(res.exitPx, 2) : `<span class="text-sky-400">${fmtNum(res.exitPx, 2)} (持有)</span>`}</td>
             <td class="py-2 px-2 text-right tabular-nums font-bold ${colorClass(res.pnl)}">${res.pnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(res.pnl)))} <span class="text-[10px] opacity-80">(${fmtSigned(res.roi, 1)}%)</span></td>
@@ -4496,6 +4659,200 @@
           }
         });
       }
+    }
+
+    // ==================== v5.0 OFFICIAL MOPS ANNOUNCEMENTS & RSS NEWS HUB ====================
+    const DEMO_NEWS_DATA = {
+      updated_at: '示範新聞樣本（上線後每日 5 班自動更新）',
+      is_demo: true,
+      mops: [
+        { kind: 'mops', market: 'TWSE', code: '6213', name: '聯茂', date: '2026-12-04', time: '16:42', tag: '法說', title: '【示範】公告本公司受邀參加法人說明會，說明營運概況與 AI 伺服器材料布局', body: '1. 召開法人說明會之日期：2026-12-10\n2. 此為預覽示範重訊；部署至 GitHub Pages 並執行排程後，將自動抓取證交所 (t187ap04_L) 與櫃買中心 (mopsfin_t187ap04_O) 官方真實每日重大訊息。', codes: ['6213'] },
+        { kind: 'mops', market: 'TPEx', code: '4979', name: '華星光', date: '2026-12-04', time: '17:15', tag: '注意/處置', title: '【示範】本公司有價證券近期多次達公布注意交易資訊標準，公告相關自結財務資訊', body: '依櫃買中心通知公告近期自結獲利資訊，此為預覽示範資料；上線後顯示官方真實內容。', codes: ['4979'] },
+        { kind: 'mops', market: 'TWSE', code: '2330', name: '台積電', date: '2026-12-04', time: '15:20', tag: '自結/財報', title: '【示範】董事會決議核准資本預算與先進製程擴充計畫', body: '核准資本預算用於建置及升級先進製程與先進封裝產能（預覽示範資料）。', codes: ['2330'] }
+      ],
+      rss: [
+        { kind: 'rss', date: '2026-12-04', time: '18:05', tag: '配息', source: '示範財經RSS', title: '【示範】00919 季配除息倒數、00929 月配息受關注，12 月高息 ETF 最後買進日整理', url: 'https://www.twse.com.tw/zh/announcement/ex-right/twt48u.html', codes: ['00919', '00929'] },
+        { kind: 'rss', date: '2026-12-04', time: '14:30', tag: '新聞', source: '示範財經RSS', title: '【示範】AI 供應鏈與光通訊族群點火，台積電穩盤、華星光與聯茂量增亮燈', url: 'https://tw.stock.yahoo.com/', codes: ['2330', '4979', '6213'] }
+      ]
+    };
+
+    async function loadNewsData(force = false) {
+      if (!isHostedEnv()) {
+        state.newsCache = DEMO_NEWS_DATA;
+        updateNewsBadge();
+        return state.newsCache;
+      }
+      if (state.newsCache && !force) return state.newsCache;
+      if (state.newsLoading) return state.newsCache;
+      state.newsLoading = true;
+      try {
+        const res = await fetch(`./data/news.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) state.newsCache = await res.json();
+      } catch {}
+      state.newsLoading = false;
+      updateNewsBadge();
+      return state.newsCache;
+    }
+
+    function updateNewsBadge() {
+      const pill = document.getElementById('newsHubCountPill');
+      if (!pill || !state.newsCache) return;
+      const tot = (state.newsCache.mops?.length || 0) + (state.newsCache.rss?.length || 0);
+      if (tot > 0) {
+        pill.textContent = tot > 99 ? '99+' : String(tot);
+        pill.classList.remove('hidden');
+      }
+    }
+
+    function newsTagColor(tag) {
+      if (tag === '配息' || tag === 'ETF') return 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30';
+      if (tag === '法說' || tag === '併購/訂單') return 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30';
+      if (tag === '自結/財報' || tag === '庫藏股') return 'bg-rose-500/15 text-rose-500 border-rose-500/30';
+      if (tag === '注意/處置') return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+      return 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/60 dark:border-slate-700';
+    }
+
+    function renderNewsItemCard(it, compact = false) {
+      const safeTitle = String(it.title || '').replace(/</g, '&lt;');
+      const dtTxt = `${(it.date || '').slice(5)}${it.time ? ' ' + it.time : ''}`;
+      const tagCls = newsTagColor(it.tag);
+      if (it.kind === 'mops') {
+        const safeBody = String(it.body || '').replace(/</g, '&lt;');
+        return `
+          <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 ${compact ? 'p-2.5' : 'p-3.5'} space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">官方重訊</span>
+                <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${it.tag || '重訊'}</span>
+                ${!compact && it.code ? `<button type="button" data-news-open="${it.code}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${it.code} ${it.name || ''}</button>` : ''}
+              </div>
+              <span class="text-slate-400 tabular-nums">${dtTxt}</span>
+            </div>
+            <div class="font-semibold ${compact ? 'text-[11px]' : 'text-xs sm:text-sm'} leading-snug text-slate-800 dark:text-slate-100">${safeTitle}</div>
+            ${safeBody ? `
+              <details class="text-[11px] text-slate-500 dark:text-slate-400">
+                <summary class="cursor-pointer hover:text-amber-500 select-none font-medium">展開官方完整說明</summary>
+                <pre class="mt-1.5 whitespace-pre-wrap font-sans text-[11px] leading-relaxed bg-slate-50 dark:bg-slate-950 p-2.5 rounded-lg border border-slate-200/70 dark:border-slate-800">${safeBody}</pre>
+              </details>` : ''}
+          </div>
+        `;
+      }
+      const codesHtml = !compact && Array.isArray(it.codes) && it.codes.length
+        ? it.codes.map((c) => `<button type="button" data-news-open="${c}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${c}</button>`).join('')
+        : '';
+      return `
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 ${compact ? 'p-2.5' : 'p-3.5'} space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${String(it.source || '新聞').replace(/</g, '&lt;')}</span>
+              <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${it.tag || '新聞'}</span>
+              ${codesHtml}
+            </div>
+            <span class="text-slate-400 tabular-nums">${dtTxt}</span>
+          </div>
+          <a href="${it.url}" target="_blank" rel="noopener noreferrer" class="block font-semibold ${compact ? 'text-[11px]' : 'text-xs sm:text-sm'} leading-snug text-slate-800 dark:text-slate-100 hover:text-amber-500 transition-colors">${safeTitle} <span class="text-amber-500 text-[10px]">↗</span></a>
+        </div>
+      `;
+    }
+
+    async function renderDetailNews(s) {
+      const listEl = document.getElementById('dNewsList');
+      const badgeEl = document.getElementById('dNewsBadge');
+      const extEl = document.getElementById('dNewsExtLinks');
+      if (!listEl) return;
+
+      const yahooSuffix = s.market === 'TPEx' ? 'TWO' : 'TW';
+      const gq = encodeURIComponent(`${s.code} ${s.name}`);
+      extEl.innerHTML = [
+        ['Yahoo 個股新聞', `https://tw.stock.yahoo.com/quote/${s.code}.${yahooSuffix}/news`],
+        ['Google 新聞搜尋', `https://news.google.com/search?q=${gq}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`],
+        ['公開資訊觀測站重訊', `https://mops.twse.com.tw/mops/#/web/t05st01`]
+      ].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 font-semibold">${t} ↗</a>`).join('');
+
+      listEl.innerHTML = '<div class="text-slate-400 text-[11px] py-2">載入近 7 日重訊與新聞...</div>';
+      const nd = await loadNewsData(false);
+      if (state.selectedCode !== s.code) return;
+      if (!nd) {
+        badgeEl.textContent = '0 則';
+        listEl.innerHTML = '<div class="text-slate-400 text-[11px] py-1">尚未產生 news.json（跑完一次 v5.0 排程後自動出現），可先點下方快捷連結查最新新聞。</div>';
+        return;
+      }
+      const matched = [
+        ...(nd.mops || []).filter((x) => x.code === s.code),
+        ...(nd.rss || []).filter((x) => Array.isArray(x.codes) && x.codes.includes(s.code))
+      ].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+      badgeEl.textContent = `${matched.length} 則`;
+      if (!matched.length) {
+        listEl.innerHTML = `<div class="text-slate-400 text-[11px] py-1">${s.code} ${s.name} 近 7 日尚無官方重訊或上榜 RSS 新聞，可點下方按鈕直達外部新聞頁。</div>`;
+        return;
+      }
+      listEl.innerHTML = matched.slice(0, 15).map((it) => renderNewsItemCard(it, true)).join('');
+    }
+
+    async function openNewsHub(forceReload = false) {
+      const modal = document.getElementById('newsHubModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.getElementById('newsHubList').innerHTML = '<div class="py-10 text-center text-xs text-slate-400">載入官方重訊與財經新聞中...</div>';
+      await loadNewsData(forceReload);
+      renderNewsHub();
+    }
+
+    function closeNewsHub() {
+      const modal = document.getElementById('newsHubModal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function renderNewsHub() {
+      const listEl = document.getElementById('newsHubList');
+      const updEl = document.getElementById('newsHubUpdated');
+      const nd = state.newsCache;
+      if (!nd) {
+        listEl.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">尚未載入 data/news.json；請先到 GitHub Actions 執行一次 v5.0 排程（可選 news_only 15秒完成）。</div>';
+        return;
+      }
+      updEl.textContent = nd.is_demo
+        ? nd.updated_at
+        : `最後更新：${String(nd.updated_at || '').replace('T', ' ').slice(0, 16)}・近 ${nd.days || 7} 日官方重訊 ${nd.mops?.length || 0} 則・財經新聞 ${nd.rss?.length || 0} 則`;
+
+      const f = state.newsFilter || 'ALL';
+      document.querySelectorAll('.nhf-btn').forEach((b) => {
+        const on = b.dataset.nhf === f;
+        b.className = on
+          ? 'nhf-btn px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950'
+          : 'nhf-btn px-2.5 py-1 rounded-lg font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500/50';
+      });
+
+      const q = (document.getElementById('newsHubSearch').value || '').trim().toLowerCase();
+      const tagF = document.getElementById('newsHubTagFilter').value;
+      const mySet = new Set([...state.watchlist, ...state.holdings.map((h) => h.code), ...state.etfCombo.map((c) => c.code)]);
+      const luSet = new Set(state.stocks.filter((s) => s.changePct >= 9.5).map((s) => s.code));
+
+      let all = [...(nd.mops || []), ...(nd.rss || [])];
+      if (f === 'mops') all = all.filter((x) => x.kind === 'mops');
+      else if (f === 'rss') all = all.filter((x) => x.kind === 'rss');
+      else if (f === 'mine') all = all.filter((x) => (x.codes || []).some((c) => mySet.has(c)));
+      else if (f === 'limitup') all = all.filter((x) => (x.codes || []).some((c) => luSet.has(c)));
+      else if (f === 'etf') all = all.filter((x) => (x.codes || []).some((c) => String(c).startsWith('00')) || x.tag === '配息' || x.tag === 'ETF' || /ETF|配息|除息/i.test(x.title || ''));
+
+      if (tagF !== 'ALL') all = all.filter((x) => x.tag === tagF);
+      if (q) {
+        all = all.filter((x) =>
+          String(x.title || '').toLowerCase().includes(q)
+          || String(x.code || '').toLowerCase().includes(q)
+          || String(x.name || '').toLowerCase().includes(q)
+          || String(x.body || '').toLowerCase().includes(q)
+          || (x.codes || []).some((c) => String(c).toLowerCase().includes(q))
+        );
+      }
+
+      all.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      if (!all.length) {
+        const hint = f === 'mine' && !mySet.size ? '（你尚未加入自選股或持股帳本）' : '';
+        listEl.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">目前條件下沒有符合的重訊或新聞${hint}。</div>`;
+        return;
+      }
+      listEl.innerHTML = all.slice(0, 120).map((it) => renderNewsItemCard(it, false)).join('');
     }
 
     function switchTab(tab) {
@@ -4570,7 +4927,7 @@
       const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', '成交值(億)', '量比', 'VIP分點數', 'VIP淨買賣(張)', '三大法人(張)', '融資增減(張)', '融資餘額(張)'];
       const lines = [headers.join(',')].concat(rows.map((s) => [
         s.code, `"${s.name}"`, s.market, `"${s.sector}"`, s.close, s.changePct, s.turnover, s.volRatio || '',
-        s.vipBuyCount || 0, Math.round(((s.vipNetLots ?? s.vipNetK ?? 0) || 0) / 10), s.instTotal, s.marginChg, s.marginBalance
+        s.vipBuyCount || 0, Math.round(Number(s.vipNetLots ?? s.vipNetK ?? 0) || 0), s.instTotal, s.marginChg, s.marginBalance
       ].join(',')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -4604,22 +4961,24 @@
       }));
 
       // ETF Calculator Events
-      document.getElementById('etfModeInvestBtn').addEventListener('click', () => {
-        state.etfCalcMode = 'invest';
-        document.getElementById('etfModeInvestBtn').className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950';
-        document.getElementById('etfModeTargetBtn').className = 'px-3 py-1 rounded-lg text-slate-200 hover:text-white';
-        document.getElementById('etfInvestInputBox').classList.remove('hidden');
-        document.getElementById('etfTargetInputBox').classList.add('hidden');
+      const setEtfMode = (mode) => {
+        state.etfCalcMode = mode;
+        const onC = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950 transition-all';
+        const offC = 'px-3 py-1 rounded-lg text-slate-200 hover:text-white transition-all';
+        document.getElementById('etfModeInvestBtn').className = mode === 'invest' ? onC : offC;
+        document.getElementById('etfModeTargetBtn').className = mode === 'target' ? onC : offC;
+        document.getElementById('etfModeOddBtn').className = mode === 'odd' ? onC : offC;
+        document.getElementById('etfInvestInputBox').classList.toggle('hidden', mode !== 'invest');
+        document.getElementById('etfTargetInputBox').classList.toggle('hidden', mode !== 'target');
+        document.getElementById('etfOddInputBox').classList.toggle('hidden', mode !== 'odd');
         renderEtfTab();
-      });
-      document.getElementById('etfModeTargetBtn').addEventListener('click', () => {
-        state.etfCalcMode = 'target';
-        document.getElementById('etfModeTargetBtn').className = 'px-3 py-1 rounded-lg bg-amber-500 text-slate-950';
-        document.getElementById('etfModeInvestBtn').className = 'px-3 py-1 rounded-lg text-slate-200 hover:text-white';
-        document.getElementById('etfTargetInputBox').classList.remove('hidden');
-        document.getElementById('etfInvestInputBox').classList.add('hidden');
-        renderEtfTab();
-      });
+      };
+      document.getElementById('etfModeInvestBtn').addEventListener('click', () => setEtfMode('invest'));
+      document.getElementById('etfModeTargetBtn').addEventListener('click', () => setEtfMode('target'));
+      document.getElementById('etfModeOddBtn').addEventListener('click', () => setEtfMode('odd'));
+      document.getElementById('etfOddBudget').addEventListener('input', (e) => { state.etfOddBudget = Number(e.target.value) || 5000; renderEtfTab(); });
+      document.getElementById('etfOddMinFee').addEventListener('change', (e) => { state.etfOddMinFee = Number(e.target.value) || 1; renderEtfTab(); });
+      document.querySelectorAll('.odd-chip').forEach((b) => b.addEventListener('click', () => { state.etfOddBudget = Number(b.dataset.odd); document.getElementById('etfOddBudget').value = state.etfOddBudget; renderEtfTab(); }));
       document.getElementById('etfCapitalWan').addEventListener('input', (e) => { state.etfCapitalWan = Number(e.target.value) || 100; renderEtfTab(); });
       document.getElementById('etfTargetMonthly').addEventListener('input', (e) => { state.etfTargetMonthly = Number(e.target.value) || 10000; renderEtfTab(); });
       document.querySelectorAll('.cap-chip').forEach((b) => b.addEventListener('click', () => { state.etfCapitalWan = Number(b.dataset.cap); document.getElementById('etfCapitalWan').value = state.etfCapitalWan; renderEtfTab(); }));
@@ -4836,7 +5195,8 @@
         const entry = Number(document.getElementById('tjEntry').value) || 0;
         const exitRaw = document.getElementById('tjExit').value;
         const exit = exitRaw !== '' && Number(exitRaw) > 0 ? Number(exitRaw) : null;
-        const lots = Number(document.getElementById('tjLots').value) || 0;
+        const qtyRaw = Number(document.getElementById('tjLots').value) || 0;
+        const lots = (document.getElementById('tjUnit')?.value === 'share') ? (qtyRaw / 1000) : qtyRaw;
         const memo = (document.getElementById('tjMemo').value || '').trim();
         if (!code || entry <= 0 || lots <= 0) { showToast('請填寫代號、進場價與張數', 'error'); return; }
         const s = state.stocks.find((x) => x.code === code);
@@ -4992,6 +5352,27 @@
       }));
       document.getElementById('hAddWan').addEventListener('input', () => calcHoldingAvg('wan'));
       document.getElementById('hAddLots').addEventListener('input', () => calcHoldingAvg('lots'));
+      document.querySelectorAll('.hadd-sh-chip').forEach((b) => b.addEventListener('click', () => {
+        document.getElementById('hAddLots').value = (Number(b.dataset.haddSh) / 1000).toFixed(1);
+        calcHoldingAvg('lots');
+      }));
+      document.querySelectorAll('.detf-sh-chip').forEach((b) => b.addEventListener('click', () => {
+        document.getElementById('dEtfLotsInput').value = (Number(b.dataset.detfSh) / 1000).toFixed(1);
+        updateDetailEtfCalc('lots');
+      }));
+      // v5.0 News Hub Events
+      document.getElementById('openNewsHubBtn').addEventListener('click', () => openNewsHub(false));
+      document.getElementById('dOpenAllNewsBtn').addEventListener('click', () => { closeDetail(); openNewsHub(false); });
+      document.getElementById('closeNewsHubBtn').addEventListener('click', closeNewsHub);
+      document.getElementById('newsHubModal').addEventListener('click', (e) => { if (e.target.id === 'newsHubModal') closeNewsHub(); });
+      document.getElementById('newsHubRefreshBtn').addEventListener('click', async () => { await openNewsHub(true); showToast('已重新載入最新重訊與新聞', 'success'); });
+      document.querySelectorAll('.nhf-btn').forEach((b) => b.addEventListener('click', () => { state.newsFilter = b.dataset.nhf; renderNewsHub(); }));
+      document.getElementById('newsHubSearch').addEventListener('input', renderNewsHub);
+      document.getElementById('newsHubTagFilter').addEventListener('change', renderNewsHub);
+      document.getElementById('newsHubList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-news-open]');
+        if (btn) { closeNewsHub(); openDetail(btn.dataset.newsOpen); }
+      });
       document.querySelectorAll('.hadd-chip').forEach((b) => b.addEventListener('click', () => {
         document.getElementById('hAddWan').value = b.dataset.hadd;
         calcHoldingAvg('wan');
@@ -5039,22 +5420,24 @@
       });
 
       // Sub-view B: Ordinary Stock Dividend events
-      document.getElementById('sdModeInvest').addEventListener('click', () => {
-        state.sdMode = 'invest';
-        document.getElementById('sdModeInvest').className = 'px-2.5 py-1 rounded-md bg-sky-500 text-slate-950';
-        document.getElementById('sdModeTarget').className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
-        document.getElementById('sdInvestBox').classList.remove('hidden');
-        document.getElementById('sdTargetBox').classList.add('hidden');
+      const setSdMode = (mode) => {
+        state.sdMode = mode;
+        const onC = 'px-2.5 py-1 rounded-md bg-sky-500 text-slate-950';
+        const offC = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
+        document.getElementById('sdModeInvest').className = mode === 'invest' ? onC : offC;
+        document.getElementById('sdModeTarget').className = mode === 'target' ? onC : offC;
+        document.getElementById('sdModeOdd').className = mode === 'odd' ? onC : offC;
+        document.getElementById('sdInvestBox').classList.toggle('hidden', mode !== 'invest');
+        document.getElementById('sdTargetBox').classList.toggle('hidden', mode !== 'target');
+        document.getElementById('sdOddBox').classList.toggle('hidden', mode !== 'odd');
         renderStockDivTable();
-      });
-      document.getElementById('sdModeTarget').addEventListener('click', () => {
-        state.sdMode = 'target';
-        document.getElementById('sdModeTarget').className = 'px-2.5 py-1 rounded-md bg-sky-500 text-slate-950';
-        document.getElementById('sdModeInvest').className = 'px-2.5 py-1 rounded-md text-slate-500 dark:text-slate-400';
-        document.getElementById('sdTargetBox').classList.remove('hidden');
-        document.getElementById('sdInvestBox').classList.add('hidden');
-        renderStockDivTable();
-      });
+      };
+      document.getElementById('sdModeInvest').addEventListener('click', () => setSdMode('invest'));
+      document.getElementById('sdModeTarget').addEventListener('click', () => setSdMode('target'));
+      document.getElementById('sdModeOdd').addEventListener('click', () => setSdMode('odd'));
+      document.getElementById('sdOddBudget').addEventListener('input', (e) => { state.sdOddBudget = Number(e.target.value) || 5000; renderStockDivTable(); });
+      document.getElementById('sdOddMinFee').addEventListener('change', (e) => { state.sdOddMinFee = Number(e.target.value) || 1; renderStockDivTable(); });
+      document.querySelectorAll('.sdodd-chip').forEach((b) => b.addEventListener('click', () => { state.sdOddBudget = Number(b.dataset.sdodd); document.getElementById('sdOddBudget').value = state.sdOddBudget; renderStockDivTable(); }));
       document.getElementById('sdCapWan').addEventListener('input', (e) => { state.sdCapWan = Number(e.target.value) || 50; renderStockDivTable(); });
       document.getElementById('sdTargetMo').addEventListener('input', (e) => { state.sdTargetMo = Number(e.target.value) || 10000; renderStockDivTable(); });
       document.querySelectorAll('.sdcap-chip').forEach((b) => b.addEventListener('click', () => { state.sdCapWan = Number(b.dataset.sdcap); document.getElementById('sdCapWan').value = state.sdCapWan; renderStockDivTable(); }));
@@ -5153,7 +5536,7 @@
       });
       ['wSpread', 'wLev', 'wRatio'].forEach((id) => document.getElementById(id).addEventListener('input', updateWarrantCalc));
       document.getElementById('saveNoteBtn').addEventListener('click', () => { if (!state.selectedCode) return; state.notes[state.selectedCode] = document.getElementById('dNoteInput').value.trim(); saveLocalState(); renderWatchlist(); showToast('已儲存覆盤筆記', 'success'); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.selectedCode) closeDetail(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (state.selectedCode) closeDetail(); closeNewsHub(); } });
 
       document.getElementById('fileImportInput').addEventListener('change', (e) => {
         const file = e.target.files[0]; if (!file) return;
@@ -5182,6 +5565,7 @@
       injectPwaManifestIfHosted();
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
+      loadNewsData(false);
     });
   </script>
 </body>
