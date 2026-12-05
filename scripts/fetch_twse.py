@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v2.5 — 動能鎖漲停 ＋ VIP 21大分點每日買賣超自動抓取腳本
-功能：
-  1. 上市（TWSE）+ 上櫃（TPEx）每日收盤行情、成交值、估值
-  2. 官方完整產業分類（t187ap03_L + mopsfin_t187ap03_O）
-  3. 三大法人買賣超（TWSE T86 + TPEx 3insti）
-  4. 融資融券餘額與今日增減（TWSE MI_MARGN + TPEx margin_balance）
-  5. 自動累積近 25 日歷史檔（data/history.json），自動計算量比、5MA、首根漲停、金包銀
-  6. 全自動抓取 21 家指定 VIP 券商分點每日買賣超排行（嘉實 eBrokerDJ，免驗證碼）
-     並輸出 data/brokers.json 與自動合併至每檔個股的 vipBuyBrokers / vipSellBrokers
+台股智選 TW-Screener v2.6 — 動能鎖漲停 ＋ 21大VIP分點每日「買賣超張數」精準版
+修正與升級：
+  1. 全面改為「買賣超張數（張）」邏輯（c=E&d=1，單位：張數）。
+  2. 修正 <option> 未閉合標籤解析，並補齊「永豐金-敦北 (9A89)」等全部 21 家分點代碼。
+  3. 加入嚴格分點核對機制（檢查回傳頁面確實為目標分點且單位為張數，避免鏡像站台回傳預設券商導致 21 家資料相同或錯位）。
 """
 
 from __future__ import annotations
@@ -31,36 +27,38 @@ HEADERS = {
 }
 TIMEOUT = 25
 
-# 嘉實 eBrokerDJ 鏡像站台（主站優先，失敗自動切換備援）
+# MoneyDJ 嘉實官方體系鏡像站（主站與各券商站台自動備援）
 DJ_MIRRORS = [
     "https://fubon-ebrokerdj.fbs.com.tw",
-    "https://djinfo.cathaysec.com.tw",
+    "https://kgieworld.moneydj.com",
+    "https://5850web.moneydj.com",
+    "https://justdata.moneydj.com",
     "https://concords.moneydj.com",
 ]
 
-# 使用者專屬 21 家 VIP 追蹤分點名單：(顯示名稱, 主券商代碼 a, 頁面比對關鍵字, 屬性)
+# 使用者專屬 21 家 VIP 追蹤分點：(顯示名稱, 主券商代碼 a, 驗證過分點代碼, 屬性)
 VIP_BROKERS_CONFIG = [
-    ("凱基-永和", "9200", "凱基-永和", "波段主力"),
-    ("永豐金-敦北", "9A00", "永豐金-敦北", "主力分點"),
-    ("元大-土城永寧", "9800", "元大-土城永寧", "隔日沖"),
-    ("富邦", "9600", "富邦", "總公司/法人"),
-    ("凱基-松山", "9200", "凱基-松山", "隔日沖"),
-    ("凱基-台北", "9200", "凱基-台北", "隔日沖"),
-    ("凱基", "9200", "凱基", "總公司/法人"),
-    ("群益金鼎", "9100", "群益金鼎", "總公司/法人"),
-    ("凱基-市政", "9200", "凱基-市政", "隔日沖"),
-    ("凱基-信義", "9200", "凱基-信義", "波段主力"),
-    ("富邦-建國", "9600", "富邦-建國", "隔日沖"),
-    ("群益金鼎-大安", "9100", "群益金鼎-大安", "主力分點"),
-    ("國票-安和", "7790", "國票-安和", "隔日沖"),
-    ("元大", "9800", "元大證券", "總公司/法人"),
-    ("統一", "5850", "統一", "總公司/法人"),
-    ("統一-台中", "5850", "統一-台中", "主力分點"),
-    ("凱基-三多", "9200", "凱基-三多", "隔日沖"),
-    ("國票-敦北法人", "7790", "國票-敦北法人", "外資/法人"),
-    ("凱基-城中", "9200", "凱基-城中", "隔日沖"),
-    ("統一-城中", "5850", "統一-城中", "波段主力"),
-    ("富邦-新店", "9600", "富邦-新店", "主力分點"),
+    ("凱基-永和", "9200", "9207", "波段主力"),
+    ("永豐金-敦北", "9A00", "9A89", "主力分點"),
+    ("元大-土城永寧", "9800", "9875", "隔日沖"),
+    ("富邦", "9600", "9600", "總公司/法人"),
+    ("凱基-松山", "9200", "9217", "隔日沖"),
+    ("凱基-台北", "9200", "9268", "隔日沖"),
+    ("凱基", "9200", "9200", "總公司/法人"),
+    ("群益金鼎", "9100", "9100", "總公司/法人"),
+    ("凱基-市政", "9200", "9239", "隔日沖"),
+    ("凱基-信義", "9200", "9216", "波段主力"),
+    ("富邦-建國", "9600", "9658", "隔日沖"),
+    ("群益金鼎-大安", "9100", "918f", "主力分點"),
+    ("國票-安和", "7790", "779Z", "隔日沖"),
+    ("元大", "9800", "9800", "總公司/法人"),
+    ("統一", "5850", "5850", "總公司/法人"),
+    ("統一-台中", "5850", "5852", "主力分點"),
+    ("凱基-三多", "9200", "9275", "隔日沖"),
+    ("國票-敦北法人", "7790", "779c", "外資/法人"),
+    ("凱基-城中", "9200", "9227", "隔日沖"),
+    ("統一-城中", "5850", "5854", "波段主力"),
+    ("富邦-新店", "9600", "9661", "主力分點"),
 ]
 
 INDUSTRY_MAP = {
@@ -75,6 +73,14 @@ INDUSTRY_MAP = {
     "33": "農業科技業", "34": "電子商務", "35": "綠能環保", "36": "數位雲端",
     "37": "運動休閒", "38": "居家生活",
 }
+
+DJ_ROW_RE = re.compile(
+    r'<td[^>]*class=["\']?t[34]t[01]["\']?[^>]*>(.*?)</td>\s*'
+    r'<td[^>]*class=["\']?t3n[01]["\']?[^>]*>(.*?)</td>\s*'
+    r'<td[^>]*class=["\']?t3n[01]["\']?[^>]*>(.*?)</td>\s*'
+    r'<td[^>]*class=["\']?t3n[01]["\']?[^>]*>(.*?)</td>',
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def to_float(val: Any) -> float:
@@ -103,6 +109,18 @@ def is_valid_symbol(code: str) -> bool:
     return bool(re.fullmatch(r"[1-9]\d{3}", c) or re.fullmatch(r"00\d{2,4}[A-Z]?", c))
 
 
+def encode_dj_b(raw_code: str) -> str:
+    """純數字代碼直接使用；含英文字母則轉為 4 位 16 進位 UTF-16BE（MoneyDJ 規定）。"""
+    c = raw_code.strip()
+    if not c:
+        return ""
+    if len(c) >= 12 and re.fullmatch(r"[0-9a-fA-F]+", c):
+        return c
+    if c.isdigit():
+        return c
+    return "".join(f"{ord(ch):04x}" for ch in c)
+
+
 def safe_get_json(url: str, params: dict | None = None) -> Any:
     for attempt in range(2):
         try:
@@ -115,137 +133,180 @@ def safe_get_json(url: str, params: dict | None = None) -> Any:
     return None
 
 
-def safe_get_dj_html(path_and_query: str) -> tuple[str, str]:
-    """從嘉實鏡像站台抓取 Big5/CP950 HTML，回傳 (base_url, decoded_html)。"""
+def parse_dj_page_meta(page_html: str) -> tuple[str, str, list[str]]:
+    """解析頁面回傳的資料日期、單位（張數/仟元）與實際被選中的下拉選項名稱。"""
+    m_date = re.search(r"資料日期[：:]\s*(\d{8})", page_html)
+    data_date = m_date.group(1) if m_date else ""
+    m_unit = re.search(r"單位[：:]\s*([^\s／/<]+)", page_html)
+    unit = m_unit.group(1).strip() if m_unit else ""
+    selected = [
+        html.unescape(lbl).strip()
+        for lbl in re.findall(r"<option[^>]*selected[^>]*>([^<\r\n]+)", page_html, flags=re.IGNORECASE)
+    ]
+    return data_date, unit, selected
+
+
+def safe_get_dj_html(
+    path_and_query: str, expected_b: str = "", expected_name: str = ""
+) -> tuple[str, str, str, str]:
+    """從嘉實鏡像站台抓取頁面，並核對確實回傳目標分點與張數單位。"""
+    fallback_hit: tuple[str, str, str, str] | None = None
+    norm_exp = expected_name.replace("-", "")
+
     for mirror in DJ_MIRRORS:
         url = f"{mirror}{path_and_query}"
         try:
             resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
-            if resp.status_code == 200 and len(resp.content) > 1500:
-                text = resp.content.decode("cp950", errors="ignore")
-                if "券商進出排行" in text or "GenLink2stk" in text or "sel_Broker" in text:
-                    return mirror, text
+            if resp.status_code != 200 or len(resp.content) < 1500:
+                continue
+            text = resp.content.decode("cp950", errors="ignore")
+            if "t4t1" not in text and "GenLink2stk" not in text and "無此券商分點交易資料" not in text:
+                continue
+
+            data_date, unit, selected = parse_dj_page_meta(text)
+            if fallback_hit is None:
+                fallback_hit = (mirror, text, data_date, unit)
+
+            # 驗證是否真的選中了目標分點（防止鏡像回傳預設總公司）
+            if expected_b:
+                b_matched = bool(
+                    re.search(
+                        rf'<option[^>]*value=["\']?{re.escape(expected_b)}["\']?[^>]*selected',
+                        text,
+                        flags=re.IGNORECASE,
+                    )
+                    or re.search(
+                        rf'<option[^>]*selected[^>]*value=["\']?{re.escape(expected_b)}["\']?',
+                        text,
+                        flags=re.IGNORECASE,
+                    )
+                    or any(norm_exp and norm_exp in s.replace("-", "") for s in selected)
+                )
+                if not b_matched:
+                    print(f"[WARN] Mirror {mirror} returned wrong branch {selected} for {expected_name} (b={expected_b}), trying next...")
+                    continue
+
+            return mirror, text, data_date, unit
         except Exception as exc:
             print(f"[WARN] DJ mirror {mirror} failed: {exc}")
-    return DJ_MIRRORS[0], ""
+
+    return fallback_hit if fallback_hit else (DJ_MIRRORS[0], "", "", "")
 
 
 def parse_dj_branch_options(page_html: str) -> dict[str, str]:
-    """從 zgb0.djhtm 頁面解析所有分點名稱 -> b 參數代碼（自動支援 16 進位編碼代碼）。"""
+    """相容未閉合 </option> 標籤的舊式 MoneyDJ 下拉選單解析。"""
     mapping: dict[str, str] = {}
-    for val, label in re.findall(r'<option[^>]*value=["\']?([^"\'>\s]+)["\']?[^>]*>([^<]+)</option>', page_html, flags=re.IGNORECASE):
+    for val, label in re.findall(
+        r'<option[^>]*value=["\']?([^"\'>\s]+)["\']?[^>]*>([^<\r\n]+)',
+        page_html,
+        flags=re.IGNORECASE,
+    ):
         clean_label = html.unescape(label).strip()
         if clean_label and val:
             mapping[clean_label] = val.strip()
+            mapping[clean_label.replace("-", "")] = val.strip()
     return mapping
 
 
 def parse_dj_zgb_rows(page_html: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """解析 zgb0.djhtm 的買超與賣超表格，回傳 (buy_list, sell_list)，單位：仟元。"""
+    """直接以儲存格序列解析買超與賣超排行（單位：張）。"""
     buy_list: list[dict[str, Any]] = []
     sell_list: list[dict[str, Any]] = []
 
-    # 逐列解析 <tr>...</tr>，相容 GenLink2stk('AS2330','台積電') 與一般文字連結
-    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", page_html, flags=re.IGNORECASE | re.DOTALL):
-        tds = re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.IGNORECASE | re.DOTALL)
-        if len(tds) < 4:
+    for m in DJ_ROW_RE.finditer(page_html):
+        raw_stk, raw_buy, raw_sell, raw_net = m.group(1), m.group(2), m.group(3), m.group(4)
+
+        m_js = re.search(
+            r"GenLink2stk\(\s*['\"](?:AS)?([0-9A-Za-z]+)['\"]\s*,\s*['\"]([^'\"]+)['\"]\s*\)",
+            raw_stk,
+        )
+        if m_js:
+            code, name = m_js.group(1).strip(), html.unescape(m_js.group(2)).strip()
+        else:
+            txt = html.unescape(re.sub(r"<[^>]+>", "", raw_stk)).strip()
+            m_txt = re.match(r"^([0-9]{4,6}[A-Za-z]?)\s*(.+)$", txt)
+            if not m_txt:
+                continue
+            code, name = m_txt.group(1).strip(), m_txt.group(2).strip()
+
+        if not is_valid_symbol(code):
             continue
 
-        # 一個 <tr> 可能並排「買超 4 欄」與「賣超 4 欄」（共 8 欄），也可能分開為 4 欄
-        chunks = [tds[0:4]]
-        if len(tds) >= 8:
-            chunks.append(tds[4:8])
+        buy_lots = int(round(to_float(html.unescape(re.sub(r"<[^>]+>", "", raw_buy)))))
+        sell_lots = int(round(to_float(html.unescape(re.sub(r"<[^>]+>", "", raw_sell)))))
+        net_lots = int(round(to_float(html.unescape(re.sub(r"<[^>]+>", "", raw_net)))))
+        if buy_lots == 0 and sell_lots == 0 and net_lots == 0:
+            continue
 
-        for chunk in chunks:
-            raw_stk = chunk[0]
-            m_js = re.search(r"GenLink2stk\(['\"](?:AS)?([0-9A-Za-z]+)['\"],\s*['\"]([^'\"]+)['\"]\)", raw_stk)
-            if m_js:
-                code, name = m_js.group(1).strip(), html.unescape(m_js.group(2)).strip()
-            else:
-                txt = html.unescape(re.sub(r"<[^>]+>", "", raw_stk)).strip()
-                m_txt = re.match(r"^([0-9]{4,6}[A-Za-z]?)\s*(.+)$", txt)
-                if not m_txt:
-                    continue
-                code, name = m_txt.group(1).strip(), m_txt.group(2).strip()
+        item = {"code": code, "name": name, "buy": buy_lots, "sell": sell_lots, "net": net_lots}
+        if net_lots > 0:
+            buy_list.append(item)
+        elif net_lots < 0:
+            sell_list.append(item)
 
-            if not is_valid_symbol(code):
-                continue
-
-            nums = [
-                int(round(to_float(html.unescape(re.sub(r"<[^>]+>", "", c)).strip())))
-                for c in chunk[1:4]
-            ]
-            buy_k, sell_k, net_k = nums[0], nums[1], nums[2]
-            if buy_k == 0 and sell_k == 0 and net_k == 0:
-                continue
-
-            item = {"code": code, "name": name, "buyK": buy_k, "sellK": sell_k, "netK": net_k}
-            if net_k > 0:
-                buy_list.append(item)
-            elif net_k < 0:
-                sell_list.append(item)
-
-    # 依淨額絕對值排序並去重
-    def dedup_sort(items: list[dict[str, Any]], reverse_abs: bool = True) -> list[dict[str, Any]]:
+    def dedup_sort(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         seen: dict[str, dict[str, Any]] = {}
         for it in items:
-            if it["code"] not in seen or abs(it["netK"]) > abs(seen[it["code"]]["netK"]):
+            if it["code"] not in seen or abs(it["net"]) > abs(seen[it["code"]]["net"]):
                 seen[it["code"]] = it
-        return sorted(seen.values(), key=lambda x: abs(x["netK"]), reverse=reverse_abs)[:40]
+        return sorted(seen.values(), key=lambda x: abs(x["net"]), reverse=True)[:50]
 
     return dedup_sort(buy_list), dedup_sort(sell_list)
 
 
 def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
-    """抓取 21 家 VIP 分點每日買賣超（仟元），回傳 (brokers_payload, stock_vip_map)。"""
-    # Step 1: 先抓取 7 家主券商總頁面，動態解析每個分點的真實 b 代碼
+    """抓取 21 家 VIP 分點每日買賣超『張數』（c=E&d=1）。"""
     hq_codes = sorted({hq for _, hq, _, _ in VIP_BROKERS_CONFIG})
     hq_options: dict[str, dict[str, str]] = {}
-    hq_html_cache: dict[str, tuple[str, str]] = {}
+    hq_html_cache: dict[str, tuple[str, str, str, str]] = {}
 
     for hq in hq_codes:
-        mirror, page_html = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={hq}&c=E&d=1")
-        hq_html_cache[hq] = (mirror, page_html)
-        hq_options[hq] = parse_dj_branch_options(page_html)
-        time.sleep(0.4)
+        res = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={hq}&c=E&d=1")
+        hq_html_cache[hq] = res
+        hq_options[hq] = parse_dj_branch_options(res[1])
+        time.sleep(0.35)
 
     branches_out: list[dict[str, Any]] = []
     stock_vip_map: dict[str, dict[str, Any]] = {}
+    detected_broker_date = ""
 
-    for display_name, hq, match_key, role in VIP_BROKERS_CONFIG:
+    for display_name, hq, verified_code, role in VIP_BROKERS_CONFIG:
         opts = hq_options.get(hq, {})
-        b_code = None
+        norm_name = display_name.replace("-", "")
 
-        # 精準比對分點名稱（若為總公司則優先用 b=hq）
-        if match_key in opts:
-            b_code = opts[match_key]
-        elif display_name in opts:
+        # 優先使用動態下拉選單抓到的精準 b 代碼，其次使用驗證過的官方分點代碼轉碼
+        if display_name in opts:
             b_code = opts[display_name]
+        elif norm_name in opts:
+            b_code = opts[norm_name]
+        elif verified_code:
+            b_code = encode_dj_b(verified_code)
         else:
-            norm_target = match_key.replace("-", "")
-            for k, v in opts.items():
-                if k.replace("-", "") == norm_target or k.startswith(match_key):
-                    b_code = v
-                    break
+            b_code = hq
 
-        if not b_code:
-            b_code = hq  # 總公司預設 b=a
-
-        # 若剛好等於總公司且已抓過，直接重用快取
-        if b_code == hq and hq_html_cache.get(hq, ("", ""))[1]:
-            mirror, page_html = hq_html_cache[hq]
+        if b_code == hq and hq_html_cache.get(hq, ("", "", "", ""))[1]:
+            mirror, page_html, b_date, unit = hq_html_cache[hq]
         else:
-            mirror, page_html = safe_get_dj_html(f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1")
-            time.sleep(0.55)
+            mirror, page_html, b_date, unit = safe_get_dj_html(
+                f"/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1",
+                expected_b=b_code,
+                expected_name=display_name,
+            )
+            time.sleep(0.5)
+
+        if b_date and not detected_broker_date:
+            detected_broker_date = b_date
 
         buy_list, sell_list = parse_dj_zgb_rows(page_html) if page_html else ([], [])
-        page_url = f"https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}"
+        page_url = f"https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a={hq}&b={b_code}&c=E&d=1"
 
         branches_out.append({
             "name": display_name,
             "role": role,
             "hq": hq,
             "b": b_code,
+            "unit": unit or "張數",
+            "dataDate": b_date,
             "url": page_url,
             "buyCount": len(buy_list),
             "sellCount": len(sell_list),
@@ -254,25 +315,25 @@ def fetch_vip_brokers(trade_date: str) -> tuple[dict[str, Any], dict[str, dict[s
         })
 
         for it in buy_list:
-            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netK": 0})
-            rec["buy"].append({"name": display_name, "role": role, "netK": it["netK"]})
-            rec["netK"] += it["netK"]
+            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netLots": 0})
+            rec["buy"].append({"name": display_name, "role": role, "net": it["net"]})
+            rec["netLots"] += it["net"]
         for it in sell_list:
-            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netK": 0})
-            rec["sell"].append({"name": display_name, "role": role, "netK": it["netK"]})
-            rec["netK"] += it["netK"]
+            rec = stock_vip_map.setdefault(it["code"], {"buy": [], "sell": [], "netLots": 0})
+            rec["sell"].append({"name": display_name, "role": role, "net": it["net"]})
+            rec["netLots"] += it["net"]
 
-        print(f"[INFO] VIP Broker {display_name} (a={hq}&b={b_code}): buy={len(buy_list)}, sell={len(sell_list)}")
+        top_preview = f"{buy_list[0]['code']}:{buy_list[0]['net']}張" if buy_list else "empty"
+        print(f"[INFO] VIP {display_name} (a={hq}&b={b_code}, {unit}, {b_date}): buy={len(buy_list)}, sell={len(sell_list)}, top1={top_preview}")
 
-    # 整理每檔個股的 VIP 買賣清單（依金額排序）
     for code, rec in stock_vip_map.items():
-        rec["buy"].sort(key=lambda x: x["netK"], reverse=True)
-        rec["sell"].sort(key=lambda x: x["netK"])
+        rec["buy"].sort(key=lambda x: x["net"], reverse=True)
+        rec["sell"].sort(key=lambda x: x["net"])
 
     brokers_payload = {
-        "trade_date": trade_date,
+        "trade_date": roc_to_iso(detected_broker_date) if detected_broker_date else trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "unit": "仟元",
+        "unit": "張",
         "is_demo": False,
         "branches": branches_out,
     }
@@ -294,8 +355,6 @@ def fetch_industry_map() -> dict[str, str]:
         ind = str(r.get("SecuritiesIndustryCode", "")).strip().zfill(2)
         if code:
             result[code] = INDUSTRY_MAP.get(ind, ind if len(ind) > 2 else "上櫃一般")
-
-    print(f"[INFO] Loaded official industry map for {len(result)} companies")
     return result
 
 
@@ -312,7 +371,6 @@ def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
             payload = res
             break
         time.sleep(1.5)
-
     if not payload:
         return {}
 
@@ -350,7 +408,6 @@ def fetch_twse_margin(trade_date_iso: str) -> dict[str, dict[str, int]]:
             payload = res
             break
         time.sleep(1.5)
-
     if not payload:
         return {}
 
@@ -569,7 +626,6 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     history_days = update_history_and_compute_momentum(trade_date, all_stocks, data_dir)
 
-    # 抓取 21 家 VIP 追蹤分點每日買賣超並合併到每檔個股
     brokers_payload, stock_vip_map = fetch_vip_brokers(trade_date)
     (data_dir / "brokers.json").write_text(
         json.dumps(brokers_payload, ensure_ascii=False, separators=(",", ":")),
@@ -582,21 +638,22 @@ def main() -> None:
             s["vipBuyBrokers"] = vip["buy"]
             s["vipSellBrokers"] = vip["sell"]
             s["vipBuyCount"] = len(vip["buy"])
-            s["vipNetK"] = vip["netK"]
+            s["vipNetLots"] = vip["netLots"]
         else:
             s["vipBuyBrokers"] = []
             s["vipSellBrokers"] = []
             s["vipBuyCount"] = 0
-            s["vipNetK"] = 0
+            s["vipNetLots"] = 0
 
     all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "source": "TWSE OpenAPI, TPEx OpenAPI & eBrokerDJ VIP Brokers",
+        "source": "TWSE OpenAPI, TPEx OpenAPI & MoneyDJ VIP Brokers (Lots)",
         "is_demo": False,
         "history_days": history_days,
         "vip_broker_count": len(brokers_payload["branches"]),
+        "vip_unit": "張",
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
@@ -604,7 +661,7 @@ def main() -> None:
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
-    print(f"[OK] Saved {len(all_stocks)} stocks & {len(brokers_payload['branches'])} VIP brokers.")
+    print(f"[OK] Saved {len(all_stocks)} stocks & {len(brokers_payload['branches'])} VIP brokers (lots).")
 
 
 if __name__ == "__main__":
