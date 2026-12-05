@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v3.7｜動能鎖漲停 × VIP分點 × 存股攤平戰情室</title>
+  <title>台股智選 TW-Screener v4.0｜動能鎖漲停 × 歷史K線 × VIP分點 × 存股攤平</title>
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="台股智選" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e11d48'/%3E%3Cpolyline points='52 20 35 38 25 28 12 42' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='40 20 52 20 52 32' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -19,6 +24,7 @@
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -64,7 +70,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v3.7</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v4.0</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -160,6 +166,9 @@
         <button type="button" data-preset="vol_attack" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">放量長紅轉強</button>
         <button type="button" data-preset="jin_bao_yin" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">金包銀續攻</button>
         <button type="button" data-preset="clean_chips" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">資減法人買</button>
+        <button type="button" data-preset="inst_streak" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">法人連買</button>
+        <button type="button" data-preset="tdcc_up" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">大戶集中</button>
+        <button type="button" data-preset="rev_boom" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">營收爆發 ≥20%</button>
         <button type="button" data-preset="risk_notice" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">注意／處置股</button>
       </div>
 
@@ -262,6 +271,11 @@
               <option value="trust_buy">投信買超</option>
               <option value="clean_chips">資減法人買（融資減＋法人買）</option>
               <option value="margin_up">融資大增（≥ 300 張）</option>
+              <option value="inst_streak">三大法人連買（≥ 3 日）</option>
+              <option value="trust_streak">投信連買（≥ 2 日）</option>
+              <option value="tdcc_up">集保大戶增＋散戶減</option>
+              <option value="rev_boom">月營收年增 ≥ 20%</option>
+              <option value="daytrade_hot">高當沖過熱（≥ 50%）</option>
             </select>
           </div>
         </div>
@@ -380,6 +394,51 @@
               </table>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- v4.0: 5-Day Cumulative VIP Accumulation -->
+      <div class="rounded-2xl border border-indigo-500/30 bg-white dark:bg-slate-900/70 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+              VIP 21 分點「近 5 日波段累計」買超榜
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">抓連續多日默默吃貨的波段主力（隨每日排程自動滾動累計，點擊開 K 線與分點詳情）。</p>
+          </div>
+          <span id="vip5dBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 tabular-nums">Top 8</span>
+        </div>
+        <div id="vip5dGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- v4.0: 21 Broker T+1 Auto Backtest Scoreboard -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+              21 分點重押（≥500 張）「隔日勝率」自動回測榜
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">驗證各分點今日重押買超後，<strong>隔日 (T+1) 開盤與收盤</strong>平均是續攻還是拉高倒貨（僅追蹤自動累積後的真實紀錄）。</p>
+          </div>
+          <span id="vipBacktestMeta" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 tabular-nums">累計回測 0 日</span>
+        </div>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-2.5 pl-4 pr-2">分點名稱</th>
+                <th class="py-2.5 px-2">定位</th>
+                <th class="py-2.5 px-2 text-right">重押樣本數</th>
+                <th class="py-2.5 px-2 text-right">隔日開紅勝率</th>
+                <th class="py-2.5 px-2 text-right">隔日開盤均幅</th>
+                <th class="py-2.5 px-2 text-right">隔日收紅勝率</th>
+                <th class="py-2.5 pl-2 pr-4 text-right">隔日收盤均幅</th>
+              </tr>
+            </thead>
+            <tbody id="vipBacktestBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -904,6 +963,7 @@
               <button type="button" data-sdpreset="finance" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">金融存股</button>
               <button type="button" data-sdpreset="low_pe" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">低本益比 PE≤15</button>
               <button type="button" data-sdpreset="low_pb" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">低淨值比 PB≤1.2</button>
+              <button type="button" data-sdpreset="rev_pos" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">營收正成長</button>
             </div>
           </div>
 
@@ -944,6 +1004,7 @@
                   <th class="py-3 px-2 text-right cursor-pointer hover:text-sky-500" data-sdsort="yield">殖利率 ⇅</th>
                   <th class="py-3 px-2 text-right cursor-pointer hover:text-sky-500" data-sdsort="pe">PE ⇅</th>
                   <th class="py-3 px-2 text-right cursor-pointer hover:text-sky-500" data-sdsort="pb">PB ⇅</th>
+                  <th class="py-3 px-2 text-right cursor-pointer hover:text-sky-500" data-sdsort="revYoy">月營收YoY ⇅</th>
                   <th class="py-3 px-2 text-right">估每股年息</th>
                   <th id="sdColA" class="py-3 px-2 text-right">可買張數</th>
                   <th id="sdColB" class="py-3 px-2 text-right">預估年領息</th>
@@ -1027,6 +1088,20 @@
 
     <!-- ==================== VIEW 4: MARKET OVERVIEW ==================== -->
     <section id="view-overview" class="hidden space-y-5">
+      <!-- v4.0: Interactive Sector Capital Heatmap -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 text-rose-500"></i>
+              台股類股資金熱力圖（依成交值佔比縮放・紅漲綠跌）
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">方塊越大代表資金越集中；點擊任一產業立即跳回「動能選股」篩出該族群全部個股。</p>
+          </div>
+          <span id="heatmapTotalTurnover" class="text-xs font-semibold text-slate-500 dark:text-slate-300 tabular-nums">總成交值 -- 億</span>
+        </div>
+        <div id="sectorHeatmapGrid" class="flex flex-wrap gap-2"></div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
           <h3 class="text-sm font-bold mb-1">漲跌幅區間家數分布</h3>
@@ -1046,7 +1121,7 @@
 
   <!-- Stock Detail Drawer -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-end bg-slate-950/60 backdrop-blur-xs">
-    <div class="w-full max-w-xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-2xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
         <div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -1078,6 +1153,45 @@
             <div id="dVolumeText" class="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums"></div>
           </div>
         </div>
+
+        <!-- v4.0 Interactive K-Line & Technical Indicators Studio -->
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-bold flex items-center gap-1">
+                <i data-lucide="candlestick-chart" class="w-3.5 h-3.5 text-rose-500"></i>日 K 線與技術指標
+              </span>
+              <span id="dKlineStatus" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">載入中...</span>
+            </div>
+            <a id="dTvExtLink" href="https://tw.tradingview.com/" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">TradingView 完整圖 ↗</a>
+          </div>
+
+          <!-- Overlay & Sub-pane controls -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-kover="ma5" class="kover-btn px-1.5 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">MA5</button>
+              <button type="button" data-kover="ma10" class="kover-btn px-1.5 py-0.5 rounded font-semibold bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-500/30">MA10</button>
+              <button type="button" data-kover="ma20" class="kover-btn px-1.5 py-0.5 rounded font-semibold bg-purple-500/20 text-purple-600 dark:text-purple-300 border border-purple-500/30">MA20</button>
+              <button type="button" data-kover="ma60" class="kover-btn px-1.5 py-0.5 rounded font-medium bg-slate-200/60 dark:bg-slate-800 text-slate-500">MA60</button>
+              <button type="button" data-kover="bb" class="kover-btn px-1.5 py-0.5 rounded font-medium bg-slate-200/60 dark:bg-slate-800 text-slate-500">布林</button>
+              <button type="button" data-kover="flags" class="kover-btn px-1.5 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-500 border border-rose-500/30">VIP/漲停插旗</button>
+            </div>
+            <div class="inline-flex bg-slate-200/70 dark:bg-slate-900 p-0.5 rounded-lg font-semibold">
+              <button type="button" data-ksub="vol" class="ksub-btn px-2 py-0.5 rounded bg-white dark:bg-slate-700 shadow-sm">成交量</button>
+              <button type="button" data-ksub="kd" class="ksub-btn px-2 py-0.5 rounded text-slate-500">KD</button>
+              <button type="button" data-ksub="macd" class="ksub-btn px-2 py-0.5 rounded text-slate-500">MACD</button>
+              <button type="button" data-ksub="rsi" class="ksub-btn px-2 py-0.5 rounded text-slate-500">RSI</button>
+            </div>
+          </div>
+
+          <div id="dKlineOhlcReadout" class="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400 truncate min-h-[14px]"></div>
+          <div id="dKlineMainBox" class="relative w-full h-56 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800"></div>
+          <div id="dKlineSubBox" class="relative w-full h-24 rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800"></div>
+          <div id="dKlineIndStrip" class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] tabular-nums text-slate-500 dark:text-slate-400 pt-0.5"></div>
+        </div>
+
+        <!-- v4.0 Advanced Chips & Fundamental Strip (當沖 / 集保大戶 / 月營收 / 連買天數) -->
+        <div id="dAdvStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
 
         <!-- ETF Precision Dividend Calendar & Buy Guide (Shown only for ETFs) -->
         <div id="dEtfSection" class="hidden rounded-2xl border border-amber-500/35 bg-amber-500/5 p-4 space-y-3.5">
@@ -1182,7 +1296,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v3.7・資料源：TWSE / TPEx OpenAPI、證交所 ETF 配息／預告表 &amp; 嘉實 eBrokerDJ 21大分點・僅供盤後研究參考
+    台股智選 TW-Screener v4.0・資料源：TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -1194,13 +1308,13 @@
     ];
 
     const DEMO_STOCKS = [
-      { code: '4979', name: '華星光', isNotice: true, noticeInfo: '近6日累積漲幅達32%（第1款注意）', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
-      { code: '6213', name: '聯茂', market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
+      { code: '4979', name: '華星光', dayTradeRatio: 61.4, big400Pct: 48.2, big400Chg: 1.45, big1000Pct: 31.5, holders: 41200, holderChg: -820, revYm: '2026-11', revMom: 8.4, revYoy: 34.2, foreignStreak: 3, trustStreak: 4, instStreak: 4, vip5dNet: 4120, isNotice: true, noticeInfo: '近6日累積漲幅達32%（第1款注意）', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
+      { code: '6213', name: '聯茂', dayTradeRatio: 44.8, big400Pct: 62.5, big400Chg: 0.92, big1000Pct: 51.0, holders: 36800, holderChg: -450, revYm: '2026-11', revMom: 5.1, revYoy: 26.8, foreignStreak: 4, trustStreak: 3, instStreak: 4, vip5dNet: 3680, market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
       { code: '8996', name: '高力', isDisposal: true, disposalInfo: '處置期間 12/06~12/10（2分盤）', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '凱基-永和', role: '波段主力', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
-      { code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
+      { code: '2368', name: '金像電', pe: 14.5, yield: 4.2, pb: 3.1, dayTradeRatio: 39.5, big400Pct: 66.8, big400Chg: 0.65, big1000Pct: 54.2, holders: 48100, holderChg: -310, revYm: '2026-11', revMom: 4.0, revYoy: 22.1, foreignStreak: 2, trustStreak: 5, instStreak: 3, vip5dNet: 1850, market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
       { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '隔日沖', net: 655 }], vipSellBrokers: [] },
-      { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
-      { code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] },
+      { code: '2330', name: '台積電', pe: 22.8, yield: 1.66, pb: 6.4, dayTradeRatio: 18.2, big400Pct: 86.4, big400Chg: 0.35, big1000Pct: 84.1, holders: 1420000, holderChg: -12400, revYm: '2026-11', revMom: 3.2, revYoy: 28.5, foreignStreak: 5, trustStreak: 6, instStreak: 5, vip5dNet: 2940, market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
+      { code: '3026', name: '禾伸堂', pe: 13.8, yield: 5.4, pb: 1.15, dayTradeRatio: 22.1, big400Pct: 44.2, big400Chg: -0.4, big1000Pct: 33.0, holders: 32500, holderChg: 280, revYm: '2026-11', revMom: -2.1, revYoy: -4.8, foreignStreak: -3, trustStreak: -1, instStreak: -3, vip5dNet: -4420, market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] },
       { code: '0056', name: '元大高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [1, 4, 7, 10], etfTypicalDay: 22, etfDivCount1Y: 4, etfDivSum1Y: 4.936, etfLastDiv: 1.72, etfAvgDiv: 1.234, etfLastExDate: '2026-10-22', etfLastPayDate: '2026-11-11', etfNextExDate: '2027-01-22', etfNextLastBuy: '2027-01-21', etfNextDiv: 0, etfNextConfirmed: false, etfDivHistory: [{ ex: '2026-10-22', lb: '2026-10-21', pay: '2026-11-11', d: 1.72 }, { ex: '2026-07-21', lb: '2026-07-20', pay: '2026-08-10', d: 1.35 }, { ex: '2026-04-22', lb: '2026-04-21', pay: '', d: 1.0 }, { ex: '2026-01-22', lb: '2026-01-21', pay: '', d: 0.866 }], etfNav: 37.1, etfPremium: 0.27, open: 37.05, high: 37.35, low: 36.95, close: 37.2, change: 0.2, changePct: 0.54, volume: 36500, turnover: 13.5, volRatio: 1.05, ma5: 37.0, aboveMa5: true, yield: 13.27, etfEstYield: 18.49, foreign: 3120, trust: 0, dealer: 840, instTotal: 3960, marginBalance: 14200, marginChg: -110, shortBalance: 80, shortChg: 0, vipBuyCount: 0, vipNetLots: 0, vipBuyBrokers: [], vipSellBrokers: [] },
       { code: '00878', name: '國泰永續高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [2, 5, 8, 11], etfTypicalDay: 17, etfDivCount1Y: 4, etfDivSum1Y: 3.34, etfLastDiv: 1.25, etfAvgDiv: 0.835, etfLastExDate: '2026-11-17', etfLastPayDate: '2026-12-11', etfNextExDate: '2027-02-17', etfNextLastBuy: '2027-02-16', etfNextDiv: 0, etfNextConfirmed: false, etfDivHistory: [{ ex: '2026-11-17', lb: '2026-11-16', pay: '2026-12-11', d: 1.25 }, { ex: '2026-08-18', lb: '2026-08-17', pay: '2026-09-11', d: 1.01 }, { ex: '2026-05-18', lb: '2026-05-15', pay: '', d: 0.66 }, { ex: '2026-02-18', lb: '2026-02-17', pay: '', d: 0.42 }], etfNav: 29.68, etfPremium: 0.34, open: 29.65, high: 29.95, low: 29.55, close: 29.78, change: 0.14, changePct: 0.47, volume: 68500, turnover: 20.4, volRatio: 1.12, ma5: 29.62, aboveMa5: true, yield: 11.22, etfEstYield: 16.79, foreign: 9850, trust: 0, dealer: 3420, instTotal: 13270, marginBalance: 24100, marginChg: 420, shortBalance: 120, shortChg: 0, vipBuyCount: 2, vipNetLots: 1850, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1120 }, { name: '富邦', role: '總公司/法人', net: 730 }], vipSellBrokers: [] },
       { code: '00919', name: '群益台灣精選高息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [3, 6, 9, 12], etfTypicalDay: 16, etfDivCount1Y: 4, etfDivSum1Y: 3.42, etfLastDiv: 1.1, etfAvgDiv: 0.855, etfLastExDate: '2026-09-16', etfLastPayDate: '2026-10-15', etfNextExDate: '2026-12-16', etfNextLastBuy: '2026-12-15', etfNextDiv: 1.25, etfNextPayDate: '2027-01-13', etfNextConfirmed: true, etfDivHistory: [{ ex: '2026-09-16', lb: '2026-09-15', pay: '2026-10-15', d: 1.1 }, { ex: '2026-06-16', lb: '2026-06-15', pay: '2026-07-13', d: 1.0 }, { ex: '2026-03-17', lb: '2026-03-16', pay: '', d: 0.78 }, { ex: '2025-12-16', lb: '2025-12-15', pay: '', d: 0.54 }], etfNav: 27.95, etfPremium: 0.36, open: 27.9, high: 28.18, low: 27.85, close: 28.05, change: 0.18, changePct: 0.65, volume: 82400, turnover: 23.1, volRatio: 1.24, ma5: 27.88, aboveMa5: true, yield: 12.19, etfEstYield: 17.83, foreign: 6420, trust: 0, dealer: 1850, instTotal: 8270, marginBalance: 31200, marginChg: 680, shortBalance: 90, shortChg: 0, vipBuyCount: 1, vipNetLots: 839, vipBuyBrokers: [{ name: '富邦-建國', role: '隔日沖', net: 839 }], vipSellBrokers: [] },
@@ -1241,7 +1355,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [],
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null,
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -1343,6 +1457,11 @@
         if (f.chip === 'trust_buy' && !(s.trust > 0)) return false;
         if (f.chip === 'clean_chips' && !(s.marginChg < 0 && s.instTotal > 0)) return false;
         if (f.chip === 'margin_up' && !(s.marginChg >= 300)) return false;
+        if (f.chip === 'inst_streak' && !((Number(s.instStreak) || 0) >= 3)) return false;
+        if (f.chip === 'trust_streak' && !((Number(s.trustStreak) || 0) >= 2)) return false;
+        if (f.chip === 'tdcc_up' && !((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0)) return false;
+        if (f.chip === 'rev_boom' && !((Number(s.revYoy) || 0) >= 20)) return false;
+        if (f.chip === 'daytrade_hot' && !((Number(s.dayTradeRatio) || 0) >= 50)) return false;
 
         if (f.minChangePct !== '' && s.changePct < Number(f.minChangePct)) return false;
         if (f.minVolRatio !== '' && (s.volRatio || 0) < Number(f.minVolRatio)) return false;
@@ -1385,6 +1504,11 @@
         const names = qBuy.map((b) => `${b.name}(+${b.net ?? b.netK}張)`).join('、');
         pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30" title="達門檻(≥${state.vipThreshold}張)買超：${names}">VIP×${qBuy.length}</span>`);
       }
+      if ((Number(s.trustStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-500">投信連${s.trustStreak}買</span>`);
+      else if ((Number(s.instStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-400">法人連${s.instStreak}買</span>`);
+      if ((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-500" title="集保400張大戶週增 +${s.big400Chg}%、股東人數減少 ${Math.abs(s.holderChg)} 人">大戶集+${Number(s.big400Chg).toFixed(1)}%</span>`);
+      if ((Number(s.revYoy) || 0) >= 20) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-rose-500/15 text-rose-400" title="${s.revYm || ''}月營收年增 +${s.revYoy}%">營收+${Math.round(s.revYoy)}%</span>`);
+      if ((Number(s.dayTradeRatio) || 0) >= 50) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-500" title="當日沖銷占比 ${s.dayTradeRatio}%">當沖${Math.round(s.dayTradeRatio)}%</span>`);
       return pills.join(' ');
     }
 
@@ -1604,6 +1728,10 @@
       badge.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold tabular-nums ${badgeClass(s.changePct)}`;
       document.getElementById('dVolumeText').textContent = `量 ${fmtNum(s.volume)} 張・值 ${fmtNum(s.turnover, 1)} 億` + (s.volRatio ? `・量比 ${s.volRatio.toFixed(2)}x` : '');
 
+      // v4.0 Advanced Chips/Fundamental Strip + K-Line Chart
+      renderDetailAdvStrip(s);
+      renderDetailKline(s);
+
       // ETF Precision Dividend Section
       renderDetailEtfSection(s);
 
@@ -1687,6 +1815,7 @@
     function closeDetail() {
       const modal = document.getElementById('detailModal');
       modal.classList.add('hidden'); modal.classList.remove('flex');
+      destroyKlineCharts();
       state.selectedCode = null;
     }
 
@@ -1696,6 +1825,7 @@
       const tickColor = isDark ? '#94a3b8' : '#475569';
       const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
       const base = getBaseStocks();
+      renderSectorHeatmap(base);
       Object.keys(state.charts).forEach((k) => { if (state.charts[k]) { state.charts[k].destroy(); state.charts[k] = null; } });
 
       const buckets = [
@@ -1754,13 +1884,16 @@
     function applyPreset(p) {
       resetFilters(true);
       state.activePreset = p;
-      const lbl = { all: '全部標的', vip_multi: 'VIP多分點合買', first_limit: '底部放量首根漲停', all_limit: '今日鎖漲停', vol_attack: '放量長紅轉強', jin_bao_yin: '金包銀續攻', clean_chips: '資減法人買', risk_notice: '注意／處置股' };
+      const lbl = { all: '全部標的', vip_multi: 'VIP多分點合買', first_limit: '底部放量首根漲停', all_limit: '今日鎖漲停', vol_attack: '放量長紅轉強', jin_bao_yin: '金包銀續攻', clean_chips: '資減法人買', inst_streak: '法人連買', tdcc_up: '大戶集中', rev_boom: '營收爆發 ≥20%', risk_notice: '注意／處置股' };
       if (p === 'vip_multi') { state.filters.chip = 'vip_multi'; state.sortKey = 'vipNetLots'; state.sortDir = 'desc'; }
       else if (p === 'first_limit') { state.filters.minChangePct = '9.5'; state.filters.minVolume = '1000'; state.filters.ma5 = 'first_limit'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'all_limit') { state.filters.minChangePct = '9.5'; state.filters.minTurnover = '1'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'vol_attack') { state.filters.minChangePct = '4'; state.filters.minVolume = '1500'; state.filters.minTurnover = '2'; state.sortKey = 'volRatio'; state.sortDir = 'desc'; }
       else if (p === 'jin_bao_yin') { state.filters.ma5 = 'jin_bao_yin'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'clean_chips') { state.filters.chip = 'clean_chips'; state.filters.minChangePct = '2'; state.sortKey = 'instTotal'; state.sortDir = 'desc'; }
+      else if (p === 'inst_streak') { state.filters.chip = 'inst_streak'; state.sortKey = 'instTotal'; state.sortDir = 'desc'; }
+      else if (p === 'tdcc_up') { state.filters.chip = 'tdcc_up'; state.sortKey = 'changePct'; state.sortDir = 'desc'; }
+      else if (p === 'rev_boom') { state.filters.chip = 'rev_boom'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'risk_notice') { state.filters.chip = 'risk_notice'; state.sortKey = 'changePct'; state.sortDir = 'desc'; }
       document.getElementById('kpiPresetLabel').textContent = `策略：${lbl[p] || '自訂'}`;
       syncInputs();
@@ -2912,6 +3045,7 @@
         if (p === 'finance' && !(s.sector || '').includes('金融')) return false;
         if (p === 'low_pe' && (pe <= 0 || pe > 15)) return false;
         if (p === 'low_pb' && (pb <= 0 || pb > 1.2)) return false;
+        if (p === 'rev_pos' && (Number(s.revYoy) || 0) <= 0) return false;
         if (minY !== '' && y < Number(minY)) return false;
         if (maxPe !== '' && (pe <= 0 || pe > Number(maxPe))) return false;
         return true;
@@ -2940,7 +3074,7 @@
       const tMo = Math.max(1000, Number(state.sdTargetMo) || 10000);
       const tbody = document.getElementById('sdTableBody');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="12" class="py-10 text-center text-slate-400">沒有符合條件的普通股（請放寬篩選條件）</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" class="py-10 text-center text-slate-400">沒有符合條件的普通股（請放寬篩選條件）</td></tr>';
         return;
       }
 
@@ -2976,6 +3110,7 @@
             <td class="py-2.5 px-2 text-right font-bold tabular-nums ${y >= 5 ? 'text-amber-500' : ''}">${y > 0 ? y.toFixed(2) + '%' : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums text-slate-600 dark:text-slate-300">${pe > 0 ? pe.toFixed(1) : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums text-slate-600 dark:text-slate-300">${pb > 0 ? pb.toFixed(2) : '--'}</td>
+            <td class="py-2.5 px-2 text-right text-xs tabular-nums font-semibold ${s.revYoy != null ? colorClass(s.revYoy) : 'text-slate-400'}">${s.revYoy != null && s.revYm ? fmtSigned(s.revYoy, 1) + '%' : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums">${estDps > 0 ? '$' + fmtDiv(estDps) : '--'}</td>
             <td class="py-2.5 px-2 text-right tabular-nums font-semibold">${colA}</td>
             <td class="py-2.5 px-2 text-right tabular-nums font-bold text-rose-500">${colB}</td>
@@ -3091,6 +3226,551 @@
       document.getElementById('hlTotalDivSub').textContent = `平均月領 $${fmtNum(Math.round(totEstAnnDiv / 12))}`;
     }
 
+    // ==================== v4.0 K-LINE STUDIO, TA INDICATORS, HEATMAP, VIP 5D & BACKTEST ====================
+    function isHostedEnv() {
+      return window.location.protocol === 'https:' && Boolean(window.location.hostname)
+        && window.location.hostname !== 'localhost'
+        && !window.location.hostname.includes('googleusercontent')
+        && !window.location.hostname.includes('sandbox');
+    }
+
+    function injectPwaManifestIfHosted() {
+      if (!isHostedEnv()) return;
+      try {
+        if (!document.querySelector('link[rel="manifest"]')) {
+          const lnk = document.createElement('link');
+          lnk.rel = 'manifest';
+          lnk.href = './manifest.json';
+          document.head.appendChild(lnk);
+        }
+      } catch {}
+    }
+
+    async function ensureHistoryLoaded() {
+      if (state.historyCache || state.historyLoading || !isHostedEnv()) return state.historyCache;
+      state.historyLoading = true;
+      try {
+        const res = await fetch('./data/history.json', { cache: 'no-store' });
+        if (res.ok) state.historyCache = await res.json();
+      } catch {}
+      state.historyLoading = false;
+      return state.historyCache;
+    }
+
+    async function ensureBacktestLoaded() {
+      if (state.backtestData || !isHostedEnv()) return state.backtestData;
+      try {
+        const res = await fetch('./data/backtest.json', { cache: 'no-store' });
+        if (res.ok) state.backtestData = await res.json();
+      } catch {}
+      return state.backtestData;
+    }
+
+    function buildDemoCandles(s, count = 65) {
+      // Deterministic sample candles strictly for offline Canvas preview (clearly labeled as preview)
+      let seed = 0;
+      for (let i = 0; i < s.code.length; i++) seed = (seed * 31 + s.code.charCodeAt(i)) % 997;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const bars = [];
+      let p = Number(s.close) * 0.88;
+      const end = new Date('2026-12-04T00:00:00');
+      const dates = [];
+      const cur = new Date(end);
+      while (dates.length < count) {
+        if (cur.getDay() !== 0 && cur.getDay() !== 6) {
+          dates.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`);
+        }
+        cur.setDate(cur.getDate() - 1);
+      }
+      dates.reverse();
+      const baseVol = Math.max(500, Number(s.volume) || 5000);
+      for (let i = 0; i < dates.length; i++) {
+        if (i === dates.length - 1) {
+          const o = Number(s.open) || Number(s.close);
+          const c = Number(s.close);
+          bars.push({
+            time: dates[i], open: o, high: Math.max(Number(s.high) || c, o, c),
+            low: Math.min(Number(s.low) || c, o, c), close: c,
+            vol: Math.round(baseVol), pct: Number(s.changePct) || 0, vip: Number(s.vipNetLots) || 0
+          });
+        } else {
+          const drift = (Number(s.close) - p) / Math.max(4, (dates.length - i));
+          const shock = (rand() - 0.48) * p * 0.038;
+          const o = Math.max(1, p);
+          const c = Math.max(1, o + drift + shock);
+          const span = Math.abs(c - o) + o * (0.008 + rand() * 0.015);
+          const h = Math.max(o, c) + span * 0.45;
+          const l = Math.max(0.5, Math.min(o, c) - span * 0.45);
+          const pct = ((c - o) / o) * 100;
+          const v = Math.round(baseVol * (0.45 + rand() * 0.9));
+          bars.push({
+            time: dates[i], open: Number(o.toFixed(2)), high: Number(h.toFixed(2)),
+            low: Number(l.toFixed(2)), close: Number(c.toFixed(2)), vol: v,
+            pct: Number(pct.toFixed(2)), vip: (i === dates.length - 6 || i === dates.length - 18) ? 850 : 0
+          });
+          p = c;
+        }
+      }
+      return bars;
+    }
+
+    function getBarsForStock(s) {
+      const hc = state.historyCache;
+      if (hc && hc.series && Array.isArray(hc.series[s.code]) && hc.series[s.code].length) {
+        const isV2 = hc.v === 2;
+        const dates = hc.dates || [];
+        const rows = hc.series[s.code].map((r) => {
+          if (isV2 && typeof r[0] === 'number' && dates[r[0]]) {
+            return { time: dates[r[0]], open: r[1], high: r[2], low: r[3], close: r[4], vol: r[5], pct: r[6], vip: r[7] || 0 };
+          }
+          if (typeof r[0] === 'string' && r.length >= 5) {
+            const c = r[1], o = r[2];
+            return { time: r[0], open: o, high: Math.max(o, c), low: Math.min(o, c), close: c, vol: r[3], pct: r[4], vip: 0 };
+          }
+          return null;
+        }).filter(Boolean).sort((a, b) => a.time.localeCompare(b.time));
+        if (rows.length) return { bars: rows, isDemo: false };
+      }
+      if (state.meta && state.meta.is_demo) return { bars: buildDemoCandles(s, 65), isDemo: true };
+      // Real site with only today's bar loaded so far
+      const td = (state.meta && /^20\d{2}-\d{2}-\d{2}$/.test(state.meta.trade_date)) ? state.meta.trade_date : '2026-12-04';
+      return {
+        bars: [{ time: td, open: s.open || s.close, high: s.high || s.close, low: s.low || s.close, close: s.close, vol: s.volume || 0, pct: s.changePct || 0, vip: s.vipNetLots || 0 }],
+        isDemo: false
+      };
+    }
+
+    function calcSmaSeries(bars, period) {
+      const out = [];
+      let sum = 0;
+      for (let i = 0; i < bars.length; i++) {
+        sum += bars[i].close;
+        if (i >= period) sum -= bars[i - period].close;
+        if (i >= period - 1) out.push({ time: bars[i].time, value: Number((sum / period).toFixed(2)) });
+      }
+      return out;
+    }
+
+    function calcBollinger(bars, period = 20, mult = 2) {
+      const up = [], lo = [];
+      for (let i = period - 1; i < bars.length; i++) {
+        let sum = 0;
+        for (let j = i - period + 1; j <= i; j++) sum += bars[j].close;
+        const mean = sum / period;
+        let vsum = 0;
+        for (let j = i - period + 1; j <= i; j++) vsum += Math.pow(bars[j].close - mean, 2);
+        const sd = Math.sqrt(vsum / period);
+        up.push({ time: bars[i].time, value: Number((mean + mult * sd).toFixed(2)) });
+        lo.push({ time: bars[i].time, value: Number((mean - mult * sd).toFixed(2)) });
+      }
+      return { up, lo };
+    }
+
+    function calcKdSeries(bars, period = 9) {
+      const ks = [], ds = [];
+      let k = 50, d = 50;
+      for (let i = period - 1; i < bars.length; i++) {
+        let hh = -Infinity, ll = Infinity;
+        for (let j = i - period + 1; j <= i; j++) {
+          if (bars[j].high > hh) hh = bars[j].high;
+          if (bars[j].low < ll) ll = bars[j].low;
+        }
+        const rsv = hh > ll ? ((bars[i].close - ll) / (hh - ll)) * 100 : 50;
+        k = (2 / 3) * k + (1 / 3) * rsv;
+        d = (2 / 3) * d + (1 / 3) * k;
+        ks.push({ time: bars[i].time, value: Number(k.toFixed(1)) });
+        ds.push({ time: bars[i].time, value: Number(d.toFixed(1)) });
+      }
+      return { ks, ds };
+    }
+
+    function calcEmaVals(vals, period) {
+      const out = [];
+      const mult = 2 / (period + 1);
+      let prev = vals[0];
+      for (let i = 0; i < vals.length; i++) {
+        prev = i === 0 ? vals[0] : (vals[i] - prev) * mult + prev;
+        out.push(prev);
+      }
+      return out;
+    }
+
+    function calcMacdSeries(bars) {
+      if (bars.length < 2) return { dif: [], dem: [], hist: [] };
+      const closes = bars.map((b) => b.close);
+      const ema12 = calcEmaVals(closes, 12);
+      const ema26 = calcEmaVals(closes, 26);
+      const difVals = closes.map((_, i) => ema12[i] - ema26[i]);
+      const demVals = calcEmaVals(difVals, 9);
+      const dif = [], dem = [], hist = [];
+      for (let i = 0; i < bars.length; i++) {
+        const h = difVals[i] - demVals[i];
+        dif.push({ time: bars[i].time, value: Number(difVals[i].toFixed(2)) });
+        dem.push({ time: bars[i].time, value: Number(demVals[i].toFixed(2)) });
+        hist.push({ time: bars[i].time, value: Number(h.toFixed(2)), color: h >= 0 ? 'rgba(244,63,94,0.75)' : 'rgba(16,185,129,0.75)' });
+      }
+      return { dif, dem, hist };
+    }
+
+    function calcRsiSeries(bars, period = 14) {
+      if (bars.length <= period) return [];
+      const out = [];
+      let avgG = 0, avgL = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = bars[i].close - bars[i - 1].close;
+        if (diff > 0) avgG += diff; else avgL -= diff;
+      }
+      avgG /= period; avgL /= period;
+      out.push({ time: bars[period].time, value: avgL === 0 ? 100 : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
+      for (let i = period + 1; i < bars.length; i++) {
+        const diff = bars[i].close - bars[i - 1].close;
+        avgG = (avgG * (period - 1) + Math.max(diff, 0)) / period;
+        avgL = (avgL * (period - 1) + Math.max(-diff, 0)) / period;
+        out.push({ time: bars[i].time, value: avgL === 0 ? 100 : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
+      }
+      return out;
+    }
+
+    function destroyKlineCharts() {
+      if (state.lwcResizeObs) { try { state.lwcResizeObs.disconnect(); } catch {} state.lwcResizeObs = null; }
+      if (state.lwcMain) { try { state.lwcMain.remove(); } catch {} state.lwcMain = null; }
+      if (state.lwcSub) { try { state.lwcSub.remove(); } catch {} state.lwcSub = null; }
+    }
+
+    function syncKlineButtons() {
+      const styleMap = {
+        ma5: 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/35',
+        ma10: 'bg-sky-500/20 text-sky-600 dark:text-sky-300 border-sky-500/35',
+        ma20: 'bg-purple-500/20 text-purple-600 dark:text-purple-300 border-purple-500/35',
+        ma60: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/35',
+        bb: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-500/35',
+        flags: 'bg-rose-500/20 text-rose-500 border-rose-500/35'
+      };
+      document.querySelectorAll('.kover-btn').forEach((b) => {
+        const on = Boolean(state.kOverlays[b.dataset.kover]);
+        b.className = on
+          ? `kover-btn px-1.5 py-0.5 rounded font-semibold border transition-all ${styleMap[b.dataset.kover]}`
+          : 'kover-btn px-1.5 py-0.5 rounded font-medium border border-transparent bg-slate-200/60 dark:bg-slate-800 text-slate-400 transition-all';
+      });
+      document.querySelectorAll('.ksub-btn').forEach((b) => {
+        const on = b.dataset.ksub === state.kSubPane;
+        b.className = on
+          ? 'ksub-btn px-2 py-0.5 rounded bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+          : 'ksub-btn px-2 py-0.5 rounded text-slate-500 hover:text-slate-700 dark:hover:text-slate-200';
+      });
+    }
+
+    async function renderDetailKline(s) {
+      const mainBox = document.getElementById('dKlineMainBox');
+      const subBox = document.getElementById('dKlineSubBox');
+      const statusEl = document.getElementById('dKlineStatus');
+      const readoutEl = document.getElementById('dKlineOhlcReadout');
+      const stripEl = document.getElementById('dKlineIndStrip');
+      const tvLink = document.getElementById('dTvExtLink');
+      if (!mainBox || !subBox) return;
+
+      syncKlineButtons();
+      const tvMarket = s.market === 'TPEx' ? 'TPEX' : 'TWSE';
+      if (tvLink) tvLink.href = `https://tw.tradingview.com/symbols/${tvMarket}-${s.code}/`;
+
+      if (!state.historyCache && isHostedEnv()) {
+        statusEl.textContent = '載入歷史日K中...';
+        await ensureHistoryLoaded();
+        if (state.selectedCode !== s.code) return;
+      }
+
+      const { bars, isDemo } = getBarsForStock(s);
+      destroyKlineCharts();
+      mainBox.innerHTML = '';
+      subBox.innerHTML = '';
+
+      if (isDemo) {
+        statusEl.textContent = `示範 ${bars.length} 日K（上線回補後顯示真實日K）`;
+        statusEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 font-semibold';
+      } else if (bars.length < 5) {
+        statusEl.textContent = `真實累積 ${bars.length} 日（可到 Actions 選 backfill_days=60 一鍵補滿）`;
+        statusEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-semibold';
+      } else {
+        statusEl.textContent = `真實 ${bars.length} 日K（${bars[0].time.slice(5)}～${bars[bars.length - 1].time.slice(5)}）`;
+        statusEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-semibold';
+      }
+
+      const last = bars[bars.length - 1];
+      const setReadout = (b) => {
+        if (!b) return;
+        const pctTxt = b.pct != null ? ` (${fmtSigned(b.pct, 2)}%)` : '';
+        readoutEl.innerHTML = `${b.time}　開 <strong>${fmtNum(b.open, 2)}</strong>　高 <strong class="tw-up">${fmtNum(b.high, 2)}</strong>　低 <strong class="tw-down">${fmtNum(b.low, 2)}</strong>　收 <strong class="${colorClass(b.pct)}">${fmtNum(b.close, 2)}${pctTxt}</strong>　量 <strong>${fmtNum(b.vol)}</strong>張${b.vip ? `　VIP <strong class="${colorClass(b.vip)}">${fmtSigned(b.vip)}</strong>張` : ''}`;
+      };
+      setReadout(last);
+
+      // Compute TA values
+      const ma5 = calcSmaSeries(bars, 5);
+      const ma10 = calcSmaSeries(bars, 10);
+      const ma20 = calcSmaSeries(bars, 20);
+      const ma60 = calcSmaSeries(bars, 60);
+      const bb = calcBollinger(bars, 20, 2);
+      const kd = calcKdSeries(bars, 9);
+      const macd = calcMacdSeries(bars);
+      const rsi = calcRsiSeries(bars, 14);
+
+      const lastVal = (arr) => (arr.length ? arr[arr.length - 1].value : null);
+      const indItems = [];
+      if (lastVal(ma5) != null) indItems.push(`<span class="text-amber-500">MA5: ${fmtNum(lastVal(ma5), 2)}</span>`);
+      if (lastVal(ma10) != null) indItems.push(`<span class="text-sky-400">MA10: ${fmtNum(lastVal(ma10), 2)}</span>`);
+      if (lastVal(ma20) != null) indItems.push(`<span class="text-purple-400">MA20: ${fmtNum(lastVal(ma20), 2)}</span>`);
+      if (lastVal(ma60) != null) indItems.push(`<span class="text-emerald-400">MA60: ${fmtNum(lastVal(ma60), 2)}</span>`);
+      if (lastVal(kd.ks) != null) indItems.push(`<span>K9: <strong>${lastVal(kd.ks)}</strong> / D9: <strong>${lastVal(kd.ds)}</strong></span>`);
+      if (lastVal(rsi) != null) indItems.push(`<span>RSI14: <strong>${lastVal(rsi)}</strong></span>`);
+      if (lastVal(macd.hist) != null) indItems.push(`<span>MACD柱: <strong class="${colorClass(lastVal(macd.hist))}">${fmtSigned(lastVal(macd.hist), 2)}</strong></span>`);
+      stripEl.innerHTML = indItems.length ? indItems.join('') : '<span>累積更多交易日（或執行 Actions 回補 60 日）後自動顯示完整均線、KD、MACD、RSI。</span>';
+
+      if (!window.LightweightCharts || bars.length === 0) {
+        mainBox.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 px-4 text-center">K 線圖庫載入中或網路離線，請點右上角「TradingView 完整圖 ↗」檢視。</div>';
+        subBox.classList.add('hidden');
+        return;
+      }
+      subBox.classList.remove('hidden');
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const bg = isDark ? '#0f172a' : '#ffffff';
+      const txt = isDark ? '#94a3b8' : '#475569';
+      const grid = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(148,163,184,0.22)';
+      const w = Math.max(280, mainBox.clientWidth || 540);
+
+      const mainChart = window.LightweightCharts.createChart(mainBox, {
+        width: w, height: mainBox.clientHeight || 224,
+        layout: { background: { color: bg }, textColor: txt, fontSize: 10 },
+        grid: { vertLines: { color: grid }, horzLines: { color: grid } },
+        rightPriceScale: { borderColor: grid },
+        timeScale: { borderColor: grid, timeVisible: false },
+        crosshair: { mode: 1 }
+      });
+      const subChart = window.LightweightCharts.createChart(subBox, {
+        width: w, height: subBox.clientHeight || 96,
+        layout: { background: { color: bg }, textColor: txt, fontSize: 10 },
+        grid: { vertLines: { color: grid }, horzLines: { color: grid } },
+        rightPriceScale: { borderColor: grid },
+        timeScale: { borderColor: grid, visible: false },
+        crosshair: { mode: 1 }
+      });
+      state.lwcMain = mainChart;
+      state.lwcSub = subChart;
+
+      // Taiwan red-up / green-down candlesticks
+      const candle = mainChart.addCandlestickSeries({
+        upColor: '#f43f5e', downColor: '#10b981',
+        borderUpColor: '#f43f5e', borderDownColor: '#10b981',
+        wickUpColor: '#f43f5e', wickDownColor: '#10b981'
+      });
+      candle.setData(bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
+
+      if (state.kOverlays.flags) {
+        const markers = [];
+        bars.forEach((b) => {
+          if (b.pct >= 9.5) markers.push({ time: b.time, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: '漲停' });
+          if (b.vip >= state.vipThreshold) markers.push({ time: b.time, position: 'belowBar', color: '#6366f1', shape: 'arrowUp', text: `VIP+${b.vip}` });
+        });
+        if (markers.length && typeof candle.setMarkers === 'function') candle.setMarkers(markers);
+      }
+
+      const addLine = (chart, data, color, width = 1.4, style = 0) => {
+        if (!data.length) return;
+        const ls = chart.addLineSeries({ color, lineWidth: width, lineStyle: style, priceLineVisible: false, lastValueVisible: false });
+        ls.setData(data);
+      };
+      if (state.kOverlays.ma5) addLine(mainChart, ma5, '#f59e0b', 1.4);
+      if (state.kOverlays.ma10) addLine(mainChart, ma10, '#0ea5e9', 1.4);
+      if (state.kOverlays.ma20) addLine(mainChart, ma20, '#a855f7', 1.5);
+      if (state.kOverlays.ma60) addLine(mainChart, ma60, '#10b981', 1.5);
+      if (state.kOverlays.bb && bb.up.length) {
+        addLine(mainChart, bb.up, 'rgba(99,102,241,0.75)', 1, 2);
+        addLine(mainChart, bb.lo, 'rgba(99,102,241,0.75)', 1, 2);
+      }
+
+      // Sub-pane series
+      if (state.kSubPane === 'vol') {
+        const vs = subChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceLineVisible: false });
+        vs.setData(bars.map((b) => ({ time: b.time, value: b.vol, color: b.close >= b.open ? 'rgba(244,63,94,0.65)' : 'rgba(16,185,129,0.65)' })));
+      } else if (state.kSubPane === 'kd') {
+        addLine(subChart, kd.ks, '#f59e0b', 1.6);
+        addLine(subChart, kd.ds, '#0ea5e9', 1.6);
+      } else if (state.kSubPane === 'macd') {
+        const hs = subChart.addHistogramSeries({ priceLineVisible: false });
+        hs.setData(macd.hist);
+        addLine(subChart, macd.dif, '#f59e0b', 1.4);
+        addLine(subChart, macd.dem, '#0ea5e9', 1.4);
+      } else if (state.kSubPane === 'rsi') {
+        addLine(subChart, rsi, '#a855f7', 1.7);
+      }
+
+      mainChart.timeScale().fitContent();
+      subChart.timeScale().fitContent();
+
+      // Sync zoom/pan & crosshair readout
+      let syncing = false;
+      mainChart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
+        if (syncing || !r) return;
+        syncing = true;
+        try { subChart.timeScale().setVisibleLogicalRange(r); } catch {}
+        syncing = false;
+      });
+      const byTime = new Map(bars.map((b) => [b.time, b]));
+      mainChart.subscribeCrosshairMove((param) => {
+        if (param && param.time && byTime.has(param.time)) setReadout(byTime.get(param.time));
+        else setReadout(last);
+      });
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          const nw = mainBox.clientWidth;
+          if (nw > 100 && state.lwcMain && state.lwcSub) {
+            state.lwcMain.applyOptions({ width: nw });
+            state.lwcSub.applyOptions({ width: nw });
+          }
+        });
+        ro.observe(mainBox);
+        state.lwcResizeObs = ro;
+      }
+    }
+
+    function renderDetailAdvStrip(s) {
+      const el = document.getElementById('dAdvStrip');
+      if (!el) return;
+      const dt = Number(s.dayTradeRatio) || 0;
+      const dtCls = dt >= 55 ? 'text-rose-500' : dt >= 40 ? 'text-amber-500' : 'text-slate-700 dark:text-slate-200';
+      const b400 = s.big400Pct != null ? `${Number(s.big400Pct).toFixed(1)}%` : '--';
+      const b400Chg = Number(s.big400Chg) || 0;
+      const hChg = Number(s.holderChg) || 0;
+      const revYoy = s.revYoy != null && s.revYm ? `${fmtSigned(s.revYoy, 1)}%` : '--';
+      const revMom = s.revMom != null && s.revYm ? `MoM ${fmtSigned(s.revMom, 1)}%` : (isEtf(s) ? 'ETF 無月營收' : '待排程更新');
+      const v5 = Number(s.vip5dNet) || 0;
+      const stTxt = [
+        s.foreignStreak ? `外${s.foreignStreak > 0 ? '連買' : '連賣'}${Math.abs(s.foreignStreak)}` : '',
+        s.trustStreak ? `投${s.trustStreak > 0 ? '連買' : '連賣'}${Math.abs(s.trustStreak)}` : ''
+      ].filter(Boolean).join('・') || '累積中';
+
+      el.innerHTML = `
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
+          <div class="text-[10px] text-slate-400">當沖比例 (TWTB4U)</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}">${dt > 0 ? dt.toFixed(1) + '%' : '--'}</div>
+          <div class="text-[9px] text-slate-400 tabular-nums">${s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : (s.market === 'TPEx' ? '僅上市提供' : '盤後晚間更新')}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
+          <div class="text-[10px] text-slate-400">集保 400 張大戶</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5">${b400} ${b400Chg ? `<span class="text-[10px] ${colorClass(b400Chg)}">(${fmtSigned(b400Chg, 2)})</span>` : ''}</div>
+          <div class="text-[9px] text-slate-400 tabular-nums">${s.holders ? `股東 ${fmtNum(s.holders)} (${hChg ? fmtSigned(hChg) : '首週'})` : '每週六自動更新'}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
+          <div class="text-[10px] text-slate-400">月營收年增 ${s.revYm ? `(${s.revYm.slice(5)}月)` : ''}</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${s.revYoy != null && s.revYm ? colorClass(s.revYoy) : ''}">${revYoy}</div>
+          <div class="text-[9px] text-slate-400 tabular-nums">${revMom}</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
+          <div class="text-[10px] text-slate-400">VIP 5日累計／連買</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${v5 ? colorClass(v5) : ''}">${v5 ? fmtSigned(v5) + '張' : '--'}</div>
+          <div class="text-[9px] text-slate-400 truncate">${stTxt}</div>
+        </div>
+      `;
+    }
+
+    async function renderVip5dAndBacktest() {
+      const grid = document.getElementById('vip5dGrid');
+      if (grid) {
+        const top5d = getBaseStocks()
+          .filter((s) => (Number(s.vip5dNet) || 0) >= state.vipThreshold)
+          .sort((a, b) => (Number(b.vip5dNet) || 0) - (Number(a.vip5dNet) || 0))
+          .slice(0, 8);
+        document.getElementById('vip5dBadge').textContent = `${top5d.length} 檔`;
+        grid.innerHTML = top5d.length ? top5d.map((s) => `
+          <div data-open="${s.code}" class="cursor-pointer rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500/50 p-3 transition-all">
+            <div class="flex items-center justify-between gap-1">
+              <div class="font-bold text-xs truncate"><span class="font-mono mr-1">${s.code}</span>${s.name}</div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
+            </div>
+            <div class="mt-2 flex items-baseline justify-between text-xs tabular-nums">
+              <span class="text-[10px] text-slate-400">${s.vipStreak >= 2 ? `連買 ${s.vipStreak} 日` : '近5日累計'}</span>
+              <span class="font-bold tw-up">+${fmtNum(s.vip5dNet)} 張</span>
+            </div>
+          </div>
+        `).join('') : '<div class="col-span-full text-xs text-slate-400 py-3">尚無達門檻之 5 日累計重押標的（每日排程會自動累積）。</div>';
+      }
+
+      const btBody = document.getElementById('vipBacktestBody');
+      const btMeta = document.getElementById('vipBacktestMeta');
+      if (!btBody) return;
+      await ensureBacktestLoaded();
+      const bt = state.backtestData;
+      if (!bt || !Array.isArray(bt.branches) || !bt.evaluated_days) {
+        const tracked = bt ? (bt.tracked_chip_days || 0) : 0;
+        btMeta.textContent = tracked > 0 ? `已收錄 ${tracked} 日・待隔日驗證` : '等待累積 ≥2 個交易日';
+        btBody.innerHTML = `<tr><td colspan="7" class="py-7 text-center text-slate-400">系統升級 v4.0 後，會每天自動記下 21 家分點 ≥500 張重押名單並在隔天收盤核對漲跌；累積滿 2 個交易日即顯示真實勝率排行。</td></tr>`;
+        return;
+      }
+      btMeta.textContent = `已回測 ${bt.evaluated_days} 個交易日（門檻 ≥${bt.min_lots || 500} 張）`;
+      btBody.innerHTML = bt.branches.map((b) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-2 pl-4 pr-2 font-semibold">${b.name}</td>
+          <td class="py-2 px-2 text-slate-400">${b.role}</td>
+          <td class="py-2 px-2 text-right tabular-nums">${b.samples} 次</td>
+          <td class="py-2 px-2 text-right tabular-nums font-bold ${b.samples ? (b.winOpenRate >= 55 ? 'tw-up' : b.winOpenRate <= 45 ? 'tw-down' : '') : 'text-slate-400'}">${b.samples ? b.winOpenRate.toFixed(1) + '%' : '--'}</td>
+          <td class="py-2 px-2 text-right tabular-nums ${b.samples ? colorClass(b.avgOpenPct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgOpenPct, 2) + '%' : '--'}</td>
+          <td class="py-2 px-2 text-right tabular-nums font-bold ${b.samples ? (b.winCloseRate >= 55 ? 'tw-up' : b.winCloseRate <= 45 ? 'tw-down' : '') : 'text-slate-400'}">${b.samples ? b.winCloseRate.toFixed(1) + '%' : '--'}</td>
+          <td class="py-2 pl-2 pr-4 text-right tabular-nums font-semibold ${b.samples ? colorClass(b.avgClosePct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgClosePct, 2) + '%' : '--'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSectorHeatmap(base) {
+      const box = document.getElementById('sectorHeatmapGrid');
+      const totEl = document.getElementById('heatmapTotalTurnover');
+      if (!box) return;
+      const map = {};
+      let grandTurn = 0;
+      base.forEach((s) => {
+        const k = s.sector || '未分類';
+        const tv = Math.max(0, Number(s.turnover) || 0);
+        grandTurn += tv;
+        if (!map[k]) map[k] = { k, tv: 0, pctSum: 0, n: 0, leader: s };
+        map[k].tv += tv;
+        map[k].pctSum += Number(s.changePct) || 0;
+        map[k].n += 1;
+        if ((Number(s.changePct) || 0) > (Number(map[k].leader.changePct) || -99)) map[k].leader = s;
+      });
+      if (totEl) totEl.textContent = `篩選範圍總成交值 ${fmtNum(grandTurn, 1)} 億`;
+      const arr = Object.values(map).sort((a, b) => b.tv - a.tv).slice(0, 18);
+      if (!arr.length) { box.innerHTML = '<div class="text-xs text-slate-400">尚無類股資料</div>'; return; }
+
+      const maxTv = Math.max(1, arr[0].tv);
+      box.innerHTML = arr.map((sec) => {
+        const avg = sec.pctSum / Math.max(1, sec.n);
+        const share = grandTurn > 0 ? (sec.tv / grandTurn) * 100 : 0;
+        const grow = Math.max(12, Math.min(42, Math.round(11 + (sec.tv / maxTv) * 30)));
+        const bgCls = avg >= 3
+          ? 'bg-rose-700/90 text-white border-rose-500/60'
+          : avg >= 1
+            ? 'bg-rose-600/75 text-white border-rose-400/50'
+            : avg > 0.05
+              ? 'bg-rose-500/25 text-rose-900 dark:text-rose-100 border-rose-500/35'
+              : avg <= -3
+                ? 'bg-emerald-800/90 text-white border-emerald-500/60'
+                : avg <= -1
+                  ? 'bg-emerald-600/75 text-white border-emerald-400/50'
+                  : avg < -0.05
+                    ? 'bg-emerald-500/25 text-emerald-900 dark:text-emerald-100 border-emerald-500/35'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700';
+        return `
+          <button type="button" data-heat-sector="${sec.k}" style="flex:${grow} 1 ${Math.max(118, grow * 5)}px" class="text-left rounded-xl border p-3 transition-transform hover:scale-[1.015] ${bgCls}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold truncate">${sec.k}</span>
+              <span class="text-xs font-extrabold tabular-nums">${fmtSigned(avg, 2)}%</span>
+            </div>
+            <div class="text-[10px] opacity-90 mt-1 tabular-nums">${fmtNum(sec.tv, 1)}億（${share.toFixed(1)}%）· ${sec.n}檔</div>
+            <div class="text-[10px] opacity-80 mt-0.5 truncate">領漲：${sec.leader.code} ${sec.leader.name} ${fmtSigned(sec.leader.changePct, 1)}%</div>
+          </button>
+        `;
+      }).join('');
+    }
+
     function switchTab(tab) {
       state.activeTab = tab;
       ['screener', 'vipbrokers', 'watchlist', 'etf', 'holding', 'overview'].forEach((t) => {
@@ -3109,7 +3789,7 @@
           ? 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-500 bg-rose-500/10 flex flex-col items-center gap-0.5'
           : 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5';
       });
-      if (tab === 'vipbrokers') renderVipBrokersView();
+      if (tab === 'vipbrokers') { renderVipBrokersView(); renderVip5dAndBacktest(); }
       if (tab === 'watchlist') renderWatchlist();
       if (tab === 'etf') renderEtfTab();
       if (tab === 'holding') renderHoldingView();
@@ -3129,6 +3809,7 @@
       populateSectorDropdown();
       renderScreener();
       renderVipBrokersView();
+      renderVip5dAndBacktest();
       renderWatchlist();
       renderEtfTab();
       populateHoldingHelpers();
@@ -3180,7 +3861,7 @@
     function bindEvents() {
       document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('backToScreenerBtn').addEventListener('click', () => switchTab('screener'));
-      document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); if (state.activeTab === 'etf') renderEtfComboPanel(); if (state.activeTab === 'holding' && state.hSubTab === 'avg') calcHoldingAvg(); });
+      document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); if (state.activeTab === 'etf') renderEtfComboPanel(); if (state.activeTab === 'holding' && state.hSubTab === 'avg') calcHoldingAvg(); if (state.selectedCode) { const cs = state.stocks.find((x) => x.code === state.selectedCode); if (cs) renderDetailKline(cs); } });
       document.getElementById('vipThresholdSelect').value = String(state.vipThreshold);
       document.getElementById('vipThresholdSelect').addEventListener('change', (e) => { state.vipThreshold = Number(e.target.value) || 500; saveLocalState(); renderScreener(); renderVipBrokersView(); if (state.selectedCode) openDetail(state.selectedCode); showToast(`VIP 認定門檻已切換為 ≥ ${state.vipThreshold} 張`); });
       renderScopeButtons();
@@ -3334,6 +4015,39 @@
       document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetail(); });
       document.getElementById('dStarBtn').addEventListener('click', () => { if (state.selectedCode) toggleWatchlist(state.selectedCode); });
       document.getElementById('dJumpAvgBtn').addEventListener('click', () => { if (state.selectedCode) jumpToAvgCalc(state.selectedCode); });
+      document.querySelectorAll('.kover-btn').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.kover;
+        state.kOverlays[k] = !state.kOverlays[k];
+        if (state.selectedCode) {
+          const s = state.stocks.find((x) => x.code === state.selectedCode);
+          if (s) renderDetailKline(s);
+        }
+      }));
+      document.querySelectorAll('.ksub-btn').forEach((b) => b.addEventListener('click', () => {
+        state.kSubPane = b.dataset.ksub;
+        if (state.selectedCode) {
+          const s = state.stocks.find((x) => x.code === state.selectedCode);
+          if (s) renderDetailKline(s);
+        }
+      }));
+      document.getElementById('vip5dGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-open]');
+        if (card) openDetail(card.dataset.open);
+      });
+      document.getElementById('sectorHeatmapGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-heat-sector]');
+        if (!btn) return;
+        const sec = btn.dataset.heatSector;
+        resetFilters(true);
+        state.filters.sector = sec;
+        state.sortKey = 'changePct';
+        state.sortDir = 'desc';
+        document.getElementById('kpiPresetLabel').textContent = `產業：${sec}`;
+        syncInputs();
+        switchTab('screener');
+        renderScreener();
+        showToast(`已篩選產業：${sec}`);
+      });
 
       // Independent Holding / Average-Down / Stock Dividend Events (v3.7)
       document.querySelectorAll('.hsub-btn').forEach((b) => b.addEventListener('click', () => switchHoldingSub(b.dataset.hsub)));
@@ -3556,10 +4270,12 @@
       switchTab('screener');
       renderScreener();
       renderVipBrokersView();
+      renderVip5dAndBacktest();
       renderWatchlist();
       renderEtfTab();
       populateHoldingHelpers();
       syncHoldingAvgFromCode(false);
+      injectPwaManifestIfHosted();
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
     });
