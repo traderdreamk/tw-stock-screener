@@ -24,17 +24,17 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Fetch TWSE & TPEx daily stock data
+      - name: Fetch TWSE, TPEx & 21 VIP Brokers
         run: python scripts/fetch_twse.py
 
-      - name: Commit updated data/stocks.json
+      - name: Commit updated data files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/stocks.json
+          git add data/
           if git diff --staged --quiet; then
             echo "No data changes detected."
           else
-            git commit -m "chore(data): update daily TWSE/TPEx quotes"
+            git commit -m "chore(data): update daily TWSE/TPEx & 21 VIP broker chips"
             git push
           fi
