@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v2.5｜動能鎖漲停 × VIP 21分點戰情室</title>
+  <title>台股智選 TW-Screener v2.6｜動能鎖漲停 × VIP 21分點戰情室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -64,7 +64,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v2.5</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v2.6</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -277,7 +277,7 @@
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="changePct">漲跌幅 <span class="sort-ind" data-for="changePct"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="turnover">成交值(億) <span class="sort-ind" data-for="turnover"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="volRatio">量比 <span class="sort-ind" data-for="volRatio"></span></th>
-                <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="vipNetK">VIP分點淨額 <span class="sort-ind" data-for="vipNetK"></span></th>
+                <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="vipNetLots">VIP分點(張) <span class="sort-ind" data-for="vipNetK"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="instTotal">三大法人(張) <span class="sort-ind" data-for="instTotal"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="marginChg">融資增減 <span class="sort-ind" data-for="marginChg"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="marginBalance">融資餘額 <span class="sort-ind" data-for="marginBalance"></span></th>
@@ -315,7 +315,7 @@
       <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 sm:p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold">點選單一分點，查看今日買超／賣超排行（單位：萬元）</h3>
+            <h3 class="text-sm font-bold">點選單一分點，查看今日買超／賣超排行（單位：張）</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">已內建你指定的全部 21 家追蹤分點，每日盤後自動向富邦 eBrokerDJ 抓取最新進出排行。</p>
           </div>
           <a id="activeBrokerExtLink" href="https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a=9200&b=9268" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-rose-500 hover:underline flex items-center gap-1">
@@ -330,12 +330,12 @@
           <div class="rounded-xl border border-rose-500/25 bg-slate-50/70 dark:bg-slate-950/60 overflow-hidden">
             <div class="px-4 py-2.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between">
               <span id="brokerBuyTitle" class="text-xs font-bold text-rose-600 dark:text-rose-400">買超排行 Top 20</span>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">淨買超（萬元）</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">淨買超（張）</span>
             </div>
             <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
               <table class="w-full text-xs text-left">
                 <thead class="sticky top-0 bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400">
-                  <tr><th class="py-2 px-3">標的</th><th class="py-2 px-2 text-right">漲跌幅</th><th class="py-2 px-2 text-right">買進(萬)</th><th class="py-2 px-2 text-right">賣出(萬)</th><th class="py-2 px-3 text-right">淨買超(萬)</th></tr>
+                  <tr><th class="py-2 px-3">標的</th><th class="py-2 px-2 text-right">漲跌幅</th><th class="py-2 px-2 text-right">買進(張)</th><th class="py-2 px-2 text-right">賣出(張)</th><th class="py-2 px-3 text-right">淨買超(張)</th></tr>
                 </thead>
                 <tbody id="brokerBuyBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/70"></tbody>
               </table>
@@ -345,12 +345,12 @@
           <div class="rounded-xl border border-emerald-500/25 bg-slate-50/70 dark:bg-slate-950/60 overflow-hidden">
             <div class="px-4 py-2.5 bg-emerald-500/10 border-b border-emerald-500/20 flex items-center justify-between">
               <span id="brokerSellTitle" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">賣超排行 Top 20</span>
-              <span class="text-[11px] text-slate-500 dark:text-slate-400">淨賣超（萬元）</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">淨賣超（張）</span>
             </div>
             <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
               <table class="w-full text-xs text-left">
                 <thead class="sticky top-0 bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400">
-                  <tr><th class="py-2 px-3">標的</th><th class="py-2 px-2 text-right">漲跌幅</th><th class="py-2 px-2 text-right">買進(萬)</th><th class="py-2 px-2 text-right">賣出(萬)</th><th class="py-2 px-3 text-right">淨賣超(萬)</th></tr>
+                  <tr><th class="py-2 px-3">標的</th><th class="py-2 px-2 text-right">漲跌幅</th><th class="py-2 px-2 text-right">買進(張)</th><th class="py-2 px-2 text-right">賣出(張)</th><th class="py-2 px-3 text-right">淨賣超(張)</th></tr>
                 </thead>
                 <tbody id="brokerSellBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/70"></tbody>
               </table>
@@ -435,7 +435,7 @@
         <div class="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold text-rose-600 dark:text-rose-400">今日 21 家 VIP 分點進出自動偵測</h4>
-            <span class="text-[10px] text-slate-400">單位：萬元</span>
+            <span class="text-[10px] text-slate-400">單位：張</span>
           </div>
           <div id="dVipHits" class="space-y-1.5 text-xs"></div>
           <div id="dBrokerLinks" class="grid grid-cols-2 gap-2 pt-2 border-t border-rose-500/15"></div>
@@ -479,7 +479,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v2.5・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
+    台股智選 TW-Screener v2.6・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
   </footer>
 
   <script>
@@ -491,13 +491,13 @@
     ];
 
     const DEMO_STOCKS = [
-      { code: '4979', name: '華星光', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetK: 486200, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: 306456 }, { name: '凱基-松山', role: '隔日沖', netK: 112400 }, { name: '元大-土城永寧', role: '隔日沖', netK: 67344 }], vipSellBrokers: [] },
-      { code: '6213', name: '聯茂', market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetK: 289500, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: 203042 }, { name: '富邦-建國', role: '隔日沖', netK: 86458 }], vipSellBrokers: [] },
-      { code: '8996', name: '高力', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetK: 413143, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', netK: 331840 }, { name: '凱基-台北', role: '隔日沖', netK: 81303 }, { name: '凱基-永和', role: '波段主力', netK: 42100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', netK: -42100 }] },
-      { code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetK: 218500, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: 156353 }, { name: '永豐金-敦北', role: '主力分點', netK: 62147 }], vipSellBrokers: [] },
-      { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetK: 174200, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: 119493 }, { name: '凱基-三多', role: '隔日沖', netK: 54707 }], vipSellBrokers: [] },
-      { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetK: 942000, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: 752250 }, { name: '富邦', role: '總公司/法人', netK: 189750 }], vipSellBrokers: [] },
-      { code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetK: -497796, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', netK: -497796 }] }
+      { code: '4979', name: '華星光', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
+      { code: '6213', name: '聯茂', market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
+      { code: '8996', name: '高力', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '凱基-永和', role: '波段主力', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
+      { code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
+      { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '隔日沖', net: 655 }], vipSellBrokers: [] },
+      { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
+      { code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] }
     ];
 
     function buildDemoBrokers() {
@@ -506,10 +506,10 @@
         const sell = [];
         DEMO_STOCKS.forEach((s) => {
           (s.vipBuyBrokers || []).forEach((b) => {
-            if (b.name === name) buy.push({ code: s.code, name: s.name, buyK: Math.round(b.netK * 1.4), sellK: Math.round(b.netK * 0.4), netK: b.netK });
+            if (b.name === name) buy.push({ code: s.code, name: s.name, buy: Math.round((b.net ?? b.netK ?? 0) * 1.4), sell: Math.round((b.net ?? b.netK ?? 0) * 0.4), net: (b.net ?? b.netK ?? 0) });
           });
           (s.vipSellBrokers || []).forEach((b) => {
-            if (b.name === name) sell.push({ code: s.code, name: s.name, buyK: Math.round(Math.abs(b.netK) * 0.5), sellK: Math.round(Math.abs(b.netK) * 1.5), netK: b.netK });
+            if (b.name === name) sell.push({ code: s.code, name: s.name, buy: Math.round(Math.abs((b.net ?? b.netK ?? 0)) * 0.5), sell: Math.round(Math.abs((b.net ?? b.netK ?? 0)) * 1.5), net: (b.net ?? b.netK ?? 0) });
           });
         });
         return {
@@ -565,9 +565,8 @@
       const v = Number(n);
       return (v > 0 ? '+' : '') + v.toLocaleString('zh-TW', { minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
-    function fmtWanFromK(k) {
-      const wan = Math.round((Number(k) || 0) / 10);
-      return fmtSigned(wan) + '萬';
+    function fmtLots(n) {
+      return fmtSigned(Math.round(Number(n) || 0)) + '張';
     }
     function colorClass(v) { return v > 0 ? 'tw-up' : v < 0 ? 'tw-down' : 'tw-flat'; }
     function badgeClass(v) { return v >= 9.5 ? 'limit-up-pill' : v > 0 ? 'tw-up-bg' : v < 0 ? 'tw-down-bg' : 'tw-flat-bg'; }
@@ -598,7 +597,7 @@
         if (f.sector !== 'ALL' && s.sector !== f.sector) return false;
 
         if (f.chip === 'vip_multi' && !((s.vipBuyCount || 0) >= 2)) return false;
-        if (f.chip === 'vip_buy' && !((s.vipBuyCount || 0) >= 1 && (s.vipNetK || 0) > 0)) return false;
+        if (f.chip === 'vip_buy' && !((s.vipBuyCount || 0) >= 1 && ((s.vipNetLots ?? s.vipNetK ?? 0) || 0) > 0)) return false;
         if (f.chip === 'both_buy' && !(s.foreign > 0 && s.trust > 0)) return false;
         if (f.chip === 'trust_buy' && !(s.trust > 0)) return false;
         if (f.chip === 'clean_chips' && !(s.marginChg < 0 && s.instTotal > 0)) return false;
@@ -692,7 +691,7 @@
       tbody.innerHTML = rows.slice(0, 250).map((s) => {
         const starred = state.watchlist.includes(s.code);
         const vr = Number(s.volRatio) || 0;
-        const vipK = Number(s.vipNetK) || 0;
+        const vipK = Number((s.vipNetLots ?? s.vipNetK ?? 0)) || 0;
         const wantgooUrl = `https://www.wantgoo.com/stock/${s.code}/major-investors/main-trend`;
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" data-code="${s.code}">
@@ -717,7 +716,7 @@
             <td class="py-2.5 px-2.5 text-right tabular-nums"><span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span></td>
             <td class="py-2.5 px-2.5 text-right tabular-nums ${(s.turnover || 0) >= 10 ? 'font-bold text-amber-500' : 'text-slate-600 dark:text-slate-300'}">${fmtNum(s.turnover, 1)}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums ${vr >= 2 ? 'font-bold text-rose-500' : 'text-slate-500 dark:text-slate-400'}">${vr > 0 ? vr.toFixed(2) + 'x' : '--'}</td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${colorClass(vipK)}">${vipK !== 0 ? fmtWanFromK(vipK) : '--'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${colorClass(vipK)}">${vipK !== 0 ? fmtLots(vipK) : '--'}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${colorClass(s.instTotal)}">${fmtSigned(s.instTotal)}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums font-semibold ${colorClass(s.marginChg)}">${fmtSigned(s.marginChg)}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum(s.marginBalance)}</td>
@@ -735,7 +734,7 @@
       // 1. Multi-broker consensus radar (2+ VIP brokers net buying)
       const consensus = base
         .filter((s) => (s.vipBuyCount || 0) >= 2)
-        .sort((a, b) => (b.vipBuyCount - a.vipBuyCount) || (b.vipNetK - a.vipNetK))
+        .sort((a, b) => (b.vipBuyCount - a.vipBuyCount) || ((b.vipNetLots ?? b.vipNetK ?? 0) - (a.vipNetLots ?? a.vipNetK ?? 0)))
         .slice(0, 12);
 
       document.getElementById('vipRadarCount').textContent = `${consensus.length} 檔合買`;
@@ -757,10 +756,10 @@
             </div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-white/10">
               <span class="text-amber-300 font-bold">${s.vipBuyCount} 家合買</span>
-              <span class="text-rose-300 font-bold tabular-nums">${fmtWanFromK(s.vipNetK)}</span>
+              <span class="text-rose-300 font-bold tabular-nums">${fmtLots((s.vipNetLots ?? s.vipNetK ?? 0))}</span>
             </div>
             <div class="flex flex-wrap gap-1">
-              ${(s.vipBuyBrokers || []).slice(0, 4).map((b) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-100">${b.name} ${fmtWanFromK(b.netK)}</span>`).join('')}
+              ${(s.vipBuyBrokers || []).slice(0, 4).map((b) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-100">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`).join('')}
             </div>
           </div>
         `).join('');
@@ -797,9 +796,9 @@
             <tr class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer" data-open="${it.code}">
               <td class="py-2 px-3"><span class="font-mono font-bold mr-1">${it.code}</span><span class="font-semibold">${it.name}</span></td>
               <td class="py-2 px-2 text-right tabular-nums">${pct !== null ? `<span class="px-1.5 py-0.5 rounded font-bold ${badgeClass(pct)}">${fmtSigned(pct, 2)}%</span>` : '--'}</td>
-              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum(Math.round(it.buyK / 10))}</td>
-              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum(Math.round(it.sellK / 10))}</td>
-              <td class="py-2 px-3 text-right tabular-nums font-bold ${isBuy ? 'tw-up' : 'tw-down'}">${fmtSigned(Math.round(it.netK / 10))}</td>
+              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.buy ?? it.buyK ?? 0))}</td>
+              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.sell ?? it.sellK ?? 0))}</td>
+              <td class="py-2 px-3 text-right tabular-nums font-bold ${isBuy ? 'tw-up' : 'tw-down'}">${fmtSigned((it.net ?? it.netK ?? 0))}</td>
             </tr>
           `;
         }).join('');
@@ -826,7 +825,7 @@
               <div class="text-right"><div class="text-lg font-bold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</div><span class="inline-flex px-2 py-0.5 rounded text-xs font-bold tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span></div>
             </div>
             <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
-              <div><div class="text-[10px] text-slate-400">VIP分點</div><div class="font-bold tabular-nums mt-0.5 ${colorClass(s.vipNetK)}">${s.vipNetK ? fmtWanFromK(s.vipNetK) : '--'}</div></div>
+              <div><div class="text-[10px] text-slate-400">VIP分點</div><div class="font-bold tabular-nums mt-0.5 ${colorClass((s.vipNetLots ?? s.vipNetK ?? 0))}">${(s.vipNetLots ?? s.vipNetK ?? 0) ? fmtLots((s.vipNetLots ?? s.vipNetK ?? 0)) : '--'}</div></div>
               <div><div class="text-[10px] text-slate-400">三大法人</div><div class="font-bold tabular-nums mt-0.5 ${colorClass(s.instTotal)}">${fmtSigned(s.instTotal)}</div></div>
               <div><div class="text-[10px] text-slate-400">融資增減</div><div class="font-bold tabular-nums mt-0.5 ${colorClass(s.marginChg)}">${fmtSigned(s.marginChg)}</div></div>
             </div>
@@ -869,8 +868,8 @@
         hitsEl.innerHTML = '<div class="text-slate-400">今日 21 家追蹤分點前 40 大買賣超中未出現本股。</div>';
       } else {
         hitsEl.innerHTML = [
-          ...buys.map((b) => `<div class="flex justify-between"><span class="font-semibold text-rose-400">買超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-up">${fmtWanFromK(b.netK)}</span></div>`),
-          ...sells.map((b) => `<div class="flex justify-between"><span class="font-semibold text-emerald-400">賣超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-down">${fmtWanFromK(b.netK)}</span></div>`)
+          ...buys.map((b) => `<div class="flex justify-between"><span class="font-semibold text-rose-400">買超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-up">${fmtLots((b.net ?? b.netK ?? 0))}</span></div>`),
+          ...sells.map((b) => `<div class="flex justify-between"><span class="font-semibold text-emerald-400">賣超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-down">${fmtLots((b.net ?? b.netK ?? 0))}</span></div>`)
         ].join('');
       }
 
@@ -989,7 +988,7 @@
       resetFilters(true);
       state.activePreset = p;
       const lbl = { all: '全部標的', vip_multi: 'VIP多分點合買', first_limit: '底部放量首根漲停', all_limit: '今日鎖漲停', vol_attack: '放量長紅轉強', jin_bao_yin: '金包銀續攻', clean_chips: '資減法人買' };
-      if (p === 'vip_multi') { state.filters.chip = 'vip_multi'; state.sortKey = 'vipNetK'; state.sortDir = 'desc'; }
+      if (p === 'vip_multi') { state.filters.chip = 'vip_multi'; state.sortKey = 'vipNetLots'; state.sortDir = 'desc'; }
       else if (p === 'first_limit') { state.filters.minChangePct = '9.5'; state.filters.minVolume = '1000'; state.filters.ma5 = 'first_limit'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'all_limit') { state.filters.minChangePct = '9.5'; state.filters.minTurnover = '1'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'vol_attack') { state.filters.minChangePct = '4'; state.filters.minVolume = '1500'; state.filters.minTurnover = '2'; state.sortKey = 'volRatio'; state.sortDir = 'desc'; }
@@ -1061,10 +1060,10 @@
 
     function exportCsv(rows, filename) {
       if (!rows.length) { showToast('無可匯出資料', 'error'); return; }
-      const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', '成交值(億)', '量比', 'VIP分點數', 'VIP淨額(萬)', '三大法人(張)', '融資增減(張)', '融資餘額(張)'];
+      const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', '成交值(億)', '量比', 'VIP分點數', 'VIP淨買賣(張)', '三大法人(張)', '融資增減(張)', '融資餘額(張)'];
       const lines = [headers.join(',')].concat(rows.map((s) => [
         s.code, `"${s.name}"`, s.market, `"${s.sector}"`, s.close, s.changePct, s.turnover, s.volRatio || '',
-        s.vipBuyCount || 0, Math.round((s.vipNetK || 0) / 10), s.instTotal, s.marginChg, s.marginBalance
+        s.vipBuyCount || 0, Math.round(((s.vipNetLots ?? s.vipNetK ?? 0) || 0) / 10), s.instTotal, s.marginChg, s.marginBalance
       ].join(',')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
