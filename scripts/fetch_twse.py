@@ -1014,41 +1014,88 @@ def fetch_tdcc_big_holders(data_dir: Path) -> dict[str, dict[str, Any]]:
 
     latest_week = ""
     current_snap: dict[str, list[Any]] = {}  # code -> [big400Pct, big1000Pct, holders]
+    used_tdcc_url = ""
+    agg: dict[str, dict[str, float]] = {}
+
+    def _add_tdcc_row(w_raw: Any, code_raw: Any, lvl_raw: Any, holders_raw: Any, pct_raw: Any) -> None:
+        nonlocal latest_week
+        code = str(code_raw or "").strip()
+        if not code or not is_valid_symbol(code):
+            return
+        w_date = parse_tw_date_iso(w_raw)
+        if w_date and not latest_week:
+            latest_week = w_date
+        lvl = int(round(to_float(lvl_raw)))
+        if lvl == 16 or lvl <= 0:  # 差異數調整列略過
+            return
+        holders = to_float(holders_raw)
+        pct = to_float(pct_raw)
+        b = agg.setdefault(code, {"b400": 0.0, "b1000": 0.0, "h_sum": 0.0, "h_tot": 0.0})
+        if lvl in (12, 13, 14, 15):
+            b["b400"] += pct
+        if lvl == 15:
+            b["b1000"] += pct
+        if 1 <= lvl <= 15:
+            b["h_sum"] += holders
+        elif lvl == 17:
+            b["h_tot"] = holders
+
+    # 強制優先走 IPv4，避免 GitHub Actions 無 IPv6 路由觸發 Errno 101 Network is unreachable
+    import socket
     try:
-        resp = requests.get("https://smart.tdcc.com.tw/opendata/getOD.ashx?id=1-5", headers=HEADERS, timeout=40)
-        if resp.status_code == 200 and len(resp.text) > 5000:
-            reader = csv.reader(io.StringIO(resp.text.lstrip("\ufeff")))
-            header = next(reader, [])
-            if len(header) >= 6:
-                agg: dict[str, dict[str, float]] = {}
-                for row in reader:
-                    if len(row) < 6:
-                        continue
-                    w_date = parse_tw_date_iso(row[0])
-                    code = row[1].strip()
-                    if not code or not is_valid_symbol(code):
-                        continue
-                    if w_date and not latest_week:
-                        latest_week = w_date
-                    lvl = int(round(to_float(row[2])))
-                    holders = to_float(row[3])
-                    pct = to_float(row[5])
-                    if lvl == 16:  # 差異數調整列略過
-                        continue
-                    b = agg.setdefault(code, {"b400": 0.0, "b1000": 0.0, "h_sum": 0.0, "h_tot": 0.0})
-                    if lvl in (12, 13, 14, 15):
-                        b["b400"] += pct
-                    if lvl == 15:
-                        b["b1000"] += pct
-                    if 1 <= lvl <= 15:
-                        b["h_sum"] += holders
-                    elif lvl == 17:
-                        b["h_tot"] = holders
-                for code, b in agg.items():
-                    h_final = int(round(b["h_tot"] if b["h_tot"] > 0 else b["h_sum"]))
-                    current_snap[code] = [round(b["b400"], 2), round(b["b1000"], 2), h_final]
-    except Exception as exc:
-        print(f"[WARN] TDCC big holders fetch skipped: {exc}")
+        import urllib3.util.connection as _u3conn
+        _orig_gai = _u3conn.allowed_gai_family
+        _u3conn.allowed_gai_family = lambda: socket.AF_INET
+    except Exception:
+        _u3conn = None
+        _orig_gai = None
+
+    tdcc_sources = [
+        ("csv", "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"),
+        ("json", "https://openapi.tdcc.com.tw/v1/opendata/1-5"),
+        ("csv", "https://smart.tdcc.com.tw/opendata/getOD.ashx?id=1-5"),
+    ]
+    try:
+        for fmt, url in tdcc_sources:
+            try:
+                resp = requests.get(url, headers=HEADERS, timeout=45)
+                if resp.status_code != 200 or len(resp.content) < 5000:
+                    continue
+                agg.clear()
+                latest_week = ""
+                if fmt == "csv":
+                    reader = csv.reader(io.StringIO(resp.text.lstrip("\ufeff")))
+                    header = next(reader, [])
+                    if len(header) >= 6:
+                        for row in reader:
+                            if len(row) >= 6:
+                                _add_tdcc_row(row[0], row[1], row[2], row[3], row[5])
+                else:
+                    jrows = resp.json()
+                    if isinstance(jrows, list):
+                        for r in jrows:
+                            if isinstance(r, dict):
+                                vals = list(r.values())
+                                if len(vals) >= 6:
+                                    _add_tdcc_row(
+                                        r.get("資料日期", vals[0]),
+                                        r.get("證券代號", vals[1]),
+                                        r.get("持股分級", vals[2]),
+                                        r.get("人數", vals[3]),
+                                        r.get("占集保庫存數比例%", r.get("佔集保庫存數比例%", vals[5])),
+                                    )
+                if agg:
+                    used_tdcc_url = url
+                    for code, b in agg.items():
+                        h_final = int(round(b["h_tot"] if b["h_tot"] > 0 else b["h_sum"]))
+                        current_snap[code] = [round(b["b400"], 2), round(b["b1000"], 2), h_final]
+                    print(f"[INFO] TDCC source ok: {used_tdcc_url} ({len(current_snap)} symbols)")
+                    break
+            except Exception as exc:
+                print(f"[WARN] TDCC source {url} failed: {exc}")
+    finally:
+        if _u3conn is not None and _orig_gai is not None:
+            _u3conn.allowed_gai_family = _orig_gai
 
     weeks: list[str] = list(store.get("weeks", []))
     series: dict[str, dict[str, list[Any]]] = store.get("series", {})
@@ -1184,6 +1231,15 @@ def update_history_and_compute_momentum(
         dmap[trade_date] = [round(o, 2), round(h, 2), round(l, 2), round(s["close"], 2), int(s["volume"]), round(s["changePct"], 2), int(vip_net)]
         ordered_dates = [d for d in dates if d in dmap]
         dmap_trim = {d: dmap[d] for d in ordered_dates}
+        # 依前一根收盤價自動校正歷史漲跌幅（修正舊回補檔上櫃大跌誤判為正漲停的問題）
+        for i_d in range(1, len(ordered_dates)):
+            dk = ordered_dates[i_d]
+            if dk == trade_date:
+                continue
+            prev_c = float(dmap_trim[ordered_dates[i_d - 1]][3])
+            cur_c = float(dmap_trim[dk][3])
+            if prev_c > 0 and cur_c > 0:
+                dmap_trim[dk][5] = round(((cur_c - prev_c) / prev_c) * 100.0, 2)
         by_code[code] = dmap_trim
 
         arr = [dmap_trim[d] for d in ordered_dates]

@@ -174,8 +174,9 @@ def fetch_tpex_day(dt: datetime) -> dict[str, list[Any]]:
                 h = max(to_float(r[i_high]) or c, o, c)
                 l = min(to_float(r[i_low]) or c, o, c)
                 v = int(round(to_float(r[i_vol]) / 1000.0))
-                diff_str = str(r[i_diff]).strip()
-                diff = to_float(diff_str) * (-1.0 if diff_str.startswith("-") else 1.0)
+                diff_raw = html.unescape(re.sub(r"<[^>]+>", "", str(r[i_diff]))).strip()
+                is_neg = bool(re.search(r"[-－▼▽]", diff_raw))
+                diff = to_float(diff_raw) * (-1.0 if is_neg else 1.0)
                 prev_c = c - diff
                 pct = round((diff / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
                 out[code] = [round(o, 2), round(h, 2), round(l, 2), round(c, 2), v, pct, 0]
@@ -252,7 +253,13 @@ def main() -> None:
     d_idx = {d: i for i, d in enumerate(dates)}
     compact_series: dict[str, list[list[Any]]] = {}
     for code, dmap in by_code.items():
-        rows = [[d_idx[d], *dmap[d]] for d in dates if d in dmap]
+        od = [d for d in dates if d in dmap]
+        for i_d in range(1, len(od)):
+            pc = float(dmap[od[i_d - 1]][3])
+            cc = float(dmap[od[i_d]][3])
+            if pc > 0 and cc > 0:
+                dmap[od[i_d]][5] = round(((cc - pc) / pc) * 100.0, 2)
+        rows = [[d_idx[d], *dmap[d]] for d in od]
         if rows:
             compact_series[code] = rows
 
