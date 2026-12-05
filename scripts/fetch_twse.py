@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v4.0 — 全功能旗艦自用版（90日K線 × 當沖比 × 集保大戶 × 月營收 × 多日連買 × 分點回測 × TG/DC推播）
+台股智選 TW-Screener v5.0 — 全功能自用版（90日K線 × 官方重訊＆RSS新聞速看 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -12,6 +12,7 @@ ETF 專屬自動抓取（四源合一）：
 
 from __future__ import annotations
 
+import argparse
 import csv
 import html
 import io
@@ -19,6 +20,8 @@ import json
 import os
 import re
 import time
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -1425,6 +1428,245 @@ def update_chips_and_backtest(
     print(f"[INFO] chips_history ({len(dates)}d) & backtest.json ({evaluated_days} eval days) saved.")
 
 
+MAX_NEWS_DAYS = 7
+MAX_MOPS_ITEMS = 1400
+MAX_RSS_ITEMS = 180
+
+AMBIGUOUS_STOCK_NAMES = {
+    "世界", "全新", "第一", "中華", "統一", "大成", "大田", "大力", "大眾", "安心",
+    "亞太", "全國", "和平", "幸福", "建國", "正大", "正義", "美好", "自由", "萬年",
+    "豐年", "大中", "宏大", "國產", "中興", "大同", "台肥", "開發", "中鋼", "台船",
+    "新光", "遠東", "華南", "永豐", "兆豐", "中信", "國泰", "富邦", "元大", "凱基",
+    "群益", "玉山", "台新", "合庫", "彰銀", "聯邦", "上海", "臺企", "三商", "中租",
+}
+
+RSS_FEEDS = [
+    ("Google新聞・台股", "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1+when:2d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
+    ("Google新聞・漲停法說", "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1+%E6%BC%B2%E5%81%9C+OR+%E6%B3%95%E8%AA%AA+OR+%E7%87%9F%E6%94%B6+when:2d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
+    ("Google新聞・ETF配息", "https://news.google.com/rss/search?q=ETF+%E9%85%8D%E6%81%AF+OR+%E9%99%A4%E6%81%AF+when:3d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"),
+    ("Yahoo股市", "https://tw.stock.yahoo.com/rss?category=tw-market"),
+]
+
+
+def classify_news_tag(title: str) -> str:
+    t = str(title or "")
+    if any(k in t for k in ("配息", "除息", "除權", "股利", "收益分配", "發放日", "配發")):
+        return "配息"
+    if any(k in t for k in ("法說", "法人說明會", "業績發表")):
+        return "法說"
+    if any(k in t for k in ("庫藏股", "買回本公司", "買回股份")):
+        return "庫藏股"
+    if any(k in t for k in ("自結", "EPS", "每股盈餘", "財務報告", "合併營收", "月營收", "獲利", "虧損")):
+        return "自結/財報"
+    if any(k in t for k in ("處置", "注意交易", "異常波動", "達公布注意")):
+        return "注意/處置"
+    if any(k in t for k in ("增資", "可轉債", "公司債", "發行新股", "私募", "減資")):
+        return "增資/CB"
+    if any(k in t for k in ("併購", "收購", "合資", "策略聯盟", "簽約", "得標", "訂單", "取得專利")):
+        return "併購/訂單"
+    if any(k in t for k in ("股東會", "股東常會", "臨時會", "董事長", "總經理", "董事異動", "發言人")):
+        return "人事/股東會"
+    return "重訊"
+
+
+def _build_symbol_matcher(symbol_list: list[tuple[str, str]]) -> tuple[set[str], list[tuple[str, str]]]:
+    valid_codes = {c for c, _ in symbol_list if c}
+    name_pairs: list[tuple[str, str]] = []
+    for c, nm in symbol_list:
+        clean = re.sub(r"[-－]KY$|\*$", "", str(nm or "").strip())
+        if len(clean) >= 3 and clean not in AMBIGUOUS_STOCK_NAMES:
+            name_pairs.append((clean, c))
+        elif len(clean) == 2 and not c.startswith("00") and clean not in AMBIGUOUS_STOCK_NAMES and re.fullmatch(r"[一-鿿]{2}", clean):
+            # 2字精準簡稱（排除常見通用詞彙）
+            name_pairs.append((clean, c))
+    # 長名稱優先，減少誤配
+    name_pairs.sort(key=lambda x: len(x[0]), reverse=True)
+    return valid_codes, name_pairs
+
+
+def match_codes_in_title(title: str, valid_codes: set[str], name_pairs: list[tuple[str, str]]) -> list[str]:
+    found: list[str] = []
+    seen_c: set[str] = set()
+    for m in re.finditer(r"(?<![0-9A-Za-z])(00\d{2,4}[A-Z]?|[1-9]\d{3})(?![0-9A-Za-z])", title):
+        c = m.group(1)
+        if c in valid_codes and c not in seen_c:
+            seen_c.add(c)
+            found.append(c)
+    for nm, c in name_pairs:
+        if c in seen_c:
+            continue
+        if nm in title:
+            seen_c.add(c)
+            found.append(c)
+            if len(found) >= 5:
+                break
+    return found[:5]
+
+
+def _parse_rss_items(xml_text: str, default_source: str, valid_codes: set[str], name_pairs: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    try:
+        root = ET.fromstring(xml_text.strip().lstrip("\ufeff"))
+    except Exception:
+        return items
+    for el in root.findall(".//item")[:50]:
+        raw_title = html.unescape((el.findtext("title") or "").strip())
+        link = (el.findtext("link") or "").strip()
+        if not raw_title or not link.startswith("http"):
+            continue
+        src_el = el.find("source")
+        src_name = html.unescape((src_el.text or "").strip()) if (src_el is not None and src_el.text) else default_source
+        # Google News 標題常附 " - 媒體名稱"，清理尾端避免重複
+        title = re.sub(r"\s*[-–—]\s*" + re.escape(src_name) + r"$", "", raw_title).strip() if src_name else raw_title
+        pub_raw = (el.findtext("pubDate") or "").strip()
+        pub_date = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+        pub_time = ""
+        if pub_raw:
+            try:
+                dt = parsedate_to_datetime(pub_raw)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                dt_tw = dt.astimezone(TZ_TW)
+                pub_date = dt_tw.strftime("%Y-%m-%d")
+                pub_time = dt_tw.strftime("%H:%M")
+            except Exception:
+                pass
+        codes = match_codes_in_title(title, valid_codes, name_pairs)
+        items.append({
+            "kind": "rss",
+            "date": pub_date,
+            "time": pub_time,
+            "tag": classify_news_tag(title) if classify_news_tag(title) != "重訊" else ("ETF" if any(c.startswith("00") for c in codes) or "ETF" in title.upper() else "新聞"),
+            "source": src_name[:24],
+            "title": title[:160],
+            "url": link,
+            "codes": codes,
+        })
+    return items
+
+
+def fetch_mops_announcements_and_news(symbol_list: list[tuple[str, str]], data_dir: Path) -> dict[str, int]:
+    """抓取 TWSE/TPEx 官方每日重大訊息 + 公開財經 RSS 標題連結，滾動保留近 7 天寫入 data/news.json。"""
+    news_path = data_dir / "news.json"
+    old_mops: list[dict[str, Any]] = []
+    old_rss: list[dict[str, Any]] = []
+    if news_path.exists():
+        try:
+            old = json.loads(news_path.read_text(encoding="utf-8"))
+            old_mops = list(old.get("mops") or [])
+            old_rss = list(old.get("rss") or [])
+        except Exception:
+            pass
+
+    cutoff_iso = (datetime.now(TZ_TW) - timedelta(days=MAX_NEWS_DAYS)).strftime("%Y-%m-%d")
+    mops_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for it in old_mops:
+        if (it.get("date") or "") >= cutoff_iso:
+            k = (str(it.get("code", "")), str(it.get("date", "")), str(it.get("title", ""))[:40])
+            mops_by_key[k] = it
+
+    # 1. 官方上市櫃每日重大訊息（TWSE t187ap04_L + TPEx mopsfin_t187ap04_O）
+    mops_sources = [
+        ("TWSE", "https://openapi.twse.com.tw/v1/opendata/t187ap04_L"),
+        ("TPEx", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O"),
+    ]
+    cnt_mops_new = 0
+    for mkt, url in mops_sources:
+        rows = safe_get_json(url)
+        if not isinstance(rows, list):
+            continue
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            code = str(r.get("公司代號") or r.get("SecuritiesCompanyCode") or r.get("Code") or "").strip()
+            if not code or not is_valid_symbol(code):
+                continue
+            name = str(r.get("公司名稱") or r.get("CompanyName") or "").strip()
+            d_iso = parse_tw_date_iso(r.get("發言日期") or r.get("Date") or r.get("出表日期") or "")
+            if not d_iso:
+                d_iso = datetime.now(TZ_TW).strftime("%Y-%m-%d")
+            if d_iso < cutoff_iso:
+                continue
+            t_raw = re.sub(r"\D", "", str(r.get("發言時間") or r.get("Time") or ""))
+            t_fmt = f"{t_raw[:2]}:{t_raw[2:4]}" if len(t_raw) >= 4 else ""
+            title = html.unescape(str(r.get("主旨") or r.get("Subject") or "")).strip()
+            title = re.sub(r"\s+", " ", title)
+            if not title:
+                continue
+            body = html.unescape(str(r.get("說明") or r.get("Description") or "")).strip()
+            body = body.replace("\r\n", "\n").replace("\r", "\n")[:600]
+            k = (code, d_iso, title[:40])
+            if k not in mops_by_key:
+                cnt_mops_new += 1
+            mops_by_key[k] = {
+                "kind": "mops",
+                "market": mkt,
+                "code": code,
+                "name": name,
+                "date": d_iso,
+                "time": t_fmt,
+                "tag": classify_news_tag(title),
+                "title": title[:180],
+                "body": body,
+                "codes": [code],
+            }
+
+    mops_list = sorted(mops_by_key.values(), key=lambda x: (x.get("date", ""), x.get("time", "")), reverse=True)[:MAX_MOPS_ITEMS]
+    print(f"[INFO] MOPS announcements: new={cnt_mops_new}, rolling_7d={len(mops_list)}")
+
+    # 2. 公開財經 RSS 標題與原文連結（僅存標題/來源/時間/連結，不搬運全文）
+    valid_codes, name_pairs = _build_symbol_matcher(symbol_list)
+    rss_by_title: dict[str, dict[str, Any]] = {}
+    for it in old_rss:
+        if (it.get("date") or "") >= cutoff_iso:
+            tk = re.sub(r"\W+", "", str(it.get("title", "")))[:36]
+            if tk:
+                rss_by_title[tk] = it
+
+    cnt_rss_new = 0
+    for feed_name, feed_url in RSS_FEEDS:
+        try:
+            resp = requests.get(feed_url, headers=HEADERS, timeout=15)
+            if resp.status_code != 200 or len(resp.content) < 300:
+                continue
+            parsed = _parse_rss_items(resp.text, feed_name, valid_codes, name_pairs)
+            for it in parsed:
+                if it["date"] < cutoff_iso:
+                    continue
+                tk = re.sub(r"\W+", "", it["title"])[:36]
+                if not tk:
+                    continue
+                if tk not in rss_by_title:
+                    cnt_rss_new += 1
+                    rss_by_title[tk] = it
+        except Exception as exc:
+            print(f"[WARN] RSS feed {feed_name} skipped: {exc}")
+
+    rss_list = sorted(rss_by_title.values(), key=lambda x: (x.get("date", ""), x.get("time", "")), reverse=True)[:MAX_RSS_ITEMS]
+    print(f"[INFO] Finance RSS headlines: new={cnt_rss_new}, rolling_7d={len(rss_list)}")
+
+    payload = {
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "days": MAX_NEWS_DAYS,
+        "mops_count": len(mops_list),
+        "rss_count": len(rss_list),
+        "mops": mops_list,
+        "rss": rss_list,
+    }
+    news_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    # 計算每檔股票近 7 日重訊+新聞總筆數
+    counts: dict[str, int] = {}
+    for it in mops_list:
+        c = it.get("code", "")
+        if c:
+            counts[c] = counts.get(c, 0) + 1
+    for it in rss_list:
+        for c in it.get("codes", []):
+            counts[c] = counts.get(c, 0) + 1
+    return counts
+
+
 def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> None:
     """選用免費推播：若有設定 GitHub Secrets (Telegram / Discord)，自動發送今日盤後重點摘要。"""
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -1445,7 +1687,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
     )[:5]
 
     lines = [
-        f"📊 台股智選 v4.0 盤後戰報（{trade_date}）",
+        f"📊 台股智選 v5.0 盤後戰報（{trade_date}）",
         f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
     ]
     if vip_multi:
@@ -1480,6 +1722,26 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description="TW-Screener v5.0 Daily Fetch")
+    ap.add_argument("--news-only", action="store_true", help="Only refresh official MOPS announcements & RSS news (fast pre-market run)")
+    args = ap.parse_args()
+
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.news_only:
+        stocks_path = data_dir / "stocks.json"
+        sym_list: list[tuple[str, str]] = []
+        if stocks_path.exists():
+            try:
+                sp = json.loads(stocks_path.read_text(encoding="utf-8"))
+                sym_list = [(str(x.get("code", "")), str(x.get("name", ""))) for x in (sp.get("stocks") or [])]
+            except Exception:
+                sym_list = []
+        counts = fetch_mops_announcements_and_news(sym_list, data_dir)
+        print(f"[OK] Pre-market news-only refresh done (matched symbols={len(counts)}).")
+        return
+
     ind_map = fetch_industry_map()
     trade_date, twse_stocks = fetch_twse_stocks(ind_map)
     tpex_stocks = fetch_tpex_stocks(ind_map)
@@ -1487,9 +1749,6 @@ def main() -> None:
 
     if not all_stocks:
         raise RuntimeError("No stock data fetched from TWSE or TPEx; aborting write.")
-
-    data_dir = Path(__file__).resolve().parent.parent / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
 
     # 先抓 VIP 21 分點，讓 history.json K線也能直接標記當日 VIP 淨買賣超
     brokers_payload, stock_vip_map = fetch_vip_brokers(trade_date)
@@ -1554,11 +1813,17 @@ def main() -> None:
     # 多日連買統計 + 21 分點隔日勝率回測
     update_chips_and_backtest(trade_date, all_stocks, brokers_payload, hist_by_code, data_dir)
 
+    # 官方每日重大訊息 + 公開財經 RSS 新聞速看 (data/news.json)
+    sym_pairs = [(s["code"], s["name"]) for s in all_stocks]
+    news_counts = fetch_mops_announcements_and_news(sym_pairs, data_dir)
+    for s in all_stocks:
+        s["newsCount"] = news_counts.get(s["code"], 0)
+
     all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "version": "4.0",
+        "version": "5.0",
         "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & 21 VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
@@ -1573,7 +1838,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v4.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v5.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     send_notifications(trade_date, all_stocks)
 
