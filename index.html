@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v2.6｜動能鎖漲停 × VIP 21分點戰情室</title>
+  <title>台股智選 TW-Screener v3.0｜動能鎖漲停 × VIP 21分點戰情室</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -64,7 +64,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v2.6</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v3.0</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -118,10 +118,22 @@
         <span id="modeDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
         <span id="modeBannerMsg">目前為<strong>動能＋21分點示範模式</strong>；更新至 GitHub 後將每日自動抓取 21 家專屬分點買賣超（<code class="px-1 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 font-mono text-xs">data/brokers.json</code>）與全市場行情。</span>
       </div>
-      <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-        <input id="excludeEtfToggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-rose-500" />
-        <span>預設排除 ETF（專注普通股）</span>
-      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+          <span>VIP 認定門檻 ≥</span>
+          <select id="vipThresholdSelect" class="bg-transparent font-bold text-rose-500 focus:outline-none cursor-pointer">
+            <option value="100">100 張</option>
+            <option value="300">300 張</option>
+            <option value="500" selected>500 張</option>
+            <option value="1000">1,000 張</option>
+            <option value="2000">2,000 張</option>
+          </select>
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+          <input id="excludeEtfToggle" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-rose-500" />
+          <span>預設排除 ETF</span>
+        </label>
+      </div>
     </div>
 
     <!-- ==================== VIEW 1: MOMENTUM SCREENER ==================== -->
@@ -137,6 +149,7 @@
         <button type="button" data-preset="vol_attack" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">放量長紅轉強</button>
         <button type="button" data-preset="jin_bao_yin" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">金包銀續攻</button>
         <button type="button" data-preset="clean_chips" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">資減法人買</button>
+        <button type="button" data-preset="risk_notice" class="preset-btn px-3 py-1.5 rounded-full text-xs font-medium border transition-all">注意／處置股</button>
       </div>
 
       <!-- KPI Cards -->
@@ -479,7 +492,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v2.6・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
+    台股智選 TW-Screener v3.0・資料源：TWSE / TPEx OpenAPI &amp; 嘉實 eBrokerDJ 21大追蹤分點・僅供盤後研究參考
   </footer>
 
   <script>
@@ -491,9 +504,9 @@
     ];
 
     const DEMO_STOCKS = [
-      { code: '4979', name: '華星光', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
+      { code: '4979', name: '華星光', isNotice: true, noticeInfo: '近6日累積漲幅達32%（第1款注意）', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
       { code: '6213', name: '聯茂', market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
-      { code: '8996', name: '高力', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '凱基-永和', role: '波段主力', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
+      { code: '8996', name: '高力', isDisposal: true, disposalInfo: '處置期間 12/06~12/10（2分盤）', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '凱基-永和', role: '波段主力', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
       { code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
       { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '隔日沖', net: 655 }], vipSellBrokers: [] },
       { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
@@ -529,6 +542,7 @@
       activeTab: 'screener',
       activePreset: 'all',
       excludeEtf: true,
+      vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
       selectedCode: null,
@@ -544,6 +558,8 @@
         if (wl) state.watchlist = JSON.parse(wl);
         const notes = localStorage.getItem('tw_v25_notes');
         if (notes) state.notes = JSON.parse(notes);
+        const vt = localStorage.getItem('tw_v30_vip_threshold');
+        if (vt) state.vipThreshold = Number(vt) || 500;
         const theme = localStorage.getItem('tw_v25_theme');
         if (theme === 'light') document.documentElement.classList.remove('dark');
       } catch (e) {}
@@ -552,6 +568,7 @@
       try {
         localStorage.setItem('tw_v25_watchlist', JSON.stringify(state.watchlist));
         localStorage.setItem('tw_v25_notes', JSON.stringify(state.notes));
+        localStorage.setItem('tw_v30_vip_threshold', String(state.vipThreshold));
         localStorage.setItem('tw_v25_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
       } catch (e) {}
     }
@@ -570,7 +587,14 @@
     }
     function colorClass(v) { return v > 0 ? 'tw-up' : v < 0 ? 'tw-down' : 'tw-flat'; }
     function badgeClass(v) { return v >= 9.5 ? 'limit-up-pill' : v > 0 ? 'tw-up-bg' : v < 0 ? 'tw-down-bg' : 'tw-flat-bg'; }
-    function isEtf(s) { return s.sector === 'ETF' || String(s.code).startsWith('00'); }
+        function isEtf(s) { return s.sector === 'ETF' || String(s.code).startsWith('00'); }
+    function getQualBuy(s) { return (s.vipBuyBrokers || []).filter((b) => (Number(b.net ?? b.netK) || 0) >= state.vipThreshold); }
+    function getQualSell(s) { return (s.vipSellBrokers || []).filter((b) => Math.abs(Number(b.net ?? b.netK) || 0) >= state.vipThreshold); }
+    function getQualVipNet(s) {
+      const bSum = getQualBuy(s).reduce((a, b) => a + (Number(b.net ?? b.netK) || 0), 0);
+      const sSum = getQualSell(s).reduce((a, b) => a + (Number(b.net ?? b.netK) || 0), 0);
+      return bSum + sSum;
+    }
 
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toastContainer');
@@ -596,7 +620,8 @@
         if (f.market !== 'ALL' && s.market !== f.market) return false;
         if (f.sector !== 'ALL' && s.sector !== f.sector) return false;
 
-        if (f.chip === 'vip_multi' && !((s.vipBuyCount || 0) >= 2)) return false;
+        if (f.chip === 'vip_multi' && !(getQualBuy(s).length >= 2)) return false;
+        if (f.chip === 'risk_notice' && !(s.isNotice || s.isDisposal)) return false;
         if (f.chip === 'vip_buy' && !((s.vipBuyCount || 0) >= 1 && ((s.vipNetLots ?? s.vipNetK ?? 0) || 0) > 0)) return false;
         if (f.chip === 'both_buy' && !(s.foreign > 0 && s.trust > 0)) return false;
         if (f.chip === 'trust_buy' && !(s.trust > 0)) return false;
@@ -615,7 +640,7 @@
         return true;
       }).sort((a, b) => {
         const k = state.sortKey;
-        let av = a[k], bv = b[k];
+        let av = k === 'vipNetLots' ? getQualVipNet(a) : a[k], bv = k === 'vipNetLots' ? getQualVipNet(b) : b[k];
         if (typeof av === 'string') return state.sortDir === 'asc' ? av.localeCompare(bv, 'zh-Hant') : bv.localeCompare(av, 'zh-Hant');
         return state.sortDir === 'asc' ? (Number(av) || 0) - (Number(bv) || 0) : (Number(bv) || 0) - (Number(av) || 0);
       });
@@ -637,9 +662,12 @@
 
       if (s.isJinBaoYin) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-500">金包銀</span>');
       if ((s.volRatio || 0) >= 2.0 && s.changePct > 0) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-orange-500/15 text-orange-500">爆量</span>');
-      if ((s.vipBuyCount || 0) >= 1) {
-        const names = (s.vipBuyBrokers || []).map((b) => b.name).join('、');
-        pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30" title="VIP買超：${names}">VIP×${s.vipBuyCount}</span>`);
+      if (s.isDisposal) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-purple-500/20 text-purple-400 border border-purple-500/35" title="${(s.disposalInfo || '處置中').replace(/"/g, '')}">處置</span>`);
+      else if (s.isNotice) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35" title="${(s.noticeInfo || '注意股').replace(/"/g, '')}">注意</span>`);
+      const qBuy = getQualBuy(s);
+      if (qBuy.length >= 1) {
+        const names = qBuy.map((b) => `${b.name}(+${b.net ?? b.netK}張)`).join('、');
+        pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30" title="達門檻(≥${state.vipThreshold}張)買超：${names}">VIP×${qBuy.length}</span>`);
       }
       return pills.join(' ');
     }
@@ -691,7 +719,7 @@
       tbody.innerHTML = rows.slice(0, 250).map((s) => {
         const starred = state.watchlist.includes(s.code);
         const vr = Number(s.volRatio) || 0;
-        const vipK = Number((s.vipNetLots ?? s.vipNetK ?? 0)) || 0;
+        const vipK = getQualVipNet(s);
         const wantgooUrl = `https://www.wantgoo.com/stock/${s.code}/major-investors/main-trend`;
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" data-code="${s.code}">
@@ -733,8 +761,8 @@
       const base = getBaseStocks();
       // 1. Multi-broker consensus radar (2+ VIP brokers net buying)
       const consensus = base
-        .filter((s) => (s.vipBuyCount || 0) >= 2)
-        .sort((a, b) => (b.vipBuyCount - a.vipBuyCount) || ((b.vipNetLots ?? b.vipNetK ?? 0) - (a.vipNetLots ?? a.vipNetK ?? 0)))
+        .filter((s) => getQualBuy(s).length >= 2)
+        .sort((a, b) => (getQualBuy(b).length - getQualBuy(a).length) || (getQualVipNet(b) - getQualVipNet(a)))
         .slice(0, 12);
 
       document.getElementById('vipRadarCount').textContent = `${consensus.length} 檔合買`;
@@ -755,11 +783,11 @@
               <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-white/10">
-              <span class="text-amber-300 font-bold">${s.vipBuyCount} 家合買</span>
-              <span class="text-rose-300 font-bold tabular-nums">${fmtLots((s.vipNetLots ?? s.vipNetK ?? 0))}</span>
+              <span class="text-amber-300 font-bold">${getQualBuy(s).length} 家合買 (≥${state.vipThreshold}張)</span>
+              <span class="text-rose-300 font-bold tabular-nums">${fmtLots(getQualVipNet(s))}</span>
             </div>
             <div class="flex flex-wrap gap-1">
-              ${(s.vipBuyBrokers || []).slice(0, 4).map((b) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-100">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`).join('')}
+              ${getQualBuy(s).slice(0, 4).map((b) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-100">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`).join('')}
             </div>
           </div>
         `).join('');
@@ -861,16 +889,34 @@
       document.getElementById('dVolumeText').textContent = `量 ${fmtNum(s.volume)} 張・值 ${fmtNum(s.turnover, 1)} 億` + (s.volRatio ? `・量比 ${s.volRatio.toFixed(2)}x` : '');
 
       // VIP 21 Broker Hits
-      const buys = s.vipBuyBrokers || [];
-      const sells = s.vipSellBrokers || [];
+      const qBuys = getQualBuy(s);
+      const qSells = getQualSell(s);
+      const smallBuys = (s.vipBuyBrokers || []).filter((b) => (Number(b.net ?? b.netK) || 0) < state.vipThreshold);
+      const smallSells = (s.vipSellBrokers || []).filter((b) => Math.abs(Number(b.net ?? b.netK) || 0) < state.vipThreshold);
       const hitsEl = document.getElementById('dVipHits');
-      if (!buys.length && !sells.length) {
-        hitsEl.innerHTML = '<div class="text-slate-400">今日 21 家追蹤分點前 40 大買賣超中未出現本股。</div>';
+      let riskHtml = '';
+      if (s.isDisposal) riskHtml = `<div class="p-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 mb-2"><strong>處置股警示：</strong>${(s.disposalInfo || '處置期間中').replace(/</g, '&lt;')}</div>`;
+      else if (s.isNotice) riskHtml = `<div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 mb-2"><strong>注意股公告：</strong>${(s.noticeInfo || '證交所/櫃買中心注意股').replace(/</g, '&lt;')}</div>`;
+
+      if (!qBuys.length && !qSells.length && !smallBuys.length && !smallSells.length) {
+        hitsEl.innerHTML = riskHtml + '<div class="text-slate-400">今日 21 家追蹤分點前 50 大買賣超中未出現本股。</div>';
       } else {
-        hitsEl.innerHTML = [
-          ...buys.map((b) => `<div class="flex justify-between"><span class="font-semibold text-rose-400">買超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-up">${fmtLots((b.net ?? b.netK ?? 0))}</span></div>`),
-          ...sells.map((b) => `<div class="flex justify-between"><span class="font-semibold text-emerald-400">賣超・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-down">${fmtLots((b.net ?? b.netK ?? 0))}</span></div>`)
-        ].join('');
+        const majorHtml = (!qBuys.length && !qSells.length)
+          ? `<div class="text-slate-400 text-[11px]">無單一分點達 ${state.vipThreshold} 張重押門檻。</div>`
+          : [
+              ...qBuys.map((b) => `<div class="flex justify-between"><span class="font-semibold text-rose-400">重押買・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`),
+              ...qSells.map((b) => `<div class="flex justify-between"><span class="font-semibold text-emerald-400">重押賣・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`)
+            ].join('');
+        const minorCount = smallBuys.length + smallSells.length;
+        const minorHtml = minorCount > 0 ? `
+          <details class="mt-2 pt-2 border-t border-rose-500/15 text-[11px] text-slate-400">
+            <summary class="cursor-pointer hover:text-slate-200 select-none">展開未達 ${state.vipThreshold} 張之小額進出（${minorCount} 家，不計入 VIP×N）</summary>
+            <div class="mt-1.5 space-y-1">
+              ${smallBuys.map((b) => `<div class="flex justify-between opacity-75"><span>買・${b.name}</span><span class="tabular-nums tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
+              ${smallSells.map((b) => `<div class="flex justify-between opacity-75"><span>賣・${b.name}</span><span class="tabular-nums tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
+            </div>
+          </details>` : '';
+        hitsEl.innerHTML = riskHtml + majorHtml + minorHtml;
       }
 
       const yahooSuffix = s.market === 'TPEx' ? 'TWO' : 'TW';
@@ -878,6 +924,7 @@
         ['玩股網・主力券商進出', `https://www.wantgoo.com/stock/${s.code}/major-investors/main-trend`],
         ['玩股網・大戶籌碼集中', `https://www.wantgoo.com/stock/${s.code}/major-investors/concentration`],
         ['Yahoo・分點買賣明細', `https://tw.stock.yahoo.com/quote/${s.code}.${yahooSuffix}/broker-trading`],
+        ['處置大師・處置風險預測', `https://attstock.tw/risk/${s.code}?market=${s.market}`],
         ['Goodinfo・K線與籌碼', `https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID=${s.code}`]
       ].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-rose-500"><span>${t}</span><span class="text-rose-500">↗</span></a>`).join('');
 
@@ -987,13 +1034,14 @@
     function applyPreset(p) {
       resetFilters(true);
       state.activePreset = p;
-      const lbl = { all: '全部標的', vip_multi: 'VIP多分點合買', first_limit: '底部放量首根漲停', all_limit: '今日鎖漲停', vol_attack: '放量長紅轉強', jin_bao_yin: '金包銀續攻', clean_chips: '資減法人買' };
+      const lbl = { all: '全部標的', vip_multi: 'VIP多分點合買', first_limit: '底部放量首根漲停', all_limit: '今日鎖漲停', vol_attack: '放量長紅轉強', jin_bao_yin: '金包銀續攻', clean_chips: '資減法人買', risk_notice: '注意／處置股' };
       if (p === 'vip_multi') { state.filters.chip = 'vip_multi'; state.sortKey = 'vipNetLots'; state.sortDir = 'desc'; }
       else if (p === 'first_limit') { state.filters.minChangePct = '9.5'; state.filters.minVolume = '1000'; state.filters.ma5 = 'first_limit'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'all_limit') { state.filters.minChangePct = '9.5'; state.filters.minTurnover = '1'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'vol_attack') { state.filters.minChangePct = '4'; state.filters.minVolume = '1500'; state.filters.minTurnover = '2'; state.sortKey = 'volRatio'; state.sortDir = 'desc'; }
       else if (p === 'jin_bao_yin') { state.filters.ma5 = 'jin_bao_yin'; state.sortKey = 'turnover'; state.sortDir = 'desc'; }
       else if (p === 'clean_chips') { state.filters.chip = 'clean_chips'; state.filters.minChangePct = '2'; state.sortKey = 'instTotal'; state.sortDir = 'desc'; }
+      else if (p === 'risk_notice') { state.filters.chip = 'risk_notice'; state.sortKey = 'changePct'; state.sortDir = 'desc'; }
       document.getElementById('kpiPresetLabel').textContent = `策略：${lbl[p] || '自訂'}`;
       syncInputs();
       renderScreener();
@@ -1084,6 +1132,8 @@
       document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('backToScreenerBtn').addEventListener('click', () => switchTab('screener'));
       document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); });
+      document.getElementById('vipThresholdSelect').value = String(state.vipThreshold);
+      document.getElementById('vipThresholdSelect').addEventListener('change', (e) => { state.vipThreshold = Number(e.target.value) || 500; saveLocalState(); renderScreener(); renderVipBrokersView(); if (state.selectedCode) openDetail(state.selectedCode); showToast(`VIP 認定門檻已切換為 ≥ ${state.vipThreshold} 張`); });
       document.getElementById('excludeEtfToggle').addEventListener('change', (e) => { state.excludeEtf = e.target.checked; populateSectorDropdown(); renderScreener(); renderVipBrokersView(); if (state.activeTab === 'overview') renderOverviewCharts(); });
       document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
 
