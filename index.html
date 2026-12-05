@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智選 TW-Screener v5.0｜動能鎖漲停 × K線 × 重訊新聞 × 零股存股</title>
+  <title>台股智選 TW-Screener v5.5｜動能鎖漲停 × 集團題材 × 多格式匯出 × 零股存股</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -70,7 +70,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v5.0</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v5.5</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
@@ -129,6 +129,23 @@
       <button type="button" data-tab="overview" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-[11px] font-medium flex flex-col items-center gap-0.5"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>統計</span></button>
     </div>
   </header>
+  <!-- v5.5: Shared Watchlist URL (#wl=...) Import Banner -->
+  <div id="sharedWlBanner" class="hidden max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
+    <div class="rounded-2xl border border-indigo-500/40 bg-indigo-500/10 dark:bg-indigo-950/50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-bold shrink-0 mt-0.5">分享名單</span>
+        <div class="min-w-0">
+          <div id="sharedWlTitle" class="font-bold text-indigo-900 dark:text-indigo-100">收到分享的自選名單</div>
+          <div id="sharedWlPreview" class="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5"></div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <button type="button" id="sharedWlMergeBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">+ 合併加入自選</button>
+        <button type="button" id="sharedWlFilterBtn" class="px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 border border-indigo-500/30 font-semibold">先預覽行情</button>
+        <button type="button" id="sharedWlDismissBtn" class="px-2 py-1.5 rounded-lg text-slate-500 hover:text-slate-300" aria-label="略過">略過</button>
+      </div>
+    </div>
+  </div>
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
@@ -240,6 +257,9 @@
             </button>
             <button type="button" id="openSavePresetBtn" class="text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1 rounded-lg border border-indigo-500/30">+ 存成我的策略</button>
             <button type="button" id="resetFiltersBtn" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-500 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">重設</button>
+            <button type="button" id="openScrExportModalBtn" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-500/30 flex items-center gap-1" title="複製或匯出 TradingView / XQ / 三竹代號名單">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>匯出代號</span>
+            </button>
             <button type="button" id="exportCsvBtn" class="text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded-lg flex items-center gap-1 shadow-sm">
               <i data-lucide="download" class="w-3.5 h-3.5"></i><span>匯出 CSV</span>
             </button>
@@ -248,10 +268,10 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label for="searchInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">代號／名稱／產業／分點名稱</label>
+            <label for="searchInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">代號／名稱／集團題材／分點</label>
             <div class="relative">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input id="searchInput" type="text" placeholder="例：2330、凱基-台北、永和..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500/40" />
+              <input id="searchInput" type="text" placeholder="例：2330、神盾、CPO、凱基-台北..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500/40" />
             </div>
           </div>
           <div>
@@ -308,7 +328,7 @@
       <!-- Main Table -->
       <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 shadow-sm overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs text-slate-500 dark:text-slate-400">點任一列可檢視「今日買賣的 VIP 分點明細＋三大法人＋融資融券＋權證試算」；點右側「查分點」直開外部明細。</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400"><span id="activeGroupBanner" class="hidden inline-flex items-center gap-1.5 mr-2 px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 font-semibold text-[11px]"><span id="activeGroupBannerText"></span><button type="button" id="clearGroupFilterBtn" class="hover:text-rose-500 font-bold" aria-label="清除族群篩選">✕</button></span>點任一列可檢視「今日買賣的 VIP 分點明細＋三大法人＋融資融券＋權證試算」；點右側「查分點」直開外部明細。</div>
           <div id="tableSummaryCount" class="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">顯示 0 筆</div>
         </div>
         <div class="overflow-x-auto">
@@ -465,7 +485,10 @@
               <span id="journalCountBadge" class="px-1.5 rounded-full text-[10px] bg-indigo-500/20 text-indigo-400 tabular-nums">0</span>
             </button>
           </div>
-          <button type="button" id="exportWatchlistCsvBtn" class="text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+          <button type="button" id="openWlExportModalBtn" class="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i><span>匯出／匯入・分享名單</span>
+          </button>
+          <button type="button" id="exportWatchlistCsvBtn" class="text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5"></i><span>匯出自選 CSV</span>
           </button>
         </div>
@@ -1247,6 +1270,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs sm:text-sm font-bold">新增持股紀錄（僅儲存在你的瀏覽器本機，每日自動對接最新收盤價）</span>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button type="button" id="openHlExportModalBtn" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/20 font-semibold">匯出代號</button>
               <button type="button" id="hlExportBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯出備份</button>
               <label for="hlImportInput" class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯入備份</label>
               <input id="hlImportInput" type="file" accept=".json" class="hidden" />
@@ -1309,19 +1333,74 @@
         <div id="moodKpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs"></div>
       </div>
 
-      <!-- v4.0: Interactive Sector Capital Heatmap -->
-      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- v4.0 + v5.5: Interactive Sector / Theme / Corporate Group Capital Heatmap -->
+      <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold flex items-center gap-2">
+            <h3 class="text-sm sm:text-base font-bold flex items-center gap-2">
               <i data-lucide="layout-grid" class="w-4 h-4 text-rose-500"></i>
-              台股類股資金熱力圖（依成交值佔比縮放・紅漲綠跌）
+              <span>台股資金熱力圖・集團／題材成交值排行</span>
             </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">方塊越大代表資金越集中；點擊任一產業立即跳回「動能選股」篩出該族群全部個股。</p>
+            <p id="heatmapSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">方塊越大代表資金越集中；點擊任一產業立即跳回「動能選股」篩出該族群全部個股。</p>
           </div>
-          <span id="heatmapTotalTurnover" class="text-xs font-semibold text-slate-500 dark:text-slate-300 tabular-nums">總成交值 -- 億</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex flex-wrap bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold gap-0.5">
+              <button type="button" data-hmode="sector" class="hmode-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-rose-500 shadow-sm">官方產業</button>
+              <button type="button" data-hmode="theme" class="hmode-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">熱門題材</button>
+              <button type="button" data-hmode="group" class="hmode-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">台灣集團</button>
+              <button type="button" data-hmode="custom" class="hmode-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">我的自訂 <span id="customGroupCountBadge" class="text-[10px] opacity-80 tabular-nums">0</span></button>
+            </div>
+            <button type="button" id="openNewCustomGroupBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30">+ 新增族群</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span id="heatmapTotalTurnover" class="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">總成交值 -- 億</span>
+          <span id="heatmapDisclaimer" class="hidden text-[10px] text-amber-600 dark:text-amber-400">※ 內建集團／題材為編輯參考分類（非交易所官方分類），點任一方塊或列展開成分股，亦可複製為自訂清單微調。</span>
         </div>
         <div id="sectorHeatmapGrid" class="flex flex-wrap gap-2"></div>
+
+        <!-- v5.5 Expandable Group/Theme Component Detail Panel -->
+        <div id="groupDetailPanel" class="hidden rounded-2xl border border-indigo-500/35 bg-slate-50 dark:bg-slate-950/90 p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="gdpCatBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"></span>
+                <h4 id="gdpTitle" class="text-sm sm:text-base font-bold"></h4>
+                <span id="gdpStats" class="text-xs font-semibold tabular-nums"></span>
+              </div>
+              <p id="gdpDesc" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button type="button" id="gdpAddWlBtn" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 hover:bg-amber-500/25 font-semibold">+ 全加自選</button>
+              <button type="button" id="gdpExportBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 font-semibold">匯出代號</button>
+              <button type="button" id="gdpFilterBtn" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">帶入動能選股</button>
+              <button type="button" id="gdpCloneBtn" class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium">複製微調</button>
+              <button type="button" id="gdpEditBtn" class="hidden px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 font-semibold">編輯</button>
+              <button type="button" id="gdpCloseBtn" class="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-200" aria-label="收合">✕</button>
+            </div>
+          </div>
+          <div id="gdpMembersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2"></div>
+          <div id="gdpMissingNote" class="hidden text-[10px] text-slate-400"></div>
+        </div>
+
+        <!-- v5.5 Sortable Group/Theme Turnover Ranking Table -->
+        <div id="groupRankTableWrap" class="hidden overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <table class="w-full text-xs text-left whitespace-nowrap">
+            <thead class="bg-slate-100/80 dark:bg-slate-950/90 text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-2 pl-3 pr-2 font-semibold">族群／集團</th>
+                <th data-gsort="n" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">家數</th>
+                <th data-gsort="tv" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">總成交值(億)</th>
+                <th data-gsort="share" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">佔比%</th>
+                <th data-gsort="avg" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">均漲跌%</th>
+                <th data-gsort="lu" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">漲停數</th>
+                <th data-gsort="inst" class="py-2 px-2 text-right font-semibold cursor-pointer hover:text-rose-500">法人合計(張)</th>
+                <th class="py-2 pl-2 pr-3 font-semibold">領漲指標</th>
+              </tr>
+            </thead>
+            <tbody id="groupRankTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 shadow-sm">
@@ -1352,6 +1431,7 @@
             <span id="dSignalBadges" class="inline-flex gap-1"></span>
           </div>
           <h3 id="dName" class="text-xl font-bold mt-1"></h3>
+            <div id="dGroupQuickPills" class="flex flex-wrap items-center gap-1 mt-1.5"></div>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="dJumpAvgBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300 hover:bg-sky-500/20 whitespace-nowrap" title="帶入此檔到均價攤平計算器">攤平試算</button>
@@ -1553,6 +1633,20 @@
           <div id="wResult" class="text-xs flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800"></div>
         </div>
 
+        <!-- v5.5: Peer Corporate Groups & Supply Chain / Theme Linkage -->
+        <div id="dPeerGroupsSection" class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-indigo-500/25 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+              <i data-lucide="network" class="w-3.5 h-3.5"></i>
+              <span>同集團／同題材連動股</span>
+              <span id="dPeerGroupCount" class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 tabular-nums">0 組</span>
+            </h4>
+            <button type="button" id="dAddToCustomGroupBtn" class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">+ 加入自訂族群</button>
+          </div>
+          <div id="dPeerGroupsList" class="space-y-2.5 text-xs"></div>
+          <p class="text-[10px] text-slate-400">點任一連動股直接切換 K 線與分點；內建分類僅供研究參考（非官方分類）。</p>
+        </div>
+
         <!-- v5.0: Per-Stock Official MOPS Announcements & Related News -->
         <div id="dNewsSection" class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-amber-500/25 p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1668,10 +1762,126 @@
     </div>
   </div>
 
+  <!-- v5.5: Multi-Format Export / Batch Import / Share URL Modal -->
+  <div id="exportListModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-4">
+    <div class="w-full max-w-xl max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="elmTitle" class="text-sm sm:text-base font-bold">匯出／匯入・分享代號名單</h3>
+          <p id="elmSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">支援 TradingView、XQ 全球贏家、三竹電腦版 AP 與網址分享</p>
+        </div>
+        <button type="button" id="elmCloseX" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="px-5 pt-3 flex items-center gap-1 border-b border-slate-200/70 dark:border-slate-800 text-xs font-semibold">
+        <button type="button" data-elmtab="export" class="elm-tab-btn px-3 py-2 border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400">匯出／複製／分享</button>
+        <button type="button" data-elmtab="import" class="elm-tab-btn px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-300">批次貼上匯入自選</button>
+      </div>
+
+      <!-- Export Tab -->
+      <div id="elmPaneExport" class="p-5 space-y-3 overflow-y-auto text-xs">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-elmfmt="comma" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white">純代號（逗號）</button>
+          <button type="button" data-elmfmt="lines" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">純代號（換行）</button>
+          <button type="button" data-elmfmt="names" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">代號＋名稱</button>
+          <button type="button" data-elmfmt="tv" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">TradingView (.txt)</button>
+          <button type="button" data-elmfmt="xq" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">XQ 全球贏家 (.txt)</button>
+          <button type="button" data-elmfmt="mitake" class="elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">三竹電腦版 (.csv)</button>
+        </div>
+
+        <div id="elmMitakeRow" class="hidden flex items-center gap-2">
+          <label for="elmGroupNameInput" class="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">三竹群組名稱：</label>
+          <input id="elmGroupNameInput" type="text" value="G1" maxlength="20" class="w-40 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+        </div>
+
+        <p id="elmFormatHint" class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 leading-relaxed"></p>
+
+        <div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+            <span id="elmPreviewLabel">預覽內容</span>
+            <span id="elmCountLabel" class="tabular-nums font-semibold">0 檔</span>
+          </div>
+          <textarea id="elmPreviewArea" rows="6" readonly class="w-full p-3 rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 select-all"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" id="elmShareUrlBtn" class="px-3 py-2 rounded-xl font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 flex items-center gap-1.5">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i><span>複製分享網址 (#wl=)</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="elmCopyBtn" class="px-3.5 py-2 rounded-xl font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700">一鍵複製</button>
+            <button type="button" id="elmDownloadBtn" class="px-4 py-2 rounded-xl font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm">下載檔案</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Import Tab -->
+      <div id="elmPaneImport" class="hidden p-5 space-y-3 overflow-y-auto text-xs">
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          貼上任意文字（支援逗號、空白、換行、<code class="font-mono px-1 rounded bg-slate-200/70 dark:bg-slate-800">TWSE:2330</code>、<code class="font-mono px-1 rounded bg-slate-200/70 dark:bg-slate-800">2330.TW</code>、<code class="font-mono px-1 rounded bg-slate-200/70 dark:bg-slate-800">2330 台積電</code> 或 LINE 聊天訊息），系統會自動擷取台股與 ETF 代號。
+        </p>
+        <textarea id="elmImportArea" rows="5" placeholder="例：2330, 4979 6213&#10;TWSE:2317,TPEX:8054&#10;00919.TW 群益台灣精選高息" class="w-full p-3 rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        <div class="space-y-1.5">
+          <div id="elmImportSummary" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">尚未偵測到代號</div>
+          <div id="elmImportChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+          <button type="button" id="elmImportReplaceBtn" class="px-3 py-2 rounded-xl font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30">覆蓋目前自選</button>
+          <button type="button" id="elmImportMergeBtn" class="px-4 py-2 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">+ 合併加入自選</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v5.5: Custom Corporate Group / Theme Editor Modal -->
+  <div id="customGroupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-4">
+    <div class="w-full max-w-lg max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <h3 id="cgmTitle" class="text-sm sm:text-base font-bold">新增自訂族群／集團</h3>
+        <button type="button" id="cgmCloseX" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-200" aria-label="關閉">✕</button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label for="cgmNameInput" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">族群名稱</label>
+            <input id="cgmNameInput" type="text" maxlength="24" placeholder="例：我的 AI 眼鏡觀察、神盾延伸名單" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-semibold" />
+          </div>
+          <div>
+            <label for="cgmCatSelect" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">標籤分類</label>
+            <select id="cgmCatSelect" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 font-semibold">
+              <option value="theme">題材／供應鏈</option>
+              <option value="group">集團股</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="cgmDescInput" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">備註說明（選填）</label>
+          <input id="cgmDescInput" type="text" maxlength="60" placeholder="例：法說關注、年底作帳名單..." class="w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div>
+          <label for="cgmCodesInput" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">成分股代號（逗號、空白或換行分隔，自動擷取）</label>
+          <textarea id="cgmCodesInput" rows="4" placeholder="例：6462, 8054, 6695, 6243, 6684" class="w-full p-3 rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700"></textarea>
+          <div id="cgmPreview" class="flex flex-wrap gap-1 mt-1.5 max-h-24 overflow-y-auto"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[11px]">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="cgmBackupBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯出全部 JSON</button>
+            <label for="cgmRestoreInput" class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯入 JSON</label>
+            <input id="cgmRestoreInput" type="file" accept=".json" class="hidden" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cgmDeleteBtn" class="hidden px-2.5 py-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 font-semibold">刪除</button>
+            <button type="button" id="cgmSaveBtn" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">儲存族群</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v5.0・資料源：MOPS 每日重訊、財經公開 RSS、TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v5.5・資料源：MOPS 每日重訊、財經公開 RSS、TWSE / TPEx OpenAPI、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -1730,12 +1940,12 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL',
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, backtestData: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [],
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
       selectedCode: null,
-      filters: { search: '', market: 'ALL', sector: 'ALL', chip: 'ALL', minChangePct: '', minVolRatio: '', minVolume: '', minTurnover: '', minPrice: '', ma5: 'ALL' },
+      filters: { search: '', market: 'ALL', sector: 'ALL', groupId: '', chip: 'ALL', minChangePct: '', minVolRatio: '', minVolume: '', minTurnover: '', minPrice: '', ma5: 'ALL' },
       watchlist: [],
       notes: {},
       charts: { dist: null, sector: null, inst: null, etfCombo: null, hAvgCurve: null, tjEquity: null }
@@ -1753,6 +1963,8 @@
         if (hl) { const parsed = JSON.parse(hl); if (Array.isArray(parsed)) state.holdings = parsed; }
         const cp = localStorage.getItem('tw_v45_custom_presets');
         if (cp) { const arr = JSON.parse(cp); if (Array.isArray(arr)) state.customPresets = arr; }
+        const cg = localStorage.getItem('tw_v55_custom_groups');
+        if (cg) { const arr = JSON.parse(cg); if (Array.isArray(arr)) state.customGroups = arr.filter((g) => g && g.id && g.name && Array.isArray(g.codes)); }
         const jn = localStorage.getItem('tw_v45_journal');
         if (jn) { const arr = JSON.parse(jn); if (Array.isArray(arr)) state.journal = arr; }
         const rc = localStorage.getItem('tw_v45_risk_cap');
@@ -1767,7 +1979,7 @@
     }
     function saveLocalState() {
       try {
-        localStorage.setItem('tw_v25_watchlist', JSON.stringify(state.watchlist)); localStorage.setItem('tw_v36_etf_combo', JSON.stringify(state.etfCombo)); localStorage.setItem('tw_v37_holdings', JSON.stringify(state.holdings)); localStorage.setItem('tw_v45_custom_presets', JSON.stringify(state.customPresets)); localStorage.setItem('tw_v45_journal', JSON.stringify(state.journal)); localStorage.setItem('tw_v45_risk_cap', String(state.riskCapWan)); localStorage.setItem('tw_v45_risk_pct', String(state.riskPct));
+        localStorage.setItem('tw_v25_watchlist', JSON.stringify(state.watchlist)); localStorage.setItem('tw_v36_etf_combo', JSON.stringify(state.etfCombo)); localStorage.setItem('tw_v37_holdings', JSON.stringify(state.holdings)); localStorage.setItem('tw_v45_custom_presets', JSON.stringify(state.customPresets)); localStorage.setItem('tw_v55_custom_groups', JSON.stringify(state.customGroups)); localStorage.setItem('tw_v45_journal', JSON.stringify(state.journal)); localStorage.setItem('tw_v45_risk_cap', String(state.riskCapWan)); localStorage.setItem('tw_v45_risk_pct', String(state.riskPct));
         localStorage.setItem('tw_v25_notes', JSON.stringify(state.notes));
         localStorage.setItem('tw_v30_vip_threshold', String(state.vipThreshold));
         localStorage.setItem('tw_v25_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
@@ -1826,9 +2038,14 @@
       const f = state.filters;
       const q = f.search.trim().toLowerCase();
       return getBaseStocks().filter((s) => {
+        if (f.groupId) {
+          const activeGrp = findGroupById(f.groupId);
+          if (activeGrp && !activeGrp.codes.includes(s.code)) return false;
+        }
         if (q) {
           const bNames = [...(s.vipBuyBrokers || []), ...(s.vipSellBrokers || [])].map((b) => b.name).join(' ').toLowerCase();
-          if (!s.code.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q) && !(s.sector || '').toLowerCase().includes(q) && !bNames.includes(q)) return false;
+          const gNames = getGroupsForCode(s.code).map((g) => g.name).join(' ').toLowerCase();
+          if (!s.code.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q) && !(s.sector || '').toLowerCase().includes(q) && !bNames.includes(q) && !gNames.includes(q)) return false;
         }
         if (f.market !== 'ALL' && s.market !== f.market) return false;
         if (f.sector !== 'ALL' && s.sector !== f.sector) return false;
@@ -1897,6 +2114,7 @@
 
     function renderScreener() {
       const rows = getFilteredStocks();
+      syncActiveGroupBanner();
       document.getElementById('kpiMatched').textContent = fmtNum(rows.length);
       document.getElementById('kpiLimitUp').textContent = `${rows.filter((r) => r.changePct >= 9.5).length} 漲停`;
       document.getElementById('tableSummaryCount').textContent = `顯示 ${fmtNum(rows.length)} 筆`;
@@ -2117,6 +2335,8 @@
 
       // ETF Precision Dividend Section
       renderDetailEtfSection(s);
+      // v5.5 Peer Corporate Groups & Themes
+      renderDetailPeerGroups(s);
       // v5.0 Per-Stock MOPS & News
       renderDetailNews(s);
 
@@ -2261,7 +2481,7 @@
 
     function resetFilters(silent = false) {
       state.activePreset = 'all';
-      state.filters = { search: '', market: 'ALL', sector: 'ALL', chip: 'ALL', minChangePct: '', minVolRatio: '', minVolume: '', minTurnover: '', minPrice: '', ma5: 'ALL' };
+      state.filters = { search: '', market: 'ALL', sector: 'ALL', groupId: '', chip: 'ALL', minChangePct: '', minVolRatio: '', minVolume: '', minTurnover: '', minPrice: '', ma5: 'ALL' };
       document.getElementById('kpiPresetLabel').textContent = '策略：全部標的';
       syncInputs();
       renderScreener();
@@ -4165,55 +4385,639 @@
       `).join('');
     }
 
+    // ==================== v5.5 BUILT-IN GROUPS / THEMES, EXPORT-IMPORT & SHARE ====================
+    function escV55(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    const BUILTIN_GROUPS = [
+      // 台灣常見熱門集團股（編輯參考分類，非交易所官方分類）
+      { id: 'eg_aegis', cat: 'group', name: '神盾集團', desc: 'IC設計／矽智財／感測聯盟（神盾、安國、芯鼎、迅杰、安格等）', codes: ['6462', '8054', '6695', '6243', '6684', '3150', '3530'] },
+      { id: 'eg_honhai', cat: 'group', name: '鴻海集團', desc: 'AI伺服器、機殼、設備、半導體與電動車生態系', codes: ['2317', '2354', '2328', '2392', '3481', '3413', '6414', '3062', '6196', '5243', '6416', '6451', '2258', '4961', '8261', '6668', '3498', '6933'] },
+      { id: 'eg_walsin', cat: 'group', name: '華新麗華集團', desc: '線纜、不鏽鋼、記憶體、被動元件與 PCB 族群', codes: ['1605', '2344', '2492', '6173', '6191', '5469', '6116', '8110', '3049', '8183'] },
+      { id: 'eg_umc', cat: 'group', name: '聯電集團（聯家軍）', desc: '晶圓代工、ABF載板、驅動IC、ASIC 與感測聚落', codes: ['2303', '3037', '3034', '3035', '2363', '3014', '3227', '6202', '3094', '6168', '6147', '3585', '3321', '6907'] },
+      { id: 'eg_mtk', cat: 'group', name: '聯發科集團', desc: '旗艦 SoC、網通晶片、MEMS 麥克風與高速傳輸 IC', codes: ['2454', '6526', '6679', '4925', '3169', '8040', '3041'] },
+      { id: 'eg_fpg', cat: 'group', name: '台塑集團', desc: '台塑四寶、AI 電子材料、DRAM 記憶體、載板與矽晶圓', codes: ['1301', '1303', '1326', '6505', '2408', '8046', '3532', '1434'] },
+      { id: 'eg_via', cat: 'group', name: '威盛集團', desc: 'ASIC／AI晶片、AI眼鏡穿戴與高速傳輸控制 IC', codes: ['2388', '2498', '6756', '6118', '8068', '5344'] },
+      { id: 'eg_tsmc', cat: 'group', name: '台積電核心生態', desc: '晶圓代工龍頭與核心轉投資 ASIC／封測光學廠', codes: ['2330', '3443', '3374', '6789'] },
+      { id: 'eg_yageo', cat: 'group', name: '國巨集團', desc: '被動元件、鋁質電容與陶瓷基板高階封測', codes: ['2327', '2375', '6271'] },
+      { id: 'eg_quanta', cat: 'group', name: '廣達／達明體系', desc: 'AI 伺服器代工與協作型機器人艦隊', codes: ['2382', '6188', '4585'] },
+
+      // 台灣熱門題材／供應鏈（編輯參考分類，非交易所官方分類）
+      { id: 'th_cpo', cat: 'theme', name: 'CPO 矽光子／光通訊', desc: '光收發模組、磊晶、光纖陣列、高速交換器與封測', codes: ['2330', '3711', '3363', '4979', '3163', '6442', '3081', '2455', '4971', '4991', '3105', '4908', '3234', '2345', '6451', '3265', '6257', '6223', '6515'] },
+      { id: 'th_cowos', cat: 'theme', name: 'CoWoS 先進封裝／設備', desc: '濕製程、點膠植晶、檢測、廠務工程、封測與載板', codes: ['2330', '3711', '3131', '3583', '6187', '6640', '5443', '2467', '8027', '6223', '2449', '6239', '6257', '3264', '2441', '2329', '2404', '6196', '3037', '3189', '8046'] },
+      { id: 'th_aisrv', cat: 'theme', name: 'AI 伺服器／機櫃', desc: '整機組裝代工、滑軌與 AI 機櫃機構件', codes: ['2317', '2382', '3231', '6669', '2356', '2357', '4938', '2059', '8210', '3013'] },
+      { id: 'th_thermal', cat: 'theme', name: 'AI 散熱／液冷', desc: '水冷板、均熱片、CDU 分歧管與熱交換器', codes: ['3017', '3324', '3653', '8996', '2486', '6805'] },
+      { id: 'th_bbu', cat: 'theme', name: 'BBU 備援電池／電源', desc: 'AI 資料中心電池備援模組與高瓦數電源供應', codes: ['6781', '3211', '4931', '3323', '6558', '3625', '6121', '5309', '2308', '2301'] },
+      { id: 'th_pcb', cat: 'theme', name: 'PCB／CCL／ABF載板', desc: '高階銅箔基板、伺服器多層板與 IC 載板', codes: ['2383', '6213', '6274', '2368', '4958', '3037', '3189', '8046', '2313', '2355', '2367', '1303'] },
+      { id: 'th_robot', cat: 'theme', name: 'AI 機器人／自動化', desc: '3D 視覺、減速機、滾珠螺桿、協作手臂與工控', codes: ['2359', '2049', '4576', '4583', '4585', '6188', '2464', '8374', '6215', '8234', '2395', '6166', '3019', '2374', '2233', '4571', '4540', '1597', '1504', '2308', '2317'] },
+      { id: 'th_leo', cat: 'theme', name: '低軌衛星／太空通訊', desc: '衛星 PCB、毫米波元件、地面終端與射頻封測', codes: ['2313', '3491', '6285', '2383', '6274', '3105', '2312', '2419', '5388', '4912', '6271', '6568', '2355', '2367', '2485', '3138', '4916', '3178', '7965'] },
+      { id: 'th_drone', cat: 'theme', name: '軍工／無人機', desc: '航太製造、軍用無人機、光學影像與艦艇維修', codes: ['2634', '8033', '2645', '3718', '5371', '2630', '5314', '7402', '3019', '2417', '4919', '2208'] },
+      { id: 'th_power', cat: 'theme', name: '重電／電力儲能', desc: '變壓器、GIS 氣體絕緣開關與強韌電網概念', codes: ['1519', '1513', '1503', '1514', '1504', '3708', '2371'] },
+      { id: 'th_mem', cat: 'theme', name: '記憶體族群', desc: 'DRAM、NOR/NAND Flash 與工控記憶體模組', codes: ['2408', '2344', '2337', '3260', '8299', '4967', '5289', '8271', '8088', '2451', '5386', '8277'] },
+      { id: 'th_ship', cat: 'theme', name: '航運（貨櫃／散裝／航空）', desc: '貨櫃三雄、散裝航運與航空客貨運指標', codes: ['2603', '2609', '2615', '2606', '2607', '5608', '2646', '6757', '2601'] },
+      { id: 'th_fin', cat: 'theme', name: '13 家上市金控', desc: '台灣 13 家上市金融控股（存股／權值資金流向）', codes: ['2881', '2882', '2887', '2891', '2885', '2883', '2890', '2886', '2884', '2892', '2880', '5880', '2889'] }
+    ];
+
+    function getAllGroups() {
+      const customs = (state.customGroups || []).map((g) => ({ ...g, isCustom: true }));
+      return [...BUILTIN_GROUPS.map((g) => ({ ...g, isCustom: false })), ...customs];
+    }
+
+    function findGroupById(id) {
+      if (!id) return null;
+      if (id === '__shared_wl__') {
+        return { id: '__shared_wl__', cat: 'custom', name: '分享名單預覽', desc: '來自網址分享連結的標的', codes: state.sharedWlCodes || [], isCustom: false };
+      }
+      return getAllGroups().find((g) => g.id === id) || null;
+    }
+
+    function getGroupsForCode(code) {
+      if (!code) return [];
+      return getAllGroups().filter((g) => g.codes.includes(code));
+    }
+
+    function computeGroupMetrics(grp, stockMap, grandTurn) {
+      const members = [];
+      const missing = [];
+      grp.codes.forEach((c) => {
+        const s = stockMap.get(c);
+        if (s) members.push(s);
+        else missing.push(c);
+      });
+      members.sort((a, b) => (Number(b.changePct) || 0) - (Number(a.changePct) || 0));
+      let tv = 0, pctSum = 0, lu = 0, inst = 0;
+      members.forEach((s) => {
+        tv += Math.max(0, Number(s.turnover) || 0);
+        pctSum += Number(s.changePct) || 0;
+        if ((Number(s.changePct) || 0) >= 9.45) lu += 1;
+        inst += Number(s.instTotal) || 0;
+      });
+      const avg = members.length ? pctSum / members.length : 0;
+      const share = grandTurn > 0 ? (tv / grandTurn) * 100 : 0;
+      const leader = members[0] || null;
+      return { grp, members, missing, n: members.length, totalCodes: grp.codes.length, tv, avg, share, lu, inst, leader };
+    }
+
+    function heatBgClass(avg, isSelected = false) {
+      const ring = isSelected ? ' ring-2 ring-indigo-400 ring-offset-1 ring-offset-slate-900' : '';
+      if (avg >= 3) return 'bg-rose-700/90 text-white border-rose-500/60' + ring;
+      if (avg >= 1) return 'bg-rose-600/75 text-white border-rose-400/50' + ring;
+      if (avg > 0.05) return 'bg-rose-500/25 text-rose-900 dark:text-rose-100 border-rose-500/35' + ring;
+      if (avg <= -3) return 'bg-emerald-800/90 text-white border-emerald-500/60' + ring;
+      if (avg <= -1) return 'bg-emerald-600/75 text-white border-emerald-400/50' + ring;
+      if (avg < -0.05) return 'bg-emerald-500/25 text-emerald-900 dark:text-emerald-100 border-emerald-500/35' + ring;
+      return 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700' + ring;
+    }
+
+    function syncActiveGroupBanner() {
+      const wrap = document.getElementById('activeGroupBanner');
+      const txt = document.getElementById('activeGroupBannerText');
+      if (!wrap || !txt) return;
+      if (state.filters.groupId) {
+        const g = findGroupById(state.filters.groupId);
+        if (g) {
+          txt.textContent = `族群：${g.name}（${g.codes.length}檔）`;
+          wrap.classList.remove('hidden');
+          return;
+        }
+      }
+      wrap.classList.add('hidden');
+    }
+
+    function applyGroupFilterToScreener(groupId) {
+      const g = findGroupById(groupId);
+      if (!g) return;
+      const hasEtf = g.codes.some((c) => /^00\d/.test(c));
+      if (hasEtf && state.stockScope === 'stocks') {
+        state.stockScope = 'all';
+        renderScopeButtons();
+      }
+      resetFilters(true);
+      state.filters.groupId = groupId;
+      state.sortKey = 'changePct';
+      state.sortDir = 'desc';
+      document.getElementById('kpiPresetLabel').textContent = `族群：${g.name}`;
+      syncInputs();
+      switchTab('screener');
+      renderScreener();
+      showToast(`已篩選族群：${g.name}`);
+    }
+
+    function renderGroupDetailPanel(groupId) {
+      const panel = document.getElementById('groupDetailPanel');
+      if (!panel) return;
+      const grp = findGroupById(groupId);
+      if (!grp || state.heatmapMode === 'sector') {
+        panel.classList.add('hidden');
+        return;
+      }
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      const grandTurn = state.stocks.filter((s) => !isEtf(s)).reduce((acc, s) => acc + Math.max(0, Number(s.turnover) || 0), 0);
+      const m = computeGroupMetrics(grp, stockMap, grandTurn);
+
+      document.getElementById('gdpCatBadge').textContent = grp.isCustom ? '★ 自訂族群' : (grp.cat === 'group' ? '🏢 集團股' : '🔥 熱門題材');
+      document.getElementById('gdpTitle').textContent = grp.name;
+      const statsEl = document.getElementById('gdpStats');
+      statsEl.innerHTML = `<span class="${colorClass(m.avg)}">${fmtSigned(m.avg, 2)}%</span> · <span class="text-slate-600 dark:text-slate-300">值 ${fmtNum(m.tv, 1)} 億（${m.share.toFixed(1)}%）</span>${m.lu ? ` · <span class="text-rose-500">${m.lu} 漲停</span>` : ''} · <span class="${colorClass(m.inst)}">法人 ${fmtLots(m.inst)}</span>`;
+      document.getElementById('gdpDesc').textContent = grp.desc || `共收錄 ${m.totalCodes} 檔代號（目前行情載入 ${m.n} 檔）`;
+      document.getElementById('gdpEditBtn').classList.toggle('hidden', !grp.isCustom);
+      document.getElementById('gdpCloneBtn').classList.toggle('hidden', !!grp.isCustom);
+
+      const grid = document.getElementById('gdpMembersGrid');
+      if (!m.members.length) {
+        grid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">目前示範資料集未包含此族群個股；上傳 GitHub Pages 載入每日 2,300+ 檔真實盤後資料後將自動顯示完整行情。</div>`;
+      } else {
+        grid.innerHTML = m.members.map((s) => {
+          const isLu = (Number(s.changePct) || 0) >= 9.45;
+          const starred = state.watchlist.includes(s.code);
+          return `
+            <div data-gdp-open="${escV55(s.code)}" class="cursor-pointer rounded-xl border ${isLu ? 'border-rose-500/60 bg-rose-500/10' : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900'} px-3 py-2 flex items-center justify-between gap-2 hover:border-indigo-400/70 transition-colors">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono font-bold text-xs">${escV55(s.code)}</span>
+                  <span class="font-semibold text-xs truncate">${escV55(s.name)}</span>
+                  ${isLu ? '<span class="px-1 py-0.2 rounded text-[9px] font-bold bg-rose-600 text-white shrink-0">漲停</span>' : ''}
+                  ${starred ? '<span class="text-amber-400 text-[10px]" title="已在自選">★</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">收 ${fmtNum(s.close, 2)} · 值 ${fmtNum(s.turnover, 1)}億 · 法人 ${fmtLots(s.instTotal)}</div>
+              </div>
+              <span class="text-xs font-extrabold tabular-nums shrink-0 ${colorClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const missEl = document.getElementById('gdpMissingNote');
+      if (m.missing.length) {
+        const reason = state.meta.is_demo ? '（示範資料僅含精選檔，部署後自動對接全市場）' : '（可能已下市、停牌或尚未收錄於今日資料）';
+        missEl.textContent = `未匹配代號 (${m.missing.length})：${m.missing.join(', ')} ${reason}`;
+        missEl.classList.remove('hidden');
+      } else {
+        missEl.classList.add('hidden');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    function renderDetailPeerGroups(s) {
+      const quickEl = document.getElementById('dGroupQuickPills');
+      const secEl = document.getElementById('dPeerGroupsSection');
+      const listEl = document.getElementById('dPeerGroupsList');
+      const cntEl = document.getElementById('dPeerGroupCount');
+      if (!secEl || !listEl) return;
+
+      const matched = getGroupsForCode(s.code);
+      if (cntEl) cntEl.textContent = `${matched.length} 組`;
+
+      if (quickEl) {
+        quickEl.innerHTML = matched.slice(0, 5).map((g) => {
+          const icon = g.isCustom ? '★' : (g.cat === 'group' ? '🏢' : '🔥');
+          return `<button type="button" data-scroll-peer="${escV55(g.id)}" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 hover:bg-indigo-500/25 transition-colors">${icon} ${escV55(g.name)}</button>`;
+        }).join('') + (matched.length > 5 ? `<span class="text-[10px] text-slate-400">+${matched.length - 5}</span>` : '');
+      }
+
+      if (!matched.length) {
+        listEl.innerHTML = `<div class="text-center py-2 text-slate-400 text-[11px]">尚未歸類至內建熱門集團或題材；可點右上角「+ 加入自訂族群」建立你的連動觀察清單。</div>`;
+        return;
+      }
+
+      const stockMap = new Map(state.stocks.map((x) => [x.code, x]));
+      const grandTurn = state.stocks.filter((x) => !isEtf(x)).reduce((acc, x) => acc + Math.max(0, Number(x.turnover) || 0), 0);
+
+      listEl.innerHTML = matched.map((g) => {
+        const m = computeGroupMetrics(g, stockMap, grandTurn);
+        const tag = g.isCustom ? '自訂' : (g.cat === 'group' ? '集團' : '題材');
+        const tagCls = g.isCustom ? 'bg-amber-500/15 text-amber-500' : (g.cat === 'group' ? 'bg-sky-500/15 text-sky-500' : 'bg-rose-500/15 text-rose-500');
+        const chips = m.members.map((sib) => {
+          const isSelf = sib.code === s.code;
+          const isLu = (Number(sib.changePct) || 0) >= 9.45;
+          return `
+            <button type="button" data-peer-open="${escV55(sib.code)}" class="px-2 py-1 rounded-lg border text-[11px] flex items-center gap-1.5 transition-all ${isSelf ? 'border-indigo-500 bg-indigo-500/15 font-bold ring-1 ring-indigo-500/40' : isLu ? 'border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400'}">
+              <span class="font-mono font-semibold">${escV55(sib.code)}</span>
+              <span class="truncate max-w-[68px]">${escV55(sib.name)}</span>
+              <span class="tabular-nums font-bold ${colorClass(sib.changePct)}">${fmtSigned(sib.changePct, 1)}%</span>
+              <span class="text-[10px] text-slate-400 tabular-nums hidden sm:inline">${fmtNum(sib.turnover, 0)}億</span>
+            </button>
+          `;
+        }).join('');
+        const extraNote = m.missing.length && state.meta.is_demo ? `<span class="text-[10px] text-slate-400 self-center ml-1">+${m.missing.length}檔（部署後顯示）</span>` : '';
+        return `
+          <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-2.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${tagCls}">${tag}</span>
+                <span class="font-bold text-xs truncate">${escV55(g.name)}</span>
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">值 ${fmtNum(m.tv, 1)}億 · 均 <strong class="${colorClass(m.avg)}">${fmtSigned(m.avg, 2)}%</strong>${m.lu ? ` · <strong class="text-rose-500">${m.lu}漲停</strong>` : ''}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] shrink-0">
+                <button type="button" data-peer-overview="${escV55(g.id)}" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">看排行</button>
+                <span class="text-slate-400">·</span>
+                <button type="button" data-peer-filter="${escV55(g.id)}" class="text-rose-500 hover:underline font-semibold">篩選</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${chips}${extraNote}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---- Ticker Parser & Clipboard Helper ----
+    function parseTaiwanCodes(rawText) {
+      if (!rawText) return [];
+      const cleaned = String(rawText)
+        .toUpperCase()
+        .replace(/\b(?:TWSE|TPEX|TPE|OTC)\s*[:：]\s*/g, ' ')
+        .replace(/\.(?:TW|TWO)\b/g, ' ').replace(/(?:19|20)\d{2}\s*(?:年|[\/-]\d{1,2}(?:[\/-]\d{1,2})?)/g, ' ');
+      const matches = cleaned.match(/\b(?:00\d{2,4}[A-Z]?|[1-9]\d{3}[A-Z]?)\b/g) || [];
+      const seen = new Set();
+      const out = [];
+      matches.forEach((c) => {
+        if (!seen.has(c)) { seen.add(c); out.push(c); }
+      });
+      return out;
+    }
+
+    async function copyTextSafe(text, okMsg = '已複製到剪貼簿') {
+      if (!text) { showToast('目前沒有可複製的內容', 'error'); return false; }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(okMsg, 'success');
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) { showToast(okMsg, 'success'); return true; }
+      } catch (e) {}
+      showToast('瀏覽器限制自動複製，請手動全選文字複製', 'error');
+      return false;
+    }
+
+    function downloadTextFile(content, filename, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`已下載 ${filename}`, 'success');
+    }
+
+    // ---- Multi-Format Export / Import Modal ----
+    function openExportListModal(title, codes, initialTab = 'export') {
+      const unique = [];
+      const seen = new Set();
+      (codes || []).forEach((c) => {
+        const k = String(c || '').trim().toUpperCase();
+        if (k && !seen.has(k)) { seen.add(k); unique.push(k); }
+      });
+      state.elmSourceTitle = title || '自選觀察名單';
+      state.elmCodes = unique;
+      state.elmTab = initialTab;
+      state.elmReplaceArmed = false;
+      const gInput = document.getElementById('elmGroupNameInput');
+      if (gInput) gInput.value = (title || 'G1').replace(/[,\r\n]/g, '').slice(0, 16) || 'G1';
+      document.getElementById('elmTitle').textContent = `${state.elmSourceTitle}・匯出／匯入`;
+      switchExportModalTab(initialTab);
+      renderExportModalPreview();
+      renderImportModalPreview();
+      const modal = document.getElementById('exportListModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeExportListModal() {
+      const modal = document.getElementById('exportListModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      state.elmReplaceArmed = false;
+    }
+
+    function switchExportModalTab(tab) {
+      state.elmTab = tab;
+      document.querySelectorAll('.elm-tab-btn').forEach((b) => {
+        const on = b.dataset.elmtab === tab;
+        b.className = on
+          ? 'elm-tab-btn px-3 py-2 border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400'
+          : 'elm-tab-btn px-3 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-300';
+      });
+      document.getElementById('elmPaneExport').classList.toggle('hidden', tab !== 'export');
+      document.getElementById('elmPaneImport').classList.toggle('hidden', tab !== 'import');
+    }
+
+    function buildExportPayload(fmt, codes) {
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      const dateStr = (state.meta.trade_date || 'list').replace(/[^0-9A-Za-z_-]/g, '');
+      const grpName = (document.getElementById('elmGroupNameInput')?.value || 'G1').replace(/[,\r\n"]/g, '').trim() || 'G1';
+      if (fmt === 'comma') {
+        return {
+          text: codes.join(', '),
+          ext: 'txt', filename: `tw_codes_${dateStr}.txt`, mime: 'text/plain;charset=utf-8',
+          hint: '適合直接貼到 LINE 記事本、Excel 或貼回本網站的「批次匯入」。'
+        };
+      }
+      if (fmt === 'lines') {
+        return {
+          text: codes.join('\n'),
+          ext: 'txt', filename: `tw_codes_lines_${dateStr}.txt`, mime: 'text/plain;charset=utf-8',
+          hint: '一行一檔純代號，適合貼入看盤軟體的批次新增框或 Google 試算表。'
+        };
+      }
+      if (fmt === 'names') {
+        return {
+          text: codes.map((c) => { const s = stockMap.get(c); return s ? `${c} ${s.name}` : c; }).join('\n'),
+          ext: 'txt', filename: `tw_list_names_${dateStr}.txt`, mime: 'text/plain;charset=utf-8',
+          hint: '附帶中文股名，適合傳給親友或存成個人盤後紀錄。'
+        };
+      }
+      if (fmt === 'tv') {
+        const items = codes.map((c) => {
+          const s = stockMap.get(c);
+          const ex = s && s.market === 'TPEx' ? 'TPEX' : 'TWSE';
+          return `${ex}:${c}`;
+        });
+        return {
+          text: items.join(','),
+          ext: 'txt', filename: `tradingview_watchlist_${dateStr}.txt`, mime: 'text/plain;charset=utf-8',
+          hint: 'TradingView 官方格式：開啟右側「觀察清單」→ 點清單名稱旁的「⋯」→「匯入清單」選擇此 .txt 檔即可（自動區分上市 TWSE / 上櫃 TPEX）。'
+        };
+      }
+      if (fmt === 'xq') {
+        return {
+          text: codes.map((c) => `${c}.TW`).join('\n'),
+          ext: 'txt', filename: `xq_watchlist_${dateStr}.txt`, mime: 'text/plain;charset=utf-8',
+          hint: 'XQ 全球贏家格式：於「自選股設定」→「匯入」選擇此 .txt 檔（每行自動加上 .TW 後綴）。'
+        };
+      }
+      // mitake desktop AP template CSV
+      const rows = ['群組名稱,股票代號,股票名稱,市場別'];
+      codes.forEach((c) => {
+        const s = stockMap.get(c);
+        const nm = s ? String(s.name).replace(/[",\r\n]/g, '') : '';
+        const mk = s ? (s.market === 'TPEx' ? '上櫃' : '上市') : '';
+        rows.push(`"${grpName}","${c}","${nm}","${mk}"`);
+      });
+      return {
+        text: '\uFEFF' + rows.join('\r\n'),
+        previewText: rows.join('\n'),
+        ext: 'csv', filename: `mitake_watchlist_${dateStr}.csv`, mime: 'text/csv;charset=utf-8',
+        hint: '三竹股市電腦版 AP 參考模板（各家券商版本欄位略有不同，建議先從你的三竹 AP 匯出一份空白範本對照）；手機版三竹目前無直接 CSV 匯入，需由電腦版匯入後雲端同步至手機。'
+      };
+    }
+
+    function renderExportModalPreview() {
+      document.querySelectorAll('.elm-fmt-btn').forEach((b) => {
+        const on = b.dataset.elmfmt === state.elmFmt;
+        b.className = on
+          ? 'elm-fmt-btn px-2.5 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white shadow-sm'
+          : 'elm-fmt-btn px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      });
+      document.getElementById('elmMitakeRow').classList.toggle('hidden', state.elmFmt !== 'mitake');
+      const payload = buildExportPayload(state.elmFmt, state.elmCodes);
+      document.getElementById('elmFormatHint').textContent = payload.hint;
+      document.getElementById('elmCountLabel').textContent = `${state.elmCodes.length} 檔`;
+      document.getElementById('elmPreviewArea').value = state.elmCodes.length ? (payload.previewText ?? payload.text) : '（目前名單是空的，可先點個股旁的 ★ 加入自選，或切換上方「批次貼上匯入自選」）';
+    }
+
+    function renderImportModalPreview() {
+      const raw = document.getElementById('elmImportArea')?.value || '';
+      const codes = parseTaiwanCodes(raw);
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      const sumEl = document.getElementById('elmImportSummary');
+      const chipsEl = document.getElementById('elmImportChips');
+      if (!sumEl || !chipsEl) return;
+      if (!codes.length) {
+        sumEl.textContent = '尚未偵測到代號（支援 4～6 碼台股／ETF 代號）';
+        chipsEl.innerHTML = '';
+        return;
+      }
+      const newCnt = codes.filter((c) => !state.watchlist.includes(c)).length;
+      sumEl.textContent = `偵測到 ${codes.length} 檔不重複代號（其中 ${newCnt} 檔為新增，${codes.length - newCnt} 檔已在自選）`;
+      chipsEl.innerHTML = codes.slice(0, 80).map((c) => {
+        const s = stockMap.get(c);
+        const exists = state.watchlist.includes(c);
+        const cls = exists
+          ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700'
+          : s
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+        return `<span class="px-2 py-0.5 rounded-md border text-[11px] font-mono ${cls}">${escV55(c)}${s ? ' ' + escV55(s.name) : ''}${exists ? ' (已有)' : ''}</span>`;
+      }).join('') + (codes.length > 80 ? `<span class="text-[10px] text-slate-400">…共 ${codes.length} 檔</span>` : '');
+    }
+
+    function checkSharedWatchlistHash() {
+      const m = (window.location.hash || '').match(/^#wl=([A-Za-z0-9,._%+-]+)$/);
+      const banner = document.getElementById('sharedWlBanner');
+      if (!m || !banner) return;
+      const decoded = decodeURIComponent(m[1]);
+      const codes = parseTaiwanCodes(decoded);
+      if (!codes.length) return;
+      state.sharedWlCodes = codes;
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      const names = codes.slice(0, 12).map((c) => { const s = stockMap.get(c); return s ? `${c} ${s.name}` : c; }).join('、');
+      document.getElementById('sharedWlTitle').textContent = `收到分享的自選名單（共 ${codes.length} 檔）`;
+      document.getElementById('sharedWlPreview').textContent = names + (codes.length > 12 ? ` …等 ${codes.length} 檔` : '');
+      banner.classList.remove('hidden');
+    }
+
+    function clearSharedWlHash() {
+      const banner = document.getElementById('sharedWlBanner');
+      if (banner) banner.classList.add('hidden');
+      try {
+        if (window.location.hash.startsWith('#wl=')) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      } catch (e) {}
+    }
+
+    // ---- Custom Groups Editor Modal ----
+    function openCustomGroupModal(opts = {}) {
+      state.cgmEditId = opts.id || null;
+      state.cgmDeleteArmed = false;
+      const delBtn = document.getElementById('cgmDeleteBtn');
+      delBtn.textContent = '刪除';
+      delBtn.classList.toggle('hidden', !state.cgmEditId);
+      document.getElementById('cgmTitle').textContent = state.cgmEditId ? '編輯自訂族群／集團' : (opts.titleLabel || '新增自訂族群／集團');
+      document.getElementById('cgmNameInput').value = opts.name || '';
+      document.getElementById('cgmCatSelect').value = opts.cat === 'group' ? 'group' : 'theme';
+      document.getElementById('cgmDescInput').value = opts.desc || '';
+      document.getElementById('cgmCodesInput').value = Array.isArray(opts.codes) ? opts.codes.join(', ') : (opts.codes || '');
+      renderCustomGroupCodePreview();
+      const modal = document.getElementById('customGroupModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeCustomGroupModal() {
+      const modal = document.getElementById('customGroupModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      state.cgmEditId = null;
+      state.cgmDeleteArmed = false;
+    }
+
+    function renderCustomGroupCodePreview() {
+      const codes = parseTaiwanCodes(document.getElementById('cgmCodesInput')?.value || '');
+      const box = document.getElementById('cgmPreview');
+      if (!box) return;
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      box.innerHTML = codes.length
+        ? codes.slice(0, 60).map((c) => {
+            const s = stockMap.get(c);
+            return `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${s ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300' : 'bg-slate-200 dark:bg-slate-800 text-slate-500'}">${escV55(c)}${s ? ' ' + escV55(s.name) : ''}</span>`;
+          }).join('') + (codes.length > 60 ? `<span class="text-[10px] text-slate-400">…共 ${codes.length} 檔</span>` : '')
+        : '<span class="text-[10px] text-slate-400">尚未偵測到代號</span>';
+    }
+
+    function syncCustomGroupBadge() {
+      const b = document.getElementById('customGroupCountBadge');
+      if (b) b.textContent = String((state.customGroups || []).length);
+    }
+
     function renderSectorHeatmap(base) {
       const box = document.getElementById('sectorHeatmapGrid');
       const totEl = document.getElementById('heatmapTotalTurnover');
+      const subEl = document.getElementById('heatmapSubtitle');
+      const discEl = document.getElementById('heatmapDisclaimer');
+      const tblWrap = document.getElementById('groupRankTableWrap');
+      const tblBody = document.getElementById('groupRankTableBody');
+      const detailPanel = document.getElementById('groupDetailPanel');
       if (!box) return;
-      const map = {};
-      let grandTurn = 0;
-      base.forEach((s) => {
-        const k = s.sector || '未分類';
-        const tv = Math.max(0, Number(s.turnover) || 0);
-        grandTurn += tv;
-        if (!map[k]) map[k] = { k, tv: 0, pctSum: 0, n: 0, leader: s };
-        map[k].tv += tv;
-        map[k].pctSum += Number(s.changePct) || 0;
-        map[k].n += 1;
-        if ((Number(s.changePct) || 0) > (Number(map[k].leader.changePct) || -99)) map[k].leader = s;
-      });
-      if (totEl) totEl.textContent = `篩選範圍總成交值 ${fmtNum(grandTurn, 1)} 億`;
-      const arr = Object.values(map).sort((a, b) => b.tv - a.tv).slice(0, 18);
-      if (!arr.length) { box.innerHTML = '<div class="text-xs text-slate-400">尚無類股資料</div>'; return; }
 
-      const maxTv = Math.max(1, arr[0].tv);
-      box.innerHTML = arr.map((sec) => {
-        const avg = sec.pctSum / Math.max(1, sec.n);
-        const share = grandTurn > 0 ? (sec.tv / grandTurn) * 100 : 0;
-        const grow = Math.max(12, Math.min(42, Math.round(11 + (sec.tv / maxTv) * 30)));
-        const bgCls = avg >= 3
-          ? 'bg-rose-700/90 text-white border-rose-500/60'
-          : avg >= 1
-            ? 'bg-rose-600/75 text-white border-rose-400/50'
-            : avg > 0.05
-              ? 'bg-rose-500/25 text-rose-900 dark:text-rose-100 border-rose-500/35'
-              : avg <= -3
-                ? 'bg-emerald-800/90 text-white border-emerald-500/60'
-                : avg <= -1
-                  ? 'bg-emerald-600/75 text-white border-emerald-400/50'
-                  : avg < -0.05
-                    ? 'bg-emerald-500/25 text-emerald-900 dark:text-emerald-100 border-emerald-500/35'
-                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700';
+      syncCustomGroupBadge();
+      const mode = state.heatmapMode || 'sector';
+      document.querySelectorAll('.hmode-btn').forEach((b) => {
+        const on = b.dataset.hmode === mode;
+        b.className = on
+          ? 'hmode-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-rose-500 shadow-sm'
+          : 'hmode-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200';
+      });
+
+      const listBase = Array.isArray(base) ? base : getBaseStocks();
+      const grandTurn = listBase.reduce((acc, s) => acc + Math.max(0, Number(s.turnover) || 0), 0);
+
+      if (mode === 'sector') {
+        if (subEl) subEl.textContent = '方塊越大代表資金越集中；點擊任一產業立即跳回「動能選股」篩出該族群全部個股。';
+        if (discEl) discEl.classList.add('hidden');
+        if (tblWrap) tblWrap.classList.add('hidden');
+        if (detailPanel) detailPanel.classList.add('hidden');
+
+        const map = {};
+        listBase.forEach((s) => {
+          const k = s.sector || '未分類';
+          const tv = Math.max(0, Number(s.turnover) || 0);
+          if (!map[k]) map[k] = { k, tv: 0, pctSum: 0, n: 0, leader: s };
+          map[k].tv += tv;
+          map[k].pctSum += Number(s.changePct) || 0;
+          map[k].n += 1;
+          if ((Number(s.changePct) || 0) > (Number(map[k].leader.changePct) || -99)) map[k].leader = s;
+        });
+        if (totEl) totEl.textContent = `篩選範圍總成交值 ${fmtNum(grandTurn, 1)} 億`;
+        const arr = Object.values(map).sort((a, b) => b.tv - a.tv).slice(0, 18);
+        if (!arr.length) { box.innerHTML = '<div class="text-xs text-slate-400">尚無類股資料</div>'; return; }
+
+        const maxTv = Math.max(1, arr[0].tv);
+        box.innerHTML = arr.map((sec) => {
+          const avg = sec.pctSum / Math.max(1, sec.n);
+          const share = grandTurn > 0 ? (sec.tv / grandTurn) * 100 : 0;
+          const grow = Math.max(12, Math.min(42, Math.round(11 + (sec.tv / maxTv) * 30)));
+          return `
+            <button type="button" data-heat-sector="${escV55(sec.k)}" style="flex:${grow} 1 ${Math.max(118, grow * 5)}px" class="text-left rounded-xl border p-3 transition-transform hover:scale-[1.015] ${heatBgClass(avg)}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold truncate">${escV55(sec.k)}</span>
+                <span class="text-xs font-extrabold tabular-nums">${fmtSigned(avg, 2)}%</span>
+              </div>
+              <div class="text-[10px] opacity-90 mt-1 tabular-nums">${fmtNum(sec.tv, 1)}億（${share.toFixed(1)}%）· ${sec.n}檔</div>
+              <div class="text-[10px] opacity-80 mt-0.5 truncate">領漲：${escV55(sec.leader.code)} ${escV55(sec.leader.name)} ${fmtSigned(sec.leader.changePct, 1)}%</div>
+            </button>
+          `;
+        }).join('');
+        return;
+      }
+
+      // Group / Theme / Custom mode
+      if (subEl) {
+        subEl.textContent = mode === 'group'
+          ? '追蹤台灣常見集團股資金集中度與連動漲跌；點任一方塊或表格列展開成分股。'
+          : mode === 'theme'
+            ? '追蹤熱門供應鏈與題材總成交值、均漲幅與漲停家數；點任一方塊或表格列展開成分股。'
+            : '管理你的專屬觀察族群（僅存於瀏覽器本機，支援 JSON 備份匯出與匯入）。';
+      }
+      if (discEl) discEl.classList.toggle('hidden', mode === 'custom');
+
+      const sourceGroups = mode === 'custom'
+        ? (state.customGroups || []).map((g) => ({ ...g, isCustom: true }))
+        : BUILTIN_GROUPS.filter((g) => g.cat === mode).map((g) => ({ ...g, isCustom: false }));
+
+      const stockMap = new Map(state.stocks.map((s) => [s.code, s]));
+      const mktTurn = state.stocks.filter((s) => !isEtf(s)).reduce((acc, s) => acc + Math.max(0, Number(s.turnover) || 0), 0);
+      if (totEl) totEl.textContent = `全市場個股總成交值 ${fmtNum(mktTurn, 1)} 億（單一個股可能跨越多個題材，佔比不加總）`;
+
+      if (!sourceGroups.length) {
+        box.innerHTML = `<div class="w-full rounded-xl border border-dashed border-slate-300 dark:border-slate-700 py-10 text-center space-y-2 text-xs text-slate-400">
+          <p>尚未建立自訂族群</p>
+          <p class="text-[11px]">點右上角「+ 新增族群」，或在「熱門題材／台灣集團」點「複製微調」即可快速建立。</p>
+        </div>`;
+        if (tblWrap) tblWrap.classList.add('hidden');
+        if (detailPanel) detailPanel.classList.add('hidden');
+        return;
+      }
+
+      const metrics = sourceGroups.map((g) => computeGroupMetrics(g, stockMap, mktTurn));
+      const tilesArr = [...metrics].sort((a, b) => b.tv - a.tv || b.n - a.n);
+      const maxTv = Math.max(1, tilesArr[0]?.tv || 1);
+
+      box.innerHTML = tilesArr.map((m) => {
+        const grow = m.tv > 0 ? Math.max(12, Math.min(40, Math.round(12 + (m.tv / maxTv) * 28))) : 12;
+        const isSel = state.selectedGroupId === m.grp.id;
         return `
-          <button type="button" data-heat-sector="${sec.k}" style="flex:${grow} 1 ${Math.max(118, grow * 5)}px" class="text-left rounded-xl border p-3 transition-transform hover:scale-[1.015] ${bgCls}">
+          <button type="button" data-heat-group="${escV55(m.grp.id)}" style="flex:${grow} 1 ${Math.max(132, grow * 5)}px" class="text-left rounded-xl border p-3 transition-transform hover:scale-[1.015] ${m.n ? heatBgClass(m.avg, isSel) : 'bg-slate-100/70 dark:bg-slate-900/60 text-slate-400 border-slate-200 dark:border-slate-800' + (isSel ? ' ring-2 ring-indigo-400' : '')}">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold truncate">${sec.k}</span>
-              <span class="text-xs font-extrabold tabular-nums">${fmtSigned(avg, 2)}%</span>
+              <span class="text-xs font-bold truncate">${escV55(m.grp.name)}</span>
+              <span class="text-xs font-extrabold tabular-nums">${m.n ? fmtSigned(m.avg, 2) + '%' : '--'}</span>
             </div>
-            <div class="text-[10px] opacity-90 mt-1 tabular-nums">${fmtNum(sec.tv, 1)}億（${share.toFixed(1)}%）· ${sec.n}檔</div>
-            <div class="text-[10px] opacity-80 mt-0.5 truncate">領漲：${sec.leader.code} ${sec.leader.name} ${fmtSigned(sec.leader.changePct, 1)}%</div>
+            <div class="text-[10px] opacity-90 mt-1 tabular-nums flex items-center justify-between gap-1">
+              <span>${m.n ? `${fmtNum(m.tv, 1)}億（${m.share.toFixed(1)}%）` : `收錄 ${m.totalCodes} 檔`}</span>
+              ${m.lu ? `<span class="px-1 rounded bg-white/20 font-bold">${m.lu}漲停</span>` : `<span>${m.n}/${m.totalCodes}檔</span>`}
+            </div>
+            <div class="text-[10px] opacity-80 mt-0.5 truncate">${m.leader ? `領漲：${escV55(m.leader.code)} ${escV55(m.leader.name)} ${fmtSigned(m.leader.changePct, 1)}%` : '部署後自動載入行情'}</div>
           </button>
         `;
       }).join('');
+
+      // Sortable ranking table
+      const sk = state.groupSortKey || 'tv';
+      const dir = state.groupSortDir === 'asc' ? 1 : -1;
+      const sortedRows = [...metrics].sort((a, b) => ((a[sk] || 0) - (b[sk] || 0)) * dir);
+      if (tblWrap && tblBody) {
+        tblBody.innerHTML = sortedRows.map((m) => {
+          const isSel = state.selectedGroupId === m.grp.id;
+          return `
+            <tr data-heat-group="${escV55(m.grp.id)}" class="cursor-pointer transition-colors ${isSel ? 'bg-indigo-500/15' : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/50'}">
+              <td class="py-2 pl-3 pr-2 font-bold">${escV55(m.grp.name)}</td>
+              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${m.n}/${m.totalCodes}</td>
+              <td class="py-2 px-2 text-right tabular-nums font-bold">${m.n ? fmtNum(m.tv, 1) : '--'}</td>
+              <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-300">${m.n ? m.share.toFixed(1) + '%' : '--'}</td>
+              <td class="py-2 px-2 text-right tabular-nums font-bold ${m.n ? colorClass(m.avg) : 'text-slate-400'}">${m.n ? fmtSigned(m.avg, 2) + '%' : '--'}</td>
+              <td class="py-2 px-2 text-right tabular-nums ${m.lu ? 'text-rose-500 font-bold' : 'text-slate-400'}">${m.lu || '0'}</td>
+              <td class="py-2 px-2 text-right tabular-nums font-semibold ${m.n ? colorClass(m.inst) : 'text-slate-400'}">${m.n ? fmtSigned(Math.round(m.inst)) : '--'}</td>
+              <td class="py-2 pl-2 pr-3 truncate max-w-[180px]">${m.leader ? `<span class="font-mono text-[11px]">${escV55(m.leader.code)}</span> ${escV55(m.leader.name)} <span class="tabular-nums font-semibold ${colorClass(m.leader.changePct)}">${fmtSigned(m.leader.changePct, 1)}%</span>` : '<span class="text-slate-400">--</span>'}</td>
+            </tr>
+          `;
+        }).join('');
+        tblWrap.classList.remove('hidden');
+      }
+
+      if (state.selectedGroupId && sourceGroups.some((g) => g.id === state.selectedGroupId)) {
+        renderGroupDetailPanel(state.selectedGroupId);
+      } else if (detailPanel) {
+        detailPanel.classList.add('hidden');
+      }
     }
 
     // ==================== v4.5 CUSTOM PRESETS, RISK SIZING, JOURNAL, MARKET MOOD & EX-DIV ALERTS ====================
@@ -4224,6 +5028,7 @@
       else if (state.stockScope === 'all') parts.push('全部標的');
       if (f.market !== 'ALL') parts.push(f.market);
       if (f.sector !== 'ALL') parts.push(f.sector);
+      if (f.groupId) { const _g = findGroupById(f.groupId); if (_g) parts.push('族群:' + _g.name); }
       if (f.chip !== 'ALL') parts.push(`籌碼:${document.querySelector(`#chipFilterSelect option[value="${f.chip}"]`)?.textContent || f.chip}`);
       if (f.minChangePct !== '') parts.push(`漲≥${f.minChangePct}%`);
       if (f.minVolRatio !== '') parts.push(`量比≥${f.minVolRatio}x`);
@@ -4900,6 +5705,8 @@
       renderEtfTab();
       populateHoldingHelpers();
       if (state.activeTab === 'holding') renderHoldingView();
+      if (state.activeTab === 'overview') renderOverviewCharts();
+      checkSharedWatchlistHash();
       showToast(`已載入 ${fmtNum(list.length)} 檔真實台股與 VIP 分點資料`, 'success');
     }
 
@@ -5292,7 +6099,21 @@
         const card = e.target.closest('[data-open]');
         if (card) openDetail(card.dataset.open);
       });
+      const handleGroupSelectClick = (e) => {
+        const gBtn = e.target.closest('[data-heat-group]');
+        if (gBtn) {
+          const gid = gBtn.dataset.heatGroup;
+          state.selectedGroupId = state.selectedGroupId === gid ? null : gid;
+          renderSectorHeatmap(getBaseStocks());
+          if (state.selectedGroupId) {
+            document.getElementById('groupDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          return true;
+        }
+        return false;
+      };
       document.getElementById('sectorHeatmapGrid').addEventListener('click', (e) => {
+        if (handleGroupSelectClick(e)) return;
         const btn = e.target.closest('[data-heat-sector]');
         if (!btn) return;
         const sec = btn.dataset.heatSector;
@@ -5306,6 +6127,247 @@
         renderScreener();
         showToast(`已篩選產業：${sec}`);
       });
+      document.getElementById('groupRankTableBody').addEventListener('click', handleGroupSelectClick);
+      document.querySelectorAll('th[data-gsort]').forEach((th) => th.addEventListener('click', () => {
+        const k = th.dataset.gsort;
+        if (state.groupSortKey === k) state.groupSortDir = state.groupSortDir === 'desc' ? 'asc' : 'desc';
+        else { state.groupSortKey = k; state.groupSortDir = 'desc'; }
+        renderSectorHeatmap(getBaseStocks());
+      }));
+      document.querySelectorAll('.hmode-btn').forEach((b) => b.addEventListener('click', () => {
+        state.heatmapMode = b.dataset.hmode;
+        state.selectedGroupId = null;
+        renderSectorHeatmap(getBaseStocks());
+      }));
+      document.getElementById('clearGroupFilterBtn').addEventListener('click', () => {
+        state.filters.groupId = '';
+        document.getElementById('kpiPresetLabel').textContent = '策略：全部標的';
+        renderScreener();
+        showToast('已清除族群篩選');
+      });
+
+      // Group Detail Panel actions
+      document.getElementById('gdpMembersGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-gdp-open]');
+        if (card) openDetail(card.dataset.gdpOpen);
+      });
+      document.getElementById('gdpCloseBtn').addEventListener('click', () => {
+        state.selectedGroupId = null;
+        renderSectorHeatmap(getBaseStocks());
+      });
+      document.getElementById('gdpFilterBtn').addEventListener('click', () => {
+        if (state.selectedGroupId) applyGroupFilterToScreener(state.selectedGroupId);
+      });
+      document.getElementById('gdpExportBtn').addEventListener('click', () => {
+        const g = findGroupById(state.selectedGroupId);
+        if (g) openExportListModal(g.name, g.codes, 'export');
+      });
+      document.getElementById('gdpAddWlBtn').addEventListener('click', () => {
+        const g = findGroupById(state.selectedGroupId);
+        if (!g) return;
+        let added = 0;
+        g.codes.forEach((c) => { if (!state.watchlist.includes(c)) { state.watchlist.push(c); added++; } });
+        saveLocalState(); renderScreener(); renderWatchlist(); renderGroupDetailPanel(g.id);
+        showToast(added ? `已將「${g.name}」新增 ${added} 檔至自選` : `「${g.name}」成分股皆已在自選中`, 'success');
+      });
+      document.getElementById('gdpCloneBtn').addEventListener('click', () => {
+        const g = findGroupById(state.selectedGroupId);
+        if (g) openCustomGroupModal({ name: `${g.name}（自訂）`, cat: g.cat, desc: g.desc, codes: g.codes, titleLabel: `複製「${g.name}」為自訂族群` });
+      });
+      document.getElementById('gdpEditBtn').addEventListener('click', () => {
+        const g = findGroupById(state.selectedGroupId);
+        if (g && g.isCustom) openCustomGroupModal(g);
+      });
+
+      // Detail Drawer Peer Groups events
+      document.getElementById('dGroupQuickPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-scroll-peer]');
+        if (pill) document.getElementById('dPeerGroupsSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      document.getElementById('dPeerGroupsList').addEventListener('click', (e) => {
+        const sib = e.target.closest('[data-peer-open]');
+        if (sib) { openDetail(sib.dataset.peerOpen); return; }
+        const ov = e.target.closest('[data-peer-overview]');
+        if (ov) {
+          const g = findGroupById(ov.dataset.peerOverview);
+          if (!g) return;
+          closeDetail();
+          state.heatmapMode = g.isCustom ? 'custom' : g.cat;
+          state.selectedGroupId = g.id;
+          switchTab('overview');
+          setTimeout(() => document.getElementById('groupDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+          return;
+        }
+        const fl = e.target.closest('[data-peer-filter]');
+        if (fl) { closeDetail(); applyGroupFilterToScreener(fl.dataset.peerFilter); }
+      });
+      document.getElementById('dAddToCustomGroupBtn').addEventListener('click', () => {
+        const s = state.stocks.find((x) => x.code === state.selectedCode);
+        if (!s) return;
+        openCustomGroupModal({ name: `${s.name} 觀察族群`, cat: 'theme', codes: [s.code], titleLabel: `為 ${s.code} ${s.name} 建立自訂族群` });
+      });
+
+      // Custom Group Modal events
+      document.getElementById('openNewCustomGroupBtn').addEventListener('click', () => openCustomGroupModal({}));
+      document.getElementById('cgmCloseX').addEventListener('click', closeCustomGroupModal);
+      document.getElementById('customGroupModal').addEventListener('click', (e) => { if (e.target.id === 'customGroupModal') closeCustomGroupModal(); });
+      document.getElementById('cgmCodesInput').addEventListener('input', renderCustomGroupCodePreview);
+      document.getElementById('cgmSaveBtn').addEventListener('click', () => {
+        const name = document.getElementById('cgmNameInput').value.trim();
+        const cat = document.getElementById('cgmCatSelect').value === 'group' ? 'group' : 'theme';
+        const desc = document.getElementById('cgmDescInput').value.trim();
+        const codes = parseTaiwanCodes(document.getElementById('cgmCodesInput').value);
+        if (!name) { showToast('請輸入族群名稱', 'error'); return; }
+        if (!codes.length) { showToast('請至少輸入 1 檔有效的台股／ETF 代號', 'error'); return; }
+        let savedId = state.cgmEditId;
+        if (savedId) {
+          const idx = state.customGroups.findIndex((g) => g.id === savedId);
+          if (idx >= 0) state.customGroups[idx] = { id: savedId, name, cat, desc, codes };
+        } else {
+          savedId = 'cg_' + Date.now();
+          state.customGroups.push({ id: savedId, name, cat, desc, codes });
+        }
+        saveLocalState();
+        closeCustomGroupModal();
+        syncCustomGroupBadge();
+        if (state.activeTab === 'overview') {
+          state.heatmapMode = 'custom';
+          state.selectedGroupId = savedId;
+          renderSectorHeatmap(getBaseStocks());
+        }
+        if (state.selectedCode) {
+          const cur = state.stocks.find((x) => x.code === state.selectedCode);
+          if (cur) renderDetailPeerGroups(cur);
+        }
+        showToast(`已儲存自訂族群「${name}」（${codes.length} 檔）`, 'success');
+      });
+      document.getElementById('cgmDeleteBtn').addEventListener('click', () => {
+        if (!state.cgmEditId) return;
+        const btn = document.getElementById('cgmDeleteBtn');
+        if (!state.cgmDeleteArmed) {
+          state.cgmDeleteArmed = true;
+          btn.textContent = '再點一次確認刪除';
+          return;
+        }
+        const targetId = state.cgmEditId;
+        state.customGroups = state.customGroups.filter((g) => g.id !== targetId);
+        if (state.selectedGroupId === targetId) state.selectedGroupId = null;
+        if (state.filters.groupId === targetId) { state.filters.groupId = ''; renderScreener(); }
+        saveLocalState();
+        closeCustomGroupModal();
+        renderSectorHeatmap(getBaseStocks());
+        if (state.selectedCode) {
+          const cur = state.stocks.find((x) => x.code === state.selectedCode);
+          if (cur) renderDetailPeerGroups(cur);
+        }
+        showToast('已刪除自訂族群');
+      });
+      document.getElementById('cgmBackupBtn').addEventListener('click', () => {
+        if (!state.customGroups.length) { showToast('目前沒有自訂族群可匯出', 'error'); return; }
+        downloadTextFile(JSON.stringify(state.customGroups, null, 2), `tw_custom_groups_${state.meta.trade_date}.json`, 'application/json;charset=utf-8');
+      });
+      document.getElementById('cgmRestoreInput').addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            const arr = JSON.parse(ev.target.result);
+            if (!Array.isArray(arr)) throw new Error('bad');
+            let added = 0;
+            arr.forEach((g) => {
+              if (!g || !g.name || !Array.isArray(g.codes)) return;
+              const codes = parseTaiwanCodes(g.codes.join(','));
+              if (!codes.length) return;
+              const id = g.id && typeof g.id === 'string' ? g.id : ('cg_' + Date.now() + '_' + added);
+              const idx = state.customGroups.findIndex((x) => x.id === id);
+              const item = { id, name: String(g.name).slice(0, 24), cat: g.cat === 'group' ? 'group' : 'theme', desc: String(g.desc || '').slice(0, 60), codes };
+              if (idx >= 0) state.customGroups[idx] = item;
+              else state.customGroups.push(item);
+              added++;
+            });
+            saveLocalState(); syncCustomGroupBadge();
+            if (state.activeTab === 'overview') renderSectorHeatmap(getBaseStocks());
+            showToast(`已匯入 ${added} 組自訂族群`, 'success');
+          } catch (err) {
+            showToast('請選擇有效的自訂族群 JSON 備份檔', 'error');
+          }
+        };
+        r.readAsText(f, 'utf-8'); e.target.value = '';
+      });
+
+      // Multi-Format Export / Import Modal triggers & events
+      document.getElementById('openWlExportModalBtn').addEventListener('click', () => openExportListModal('自選觀察名單', state.watchlist, state.watchlist.length ? 'export' : 'import'));
+      document.getElementById('openScrExportModalBtn').addEventListener('click', () => openExportListModal('動能篩選名單', getFilteredStocks().map((s) => s.code), 'export'));
+      document.getElementById('openHlExportModalBtn').addEventListener('click', () => openExportListModal('我的持股帳本', (state.holdings || []).map((h) => h.code), 'export'));
+      document.getElementById('elmCloseX').addEventListener('click', closeExportListModal);
+      document.getElementById('exportListModal').addEventListener('click', (e) => { if (e.target.id === 'exportListModal') closeExportListModal(); });
+      document.querySelectorAll('.elm-tab-btn').forEach((b) => b.addEventListener('click', () => switchExportModalTab(b.dataset.elmtab)));
+      document.querySelectorAll('.elm-fmt-btn').forEach((b) => b.addEventListener('click', () => { state.elmFmt = b.dataset.elmfmt; renderExportModalPreview(); }));
+      document.getElementById('elmGroupNameInput').addEventListener('input', renderExportModalPreview);
+      document.getElementById('elmCopyBtn').addEventListener('click', () => {
+        if (!state.elmCodes.length) { showToast('目前名單是空的', 'error'); return; }
+        const p = buildExportPayload(state.elmFmt, state.elmCodes);
+        copyTextSafe(p.previewText ?? p.text, `已複製 ${state.elmCodes.length} 檔代號`);
+      });
+      document.getElementById('elmDownloadBtn').addEventListener('click', () => {
+        if (!state.elmCodes.length) { showToast('目前名單是空的', 'error'); return; }
+        const p = buildExportPayload(state.elmFmt, state.elmCodes);
+        downloadTextFile(p.text, p.filename, p.mime);
+      });
+      document.getElementById('elmShareUrlBtn').addEventListener('click', () => {
+        if (!state.elmCodes.length) { showToast('目前名單是空的', 'error'); return; }
+        const slice = state.elmCodes.slice(0, 120);
+        const base = window.location.protocol.startsWith('http') ? (window.location.origin + window.location.pathname) : 'https://traderdreamk.github.io/tw-stock-screener/';
+        const url = `${base}#wl=${slice.join(',')}`;
+        copyTextSafe(url, `已複製分享網址（${slice.length} 檔）`);
+      });
+      document.getElementById('elmImportArea').addEventListener('input', () => {
+        state.elmReplaceArmed = false;
+        document.getElementById('elmImportReplaceBtn').textContent = '覆蓋目前自選';
+        renderImportModalPreview();
+      });
+      document.getElementById('elmImportMergeBtn').addEventListener('click', () => {
+        const codes = parseTaiwanCodes(document.getElementById('elmImportArea').value);
+        if (!codes.length) { showToast('請先貼上台股或 ETF 代號', 'error'); return; }
+        let added = 0;
+        codes.forEach((c) => { if (!state.watchlist.includes(c)) { state.watchlist.push(c); added++; } });
+        saveLocalState(); renderScreener(); renderWatchlist();
+        document.getElementById('elmImportArea').value = '';
+        renderImportModalPreview();
+        closeExportListModal();
+        showToast(added ? `已合併新增 ${added} 檔至自選（目前共 ${state.watchlist.length} 檔）` : '貼上的代號皆已在自選名單中', 'success');
+      });
+      document.getElementById('elmImportReplaceBtn').addEventListener('click', () => {
+        const codes = parseTaiwanCodes(document.getElementById('elmImportArea').value);
+        if (!codes.length) { showToast('請先貼上台股或 ETF 代號', 'error'); return; }
+        const btn = document.getElementById('elmImportReplaceBtn');
+        if (!state.elmReplaceArmed) {
+          state.elmReplaceArmed = true;
+          btn.textContent = `再點一次確認覆蓋（${codes.length}檔）`;
+          return;
+        }
+        state.watchlist = [...codes];
+        saveLocalState(); renderScreener(); renderWatchlist();
+        document.getElementById('elmImportArea').value = '';
+        btn.textContent = '覆蓋目前自選';
+        state.elmReplaceArmed = false;
+        closeExportListModal();
+        showToast(`已覆蓋自選名單，共 ${state.watchlist.length} 檔`, 'success');
+      });
+
+      // Shared Watchlist URL Banner actions
+      document.getElementById('sharedWlMergeBtn').addEventListener('click', () => {
+        let added = 0;
+        (state.sharedWlCodes || []).forEach((c) => { if (!state.watchlist.includes(c)) { state.watchlist.push(c); added++; } });
+        saveLocalState(); renderScreener(); renderWatchlist();
+        clearSharedWlHash();
+        switchTab('watchlist');
+        showToast(added ? `已匯入 ${added} 檔分享名單至自選` : '分享名單的代號皆已在自選中', 'success');
+      });
+      document.getElementById('sharedWlFilterBtn').addEventListener('click', () => {
+        if ((state.sharedWlCodes || []).length) applyGroupFilterToScreener('__shared_wl__');
+      });
+      document.getElementById('sharedWlDismissBtn').addEventListener('click', clearSharedWlHash);
 
       // Independent Holding / Average-Down / Stock Dividend Events (v3.7)
       document.querySelectorAll('.hsub-btn').forEach((b) => b.addEventListener('click', () => switchHoldingSub(b.dataset.hsub)));
@@ -5536,7 +6598,7 @@
       });
       ['wSpread', 'wLev', 'wRatio'].forEach((id) => document.getElementById(id).addEventListener('input', updateWarrantCalc));
       document.getElementById('saveNoteBtn').addEventListener('click', () => { if (!state.selectedCode) return; state.notes[state.selectedCode] = document.getElementById('dNoteInput').value.trim(); saveLocalState(); renderWatchlist(); showToast('已儲存覆盤筆記', 'success'); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (state.selectedCode) closeDetail(); closeNewsHub(); } });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeExportListModal(); closeCustomGroupModal(); if (state.selectedCode) closeDetail(); closeNewsHub(); } });
 
       document.getElementById('fileImportInput').addEventListener('change', (e) => {
         const file = e.target.files[0]; if (!file) return;
@@ -5562,6 +6624,9 @@
       renderMarketMoodMini();
       renderJournalView();
       const tjDateEl = document.getElementById('tjDate'); if (tjDateEl && !tjDateEl.value) tjDateEl.value = new Date().toISOString().slice(0, 10);
+      syncCustomGroupBadge();
+      checkSharedWatchlistHash();
+      window.addEventListener('hashchange', checkSharedWatchlistHash);
       injectPwaManifestIfHosted();
       if (window.lucide) lucide.createIcons();
       tryLoadHostedData();
