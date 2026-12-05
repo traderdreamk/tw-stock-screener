@@ -176,42 +176,100 @@ def safe_get_json(url: str, params: dict | None = None) -> Any:
     return None
 
 
+def _accumulate_div(div_map: dict[str, dict[str, Any]], code: str, ex_date: str, div_val: float, seen: set[tuple[str, str]]) -> None:
+    if not code.startswith("00") or div_val <= 0:
+        return
+    norm_date = roc_to_iso(ex_date) if ex_date else ""
+    key = (code, norm_date)
+    if norm_date and key in seen:
+        return
+    seen.add(key)
+    rec = div_map.setdefault(code, {"count": 0, "sum": 0.0, "lastDiv": 0.0, "lastDate": ""})
+    rec["count"] += 1
+    rec["sum"] += div_val
+    if norm_date >= rec["lastDate"]:
+        rec["lastDate"] = norm_date
+        rec["lastDiv"] = round(div_val, 4)
+
+
 def fetch_etf_dividends_1y(trade_date_iso: str) -> dict[str, dict[str, Any]]:
-    """一次向證交所 TWT49U 抓取近 365 天除息紀錄，算出所有上市 ETF 近一年配息總額與頻率。"""
+    """三源合一抓取近 365 天上市＋上櫃 ETF 除息紀錄（TWSE etfDiv + TWSE TWT49U + TPEx exDailyQ）。"""
     end_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
     start_dt = end_dt - timedelta(days=365)
-    res = safe_get_json(
+    start_ymd, end_ymd = start_dt.strftime("%Y%m%d"), end_dt.strftime("%Y%m%d")
+
+    div_map: dict[str, dict[str, Any]] = {}
+    seen: set[tuple[str, str]] = set()
+
+    # 1. 上市 ETF 專屬收益分配端點 (TWSE etfDiv)
+    res_etf = safe_get_json(
+        "https://www.twse.com.tw/rwd/zh/ETF/etfDiv",
+        params={"stkNo": "", "startDate": start_ymd, "endDate": end_ymd, "response": "json"},
+    )
+    cnt_etfdiv = 0
+    if isinstance(res_etf, dict) and res_etf.get("stat") == "OK" and res_etf.get("data"):
+        fields = res_etf.get("fields", [])
+        idx_code = next((i for i, f in enumerate(fields) if "代號" in f), 0)
+        idx_date = next((i for i, f in enumerate(fields) if "除息" in f), 2)
+        idx_div = next((i for i, f in enumerate(fields) if "分配金額" in f or "金額" in f or "息值" in f), 5)
+        for row in res_etf["data"]:
+            if len(row) <= max(idx_code, idx_date, idx_div):
+                continue
+            c = str(row[idx_code]).strip()
+            val = to_float(row[idx_div])
+            if c.startswith("00") and val > 0:
+                _accumulate_div(div_map, c, str(row[idx_date]), val, seen)
+                cnt_etfdiv += 1
+    print(f"[INFO] TWSE etfDiv rows={cnt_etfdiv}, unique ETFs={len(div_map)}")
+
+    # 2. 上市除權息計算結果表 (TWSE TWT49U — 修正參數名為 startDate)
+    res_49 = safe_get_json(
         "https://www.twse.com.tw/rwd/zh/exRight/TWT49U",
+        params={"startDate": start_ymd, "endDate": end_ymd, "response": "json"},
+    )
+    cnt_49 = 0
+    if isinstance(res_49, dict) and res_49.get("stat") == "OK" and res_49.get("data"):
+        fields = res_49.get("fields", [])
+        idx_date = next((i for i, f in enumerate(fields) if "資料日期" in f or "日期" in f), 0)
+        idx_code = next((i for i, f in enumerate(fields) if "代號" in f), 1)
+        idx_div = next((i for i, f in enumerate(fields) if "權值+息值" in f or "息值" in f), 5)
+        for row in res_49["data"]:
+            if len(row) <= max(idx_code, idx_date, idx_div):
+                continue
+            c = str(row[idx_code]).strip()
+            val = to_float(row[idx_div])
+            if c.startswith("00") and val > 0:
+                _accumulate_div(div_map, c, str(row[idx_date]), val, seen)
+                cnt_49 += 1
+    print(f"[INFO] TWSE TWT49U rows={cnt_49}, total unique ETFs={len(div_map)}")
+
+    # 3. 上櫃除權息計算結果表 (TPEx exDailyQ — 涵蓋 00679B/00687B/00937B 等上櫃債券 ETF)
+    res_tpex = safe_get_json(
+        "https://www.tpex.org.tw/www/zh-tw/bulletin/exDailyQ",
         params={
+            "startDate": start_dt.strftime("%Y/%m/%d"),
+            "endDate": end_dt.strftime("%Y/%m/%d"),
             "response": "json",
-            "strDate": start_dt.strftime("%Y%m%d"),
-            "endDate": end_dt.strftime("%Y%m%d"),
         },
     )
-    div_map: dict[str, dict[str, Any]] = {}
-    if isinstance(res, dict) and res.get("stat") == "OK" and res.get("data"):
-        fields = res.get("fields", [])
-        idx_date = 0
-        idx_code = 1
-        # 權值+息值 或 現金股利欄位
-        idx_div = next((i for i, f in enumerate(fields) if "權值+息值" in f or "息值" in f), 5)
-        for row in res["data"]:
-            if len(row) <= idx_div:
-                continue
-            code = str(row[idx_code]).strip()
-            if not code.startswith("00"):
-                continue
-            div_val = to_float(row[idx_div])
-            if div_val <= 0:
-                continue
-            rec = div_map.setdefault(code, {"count": 0, "sum": 0.0, "lastDiv": 0.0, "lastDate": ""})
-            rec["count"] += 1
-            rec["sum"] += div_val
-            ex_date = str(row[idx_date]).strip()
-            if ex_date >= rec["lastDate"]:
-                rec["lastDate"] = ex_date
-                rec["lastDiv"] = round(div_val, 4)
-    print(f"[INFO] TWSE TWT49U 1Y ETF dividend records parsed: {len(div_map)} ETFs")
+    cnt_tpex = 0
+    if isinstance(res_tpex, dict):
+        tables = res_tpex.get("tables") or []
+        t_fields = tables[0].get("fields", []) if tables else res_tpex.get("fields", [])
+        t_data = tables[0].get("data", []) if tables else res_tpex.get("aaData", [])
+        if t_data:
+            idx_date = next((i for i, f in enumerate(t_fields) if "日期" in f), 0)
+            idx_code = next((i for i, f in enumerate(t_fields) if "代號" in f), 1)
+            idx_div = next((i for i, f in enumerate(t_fields) if "息值" in f or "現金股利" in f or "權值+息值" in f), 5)
+            for row in t_data:
+                if len(row) <= max(idx_code, idx_date, idx_div):
+                    continue
+                c = str(row[idx_code]).strip()
+                val = to_float(row[idx_div])
+                if c.startswith("00") and val > 0:
+                    _accumulate_div(div_map, c, str(row[idx_date]), val, seen)
+                    cnt_tpex += 1
+    print(f"[INFO] TPEx exDailyQ rows={cnt_tpex}, final unique ETFs={len(div_map)}")
     return div_map
 
 
@@ -227,7 +285,10 @@ def fetch_etf_nav_premium() -> dict[str, dict[str, float]]:
                     code = str(item.get("a", "")).strip()
                     nav = to_float(item.get("f"))  # 預估淨值
                     prem = to_float(item.get("g"))  # 折溢價幅度(%)
+                    price = to_float(item.get("e"))
                     if code and nav > 0:
+                        if prem == 0.0 and price > 0:
+                            prem = ((price - nav) / nav) * 100.0
                         nav_map[code] = {"nav": round(nav, 2), "premium": round(prem, 2)}
     except Exception as exc:
         print(f"[WARN] ETF NAV fetch skipped: {exc}")
