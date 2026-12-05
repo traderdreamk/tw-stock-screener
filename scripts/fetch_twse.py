@@ -1,7 +1,19 @@
 #!/usr/bin/env python3
+"""
+台股智選 TW-Screener 每日盤後資料自動抓取腳本
+資料來源（全官方免費、免 API Key）：
+  - 上市行情：https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL
+  - 上市估值：https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL
+  - 上市三大法人：https://www.twse.com.tw/rwd/zh/fund/T86?response=json&date=YYYYMMDD&selectType=ALLBUT0999
+  - 上櫃行情：https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes
+  - 上櫃估值：https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis
+  - 上櫃三大法人：https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading
+"""
+
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -17,6 +29,7 @@ HEADERS = {
 }
 TIMEOUT = 30
 
+# 常見指標股與 ETF 簡易產業對照（其餘標示為上市／上櫃一般股，使用者可自由擴充）
 SECTOR_HINT = {
     "2330": "半導體", "2454": "半導體", "2303": "半導體", "3711": "半導體",
     "5274": "半導體", "3529": "半導體", "2379": "半導體", "3034": "半導體",
@@ -43,7 +56,12 @@ def to_float(val: Any) -> float:
         return 0.0
 
 
+def to_int(val: Any) -> int:
+    return int(round(to_float(val)))
+
+
 def roc_to_iso(roc_str: str) -> str:
+    """Convert ROC date string like '1151204' or '115/12/04' to '2026-12-04'."""
     digits = re.sub(r"\D", "", str(roc_str or ""))
     if len(digits) == 7:
         year = int(digits[:3]) + 1911
@@ -54,6 +72,7 @@ def roc_to_iso(roc_str: str) -> str:
 
 
 def is_valid_symbol(code: str) -> bool:
+    """保留一般 4 碼普通股與常見 ETF（00 開頭 4~6 碼）。"""
     c = code.strip()
     if re.fullmatch(r"[1-9]\d{3}", c):
         return True
@@ -75,6 +94,7 @@ def safe_get_json(url: str, params: dict | None = None) -> Any:
 
 
 def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
+    """抓取上市三大法人買賣超（單位換算為張，避免外資／自營商子欄位重複加總）。"""
     base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
     payload = None
     for offset in range(5):
@@ -95,6 +115,7 @@ def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
 
     fields = payload.get("fields", [])
     idx_code = 0
+    # 依官方欄位名稱定位，避免寫死索引
     idx_f1 = next((i for i, f in enumerate(fields) if "外陸資買賣超股數" in f), 4)
     idx_f2 = next((i for i, f in enumerate(fields) if "外資自營商買賣超股數" in f), 7)
     idx_trust = next((i for i, f in enumerate(fields) if "投信買賣超股數" in f), 10)
@@ -169,3 +190,110 @@ def fetch_twse_stocks() -> tuple[str, list[dict[str, Any]]]:
             "turnover": turnover_yi,
             "pe": round(val.get("pe", 0.0), 2),
             "yield": round(val.get("yield", 0.0), 2),
+            "pb": round(val.get("pb", 0.0), 2),
+            **inst,
+        })
+
+    print(f"[INFO] TWSE parsed {len(stocks)} stocks for {trade_date}")
+    return trade_date, stocks
+
+
+def fetch_tpex_stocks() -> list[dict[str, Any]]:
+    day_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes") or []
+    val_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis") or []
+    inst_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading") or []
+
+    val_map: dict[str, dict[str, float]] = {}
+    for r in val_rows:
+        code = str(r.get("SecuritiesCompanyCode", "")).strip()
+        if code:
+            val_map[code] = {
+                "pe": to_float(r.get("PriceEarningRatio")),
+                "yield": to_float(r.get("YieldRatio")),
+                "pb": to_float(r.get("PriceBookRatio")),
+            }
+
+    inst_map: dict[str, dict[str, int]] = {}
+    for r in inst_rows:
+        code = str(r.get("SecuritiesCompanyCode", "")).strip()
+        if not code:
+            continue
+        # 依欄名關鍵字彈性擷取（TPEx 欄位偶有空白差異）
+        f_net = sum(to_float(v) for k, v in r.items() if "ForeignInvestors" in k and "Net" in k)
+        t_net = sum(to_float(v) for k, v in r.items() if "SecuritiesInvestmentTrustCompanies" in k and "Net" in k)
+        d_net = sum(to_float(v) for k, v in r.items() if "Dealers" in k and "Net" in k and "Total" in k)
+        tot = next((to_float(v) for k, v in r.items() if "Total" in k and "Net" in k and "Insti" in k), f_net + t_net + d_net)
+        inst_map[code] = {
+            "foreign": int(round(f_net / 1000.0)),
+            "trust": int(round(t_net / 1000.0)),
+            "dealer": int(round(d_net / 1000.0)),
+            "instTotal": int(round(tot / 1000.0)),
+        }
+
+    stocks: list[dict[str, Any]] = []
+    for r in day_rows:
+        code = str(r.get("SecuritiesCompanyCode", "")).strip()
+        if not is_valid_symbol(code):
+            continue
+        close = to_float(r.get("Close"))
+        if close <= 0:
+            continue
+        change = to_float(r.get("Change"))
+        prev_close = close - change
+        change_pct = round((change / prev_close) * 100, 2) if prev_close > 0 else 0.0
+        volume_lots = int(round(to_float(r.get("TradingShares")) / 1000.0))
+        turnover_yi = round(to_float(r.get("TransactionAmount")) / 1e8, 2)
+
+        val = val_map.get(code, {})
+        inst = inst_map.get(code, {"foreign": 0, "trust": 0, "dealer": 0, "instTotal": 0})
+        sector = "ETF" if code.startswith("00") else SECTOR_HINT.get(code, "上櫃一般")
+
+        stocks.append({
+            "code": code,
+            "name": str(r.get("CompanyName", "")).strip(),
+            "market": "TPEx",
+            "sector": sector,
+            "open": round(to_float(r.get("Open")), 2),
+            "high": round(to_float(r.get("High")), 2),
+            "low": round(to_float(r.get("Low")), 2),
+            "close": round(close, 2),
+            "change": round(change, 2),
+            "changePct": change_pct,
+            "volume": volume_lots,
+            "turnover": turnover_yi,
+            "pe": round(val.get("pe", 0.0), 2),
+            "yield": round(val.get("yield", 0.0), 2),
+            "pb": round(val.get("pb", 0.0), 2),
+            **inst,
+        })
+
+    print(f"[INFO] TPEx parsed {len(stocks)} stocks")
+    return stocks
+
+
+def main() -> None:
+    trade_date, twse_stocks = fetch_twse_stocks()
+    tpex_stocks = fetch_tpex_stocks()
+    all_stocks = twse_stocks + tpex_stocks
+
+    if not all_stocks:
+        raise RuntimeError("No stock data fetched from TWSE or TPEx; aborting write.")
+
+    all_stocks.sort(key=lambda x: x["volume"], reverse=True)
+    out_path = Path(__file__).resolve().parent.parent / "data" / "stocks.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "trade_date": trade_date,
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "source": "TWSE OpenAPI & TPEx OpenAPI",
+        "is_demo": False,
+        "count": len(all_stocks),
+        "stocks": all_stocks,
+    }
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"[OK] Saved {len(all_stocks)} stocks to {out_path}")
+
+
+if __name__ == "__main__":
+    main()
