@@ -3329,7 +3329,14 @@
           }
           return null;
         }).filter(Boolean).sort((a, b) => a.time.localeCompare(b.time));
-        if (rows.length) return { bars: rows, isDemo: false };
+        if (rows.length) {
+          for (let i = 1; i < rows.length - 1; i++) {
+            const pc = Number(rows[i - 1].close);
+            const cc = Number(rows[i].close);
+            if (pc > 0 && cc > 0) rows[i].pct = Number((((cc - pc) / pc) * 100).toFixed(2));
+          }
+          return { bars: rows, isDemo: false };
+        }
       }
       if (state.meta && state.meta.is_demo) return { bars: buildDemoCandles(s, 65), isDemo: true };
       // Real site with only today's bar loaded so far
@@ -3542,7 +3549,7 @@
         layout: { background: { color: bg }, textColor: txt, fontSize: 10 },
         grid: { vertLines: { color: grid }, horzLines: { color: grid } },
         rightPriceScale: { borderColor: grid },
-        timeScale: { borderColor: grid, timeVisible: false },
+        timeScale: { borderColor: grid, timeVisible: false, rightOffset: 4 },
         crosshair: { mode: 1 }
       });
       const subChart = window.LightweightCharts.createChart(subBox, {
@@ -3550,7 +3557,7 @@
         layout: { background: { color: bg }, textColor: txt, fontSize: 10 },
         grid: { vertLines: { color: grid }, horzLines: { color: grid } },
         rightPriceScale: { borderColor: grid },
-        timeScale: { borderColor: grid, visible: false },
+        timeScale: { borderColor: grid, visible: false, rightOffset: 4 },
         crosshair: { mode: 1 }
       });
       state.lwcMain = mainChart;
@@ -3566,9 +3573,15 @@
 
       if (state.kOverlays.flags) {
         const markers = [];
-        bars.forEach((b) => {
-          if (b.pct >= 9.5) markers.push({ time: b.time, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: '漲停' });
-          if (b.vip >= state.vipThreshold) markers.push({ time: b.time, position: 'belowBar', color: '#6366f1', shape: 'arrowUp', text: `VIP+${b.vip}` });
+        bars.forEach((b, idx) => {
+          const prevC = idx > 0 ? Number(bars[idx - 1].close) : 0;
+          const effPct = (idx === bars.length - 1) ? Number(b.pct) : (prevC > 0 ? ((b.close - prevC) / prevC) * 100 : Number(b.pct));
+          if (effPct >= 9.45 && effPct <= 11.5 && b.close >= b.open * 0.999) {
+            markers.push({ time: b.time, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: '漲停' });
+          }
+          if (b.vip >= state.vipThreshold) {
+            markers.push({ time: b.time, position: 'belowBar', color: '#6366f1', shape: 'arrowUp', text: `VIP+${b.vip}` });
+          }
         });
         if (markers.length && typeof candle.setMarkers === 'function') candle.setMarkers(markers);
       }
