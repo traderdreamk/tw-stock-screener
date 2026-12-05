@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v3.6 — 動能鎖漲停 × 21大VIP分點 × 注意/處置雷達 × ETF精準配息月曆與預告
+台股智選 TW-Screener v4.0 — 全功能旗艦自用版（90日K線 × 當沖比 × 集保大戶 × 月營收 × 多日連買 × 分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -12,8 +12,11 @@ ETF 專屬自動抓取（四源合一）：
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import json
+import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -441,7 +444,25 @@ def fetch_etf_dividends_1y(trade_date_iso: str) -> dict[str, dict[str, dict[str,
             if ex_iso > trade_date_iso or val > 0:
                 if _record_div(raw_map, row[idx_code], ex_iso, val, trade_date_iso, allow_zero_future=True):
                     cnt_48 += 1
-    print(f"[INFO] TWSE TWT48U upcoming ETF rows={cnt_48}, final unique ETFs={len(raw_map)}")
+    print(f"[INFO] TWSE TWT48U upcoming ETF rows={cnt_48}, unique ETFs={len(raw_map)}")
+
+    # 5. 上櫃除權除息預告表 (TPEx OpenAPI tpex_exright_prepost — 補齊上櫃債券 ETF 預告)
+    res_tpex_pre = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost")
+    cnt_tpex_pre = 0
+    if isinstance(res_tpex_pre, list):
+        for r in res_tpex_pre:
+            if not isinstance(r, dict):
+                continue
+            code = str(r.get("SecuritiesCompanyCode") or r.get("Code") or r.get("證券代號") or "").strip()
+            if not code.startswith("00"):
+                continue
+            ex_raw = r.get("ExdividendDate") or r.get("ExDate") or r.get("Date") or r.get("除權除息日期") or ""
+            div_raw = r.get("CashDividend") or r.get("Dividend") or r.get("現金股利") or 0
+            ex_iso = parse_tw_date_iso(ex_raw)
+            if ex_iso and (ex_iso > trade_date_iso or to_float(div_raw) > 0):
+                if _record_div(raw_map, code, ex_iso, to_float(div_raw), trade_date_iso, allow_zero_future=True):
+                    cnt_tpex_pre += 1
+    print(f"[INFO] TPEx prepost ETF rows={cnt_tpex_pre}, final unique ETFs={len(raw_map)}")
     return raw_map
 
 
@@ -884,41 +905,305 @@ def fetch_tpex_stocks(ind_map: dict[str, str]) -> list[dict[str, Any]]:
     return stocks
 
 
-def update_history_and_compute_momentum(trade_date: str, stocks: list[dict[str, Any]], data_dir: Path) -> int:
-    hist_path = data_dir / "history.json"
-    history: dict[str, Any] = {"dates": [], "series": {}}
-    if hist_path.exists():
-        try:
-            history = json.loads(hist_path.read_text(encoding="utf-8"))
-        except Exception:
-            history = {"dates": [], "series": {}}
+MAX_HISTORY_DAYS = 90
+MAX_CHIPS_DAYS = 20
+MAX_TDCC_WEEKS = 8
+BACKTEST_MIN_LOTS = 500
 
-    dates: list[str] = history.get("dates", [])
-    series: dict[str, list[list[Any]]] = history.get("series", {})
-    if trade_date not in dates:
-        dates.append(trade_date)
-    dates = sorted(set(dates))[-25:]
-    valid_dates = set(dates)
+
+def fetch_monthly_revenue() -> dict[str, dict[str, Any]]:
+    """抓取 TWSE (t187ap05_L) 與 TPEx (mopsfin_t187ap05_O) 官方免費最新一期月營收 YoY / MoM。"""
+    rev_map: dict[str, dict[str, Any]] = {}
+    endpoints = [
+        ("TWSE", "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"),
+        ("TPEx", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"),
+    ]
+    for label, url in endpoints:
+        rows = safe_get_json(url)
+        if not isinstance(rows, list):
+            continue
+        cnt = 0
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            code = str(r.get("公司代號") or r.get("SecuritiesCompanyCode") or "").strip()
+            if not code or not is_valid_symbol(code):
+                continue
+            ym_raw = re.sub(r"\D", "", str(r.get("資料年月") or ""))
+            ym_fmt = ""
+            if len(ym_raw) == 5:
+                ym_fmt = f"{int(ym_raw[:3]) + 1911:04d}-{ym_raw[3:5]}"
+            elif len(ym_raw) == 6:
+                ym_fmt = f"{ym_raw[:4]}-{ym_raw[4:6]}"
+            mom = to_float(r.get("營業收入-上月比較增減(%)"))
+            yoy = to_float(r.get("營業收入-去年同月增減(%)"))
+            cum_yoy = to_float(r.get("累計營業收入-前期比較增減(%)"))
+            rev_k = to_float(r.get("營業收入-當月營收"))
+            rev_map[code] = {
+                "revYm": ym_fmt,
+                "revYi": round(rev_k / 1e5, 2),  # 仟元 -> 億元
+                "revMom": round(mom, 2),
+                "revYoy": round(yoy, 2),
+                "revCumYoy": round(cum_yoy, 2),
+            }
+            cnt += 1
+        print(f"[INFO] {label} monthly revenue loaded: {cnt} stocks")
+    return rev_map
+
+
+def fetch_twse_day_trade(trade_date_iso: str) -> dict[str, dict[str, Any]]:
+    """抓取 TWSE 每日當日沖銷交易統計 (TWTB4U)，自動回退最多 5 天以防早班尚未公布。"""
+    base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
+    payload = None
+    used_ymd = ""
+    for offset in range(5):
+        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
+        res = safe_get_json(
+            "https://www.twse.com.tw/exchangeReport/TWTB4U",
+            params={"response": "json", "date": ymd, "selectType": "All"},
+        )
+        if isinstance(res, dict) and str(res.get("stat", "")).upper() == "OK":
+            tables = res.get("tables") or []
+            if tables and any(tb.get("data") for tb in tables):
+                payload = res
+                used_ymd = ymd
+                break
+            if res.get("data"):
+                payload = res
+                used_ymd = ymd
+                break
+        time.sleep(1.0)
+    if not payload:
+        print("[INFO] TWSE TWTB4U day-trade data not available yet.")
+        return {}
+
+    tables = payload.get("tables") or []
+    if tables:
+        target = max(tables, key=lambda tb: len(tb.get("data") or []))
+        fields = target.get("fields") or []
+        data_rows = target.get("data") or []
+    else:
+        fields = payload.get("fields") or []
+        data_rows = payload.get("data") or []
+
+    idx_code = next((i for i, f in enumerate(fields) if "代號" in f), 0)
+    idx_shares = next((i for i, f in enumerate(fields) if "成交股數" in f), 3)
+    dt_map: dict[str, dict[str, Any]] = {}
+    for row in data_rows:
+        if len(row) <= max(idx_code, idx_shares):
+            continue
+        code = str(row[idx_code]).strip()
+        if not is_valid_symbol(code):
+            continue
+        shares = to_float(row[idx_shares])
+        if shares > 0:
+            dt_map[code] = {"dayTradeLots": int(round(shares / 1000.0)), "dayTradeDate": used_ymd}
+    print(f"[INFO] TWSE TWTB4U day-trade ({used_ymd}) loaded: {len(dt_map)} symbols")
+    return dt_map
+
+
+def fetch_tdcc_big_holders(data_dir: Path) -> dict[str, dict[str, Any]]:
+    """抓取集保結算所每週公開 CSV (400張/1000張大戶持股比與股東人數)，滾動存 8 週計算週增減。"""
+    tdcc_path = data_dir / "tdcc_history.json"
+    store: dict[str, Any] = {"weeks": [], "series": {}}
+    if tdcc_path.exists():
+        try:
+            store = json.loads(tdcc_path.read_text(encoding="utf-8"))
+        except Exception:
+            store = {"weeks": [], "series": {}}
+
+    latest_week = ""
+    current_snap: dict[str, list[Any]] = {}  # code -> [big400Pct, big1000Pct, holders]
+    try:
+        resp = requests.get("https://smart.tdcc.com.tw/opendata/getOD.ashx?id=1-5", headers=HEADERS, timeout=40)
+        if resp.status_code == 200 and len(resp.text) > 5000:
+            reader = csv.reader(io.StringIO(resp.text.lstrip("\ufeff")))
+            header = next(reader, [])
+            if len(header) >= 6:
+                agg: dict[str, dict[str, float]] = {}
+                for row in reader:
+                    if len(row) < 6:
+                        continue
+                    w_date = parse_tw_date_iso(row[0])
+                    code = row[1].strip()
+                    if not code or not is_valid_symbol(code):
+                        continue
+                    if w_date and not latest_week:
+                        latest_week = w_date
+                    lvl = int(round(to_float(row[2])))
+                    holders = to_float(row[3])
+                    pct = to_float(row[5])
+                    if lvl == 16:  # 差異數調整列略過
+                        continue
+                    b = agg.setdefault(code, {"b400": 0.0, "b1000": 0.0, "h_sum": 0.0, "h_tot": 0.0})
+                    if lvl in (12, 13, 14, 15):
+                        b["b400"] += pct
+                    if lvl == 15:
+                        b["b1000"] += pct
+                    if 1 <= lvl <= 15:
+                        b["h_sum"] += holders
+                    elif lvl == 17:
+                        b["h_tot"] = holders
+                for code, b in agg.items():
+                    h_final = int(round(b["h_tot"] if b["h_tot"] > 0 else b["h_sum"]))
+                    current_snap[code] = [round(b["b400"], 2), round(b["b1000"], 2), h_final]
+    except Exception as exc:
+        print(f"[WARN] TDCC big holders fetch skipped: {exc}")
+
+    weeks: list[str] = list(store.get("weeks", []))
+    series: dict[str, dict[str, list[Any]]] = store.get("series", {})
+    if latest_week and current_snap:
+        if latest_week not in weeks:
+            weeks.append(latest_week)
+        weeks = sorted(set(weeks))[-MAX_TDCC_WEEKS:]
+        valid_w = set(weeks)
+        for code, vals in current_snap.items():
+            entry = {k: v for k, v in series.get(code, {}).items() if k in valid_w}
+            entry[latest_week] = vals
+            series[code] = entry
+        # 清理舊週
+        for code in list(series.keys()):
+            if code not in current_snap:
+                series[code] = {k: v for k, v in series[code].items() if k in valid_w}
+                if not series[code]:
+                    del series[code]
+        tdcc_path.write_text(json.dumps({"weeks": weeks, "series": series}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"[INFO] TDCC big holders ({latest_week}) loaded: {len(current_snap)} symbols (stored {len(weeks)} weeks)")
+    else:
+        print(f"[INFO] TDCC big holders using cached weeks={len(weeks)}")
+
+    result: dict[str, dict[str, Any]] = {}
+    if not weeks:
+        return result
+    cur_w = weeks[-1]
+    prev_w = weeks[-2] if len(weeks) >= 2 else ""
+    for code, entry in series.items():
+        cur_v = entry.get(cur_w)
+        if not cur_v:
+            continue
+        prev_v = entry.get(prev_w) if prev_w else None
+        result[code] = {
+            "tdccDate": cur_w,
+            "big400Pct": cur_v[0],
+            "big400Chg": round(cur_v[0] - prev_v[0], 2) if prev_v else 0.0,
+            "big1000Pct": cur_v[1],
+            "big1000Chg": round(cur_v[1] - prev_v[1], 2) if prev_v else 0.0,
+            "holders": cur_v[2],
+            "holderChg": int(cur_v[2] - prev_v[2]) if prev_v else 0,
+        }
+    return result
+
+
+def _load_history_v2(hist_path: Path) -> tuple[list[str], dict[str, dict[str, list[Any]]]]:
+    """載入 data/history.json，自動相容舊版 v1 ([date,c,o,v,pct]) 與新版 v2 ([di,o,h,l,c,v,pct,vip])。"""
+    if not hist_path.exists():
+        return [], {}
+    try:
+        raw = json.loads(hist_path.read_text(encoding="utf-8"))
+    except Exception:
+        return [], {}
+    old_dates: list[str] = raw.get("dates", [])
+    old_series: dict[str, list[list[Any]]] = raw.get("series", {})
+    by_code: dict[str, dict[str, list[Any]]] = {}
+    is_v2 = raw.get("v") == 2
+    for code, rows in old_series.items():
+        dmap: dict[str, list[Any]] = {}
+        for r in rows:
+            if not r:
+                continue
+            if is_v2 and isinstance(r[0], int) and 0 <= r[0] < len(old_dates):
+                d_str = old_dates[r[0]]
+                o, h, l, c, v, pct = r[1], r[2], r[3], r[4], r[5], r[6]
+                vip = r[7] if len(r) > 7 else 0
+                dmap[d_str] = [o, h, l, c, v, pct, vip]
+            elif isinstance(r[0], str) and len(r) >= 5:
+                d_str = r[0]
+                c, o, v, pct = r[1], r[2], r[3], r[4]
+                h, l = max(o, c), min(o, c)
+                dmap[d_str] = [o, h, l, c, v, pct, 0]
+        if dmap:
+            by_code[code] = dmap
+    return old_dates, by_code
+
+
+def _compute_rsi14(closes: list[float]) -> float:
+    if len(closes) < 15:
+        return 0.0
+    gains, losses = [], []
+    for i in range(1, len(closes)):
+        diff = closes[i] - closes[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_g = sum(gains[:14]) / 14.0
+    avg_l = sum(losses[:14]) / 14.0
+    for i in range(14, len(gains)):
+        avg_g = (avg_g * 13.0 + gains[i]) / 14.0
+        avg_l = (avg_l * 13.0 + losses[i]) / 14.0
+    if avg_l == 0:
+        return 100.0
+    rs = avg_g / avg_l
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
+def _compute_kd9(highs: list[float], lows: list[float], closes: list[float]) -> tuple[float, float]:
+    if len(closes) < 9:
+        return 0.0, 0.0
+    k, d = 50.0, 50.0
+    for i in range(8, len(closes)):
+        hh = max(highs[i - 8 : i + 1])
+        ll = min(lows[i - 8 : i + 1])
+        rsv = ((closes[i] - ll) / (hh - ll) * 100.0) if hh > ll else 50.0
+        k = (2.0 / 3.0) * k + (1.0 / 3.0) * rsv
+        d = (2.0 / 3.0) * d + (1.0 / 3.0) * k
+    return round(k, 1), round(d, 1)
+
+
+def update_history_and_compute_momentum(
+    trade_date: str,
+    stocks: list[dict[str, Any]],
+    stock_vip_map: dict[str, dict[str, Any]],
+    data_dir: Path,
+) -> tuple[int, dict[str, dict[str, list[Any]]]]:
+    """更新 90 日精簡索引 OHLCV K線檔 (v2)，並計算均線、量比、漲停連板、RSI14、KD9。"""
+    hist_path = data_dir / "history.json"
+    old_dates, by_code = _load_history_v2(hist_path)
+
+    all_dates = set(old_dates)
+    all_dates.add(trade_date)
+    dates = sorted(all_dates)[-MAX_HISTORY_DAYS:]
+    date_to_idx = {d: i for i, d in enumerate(dates)}
 
     for s in stocks:
         code = s["code"]
-        rec = [trade_date, s["close"], s["open"], s["volume"], s["changePct"]]
-        arr = [x for x in series.get(code, []) if x[0] in valid_dates and x[0] != trade_date]
-        arr.append(rec)
-        arr.sort(key=lambda x: x[0])
-        series[code] = arr
+        o = s["open"] if s["open"] > 0 else s["close"]
+        h = max(s["high"], o, s["close"])
+        l = min(s["low"] if s["low"] > 0 else s["close"], o, s["close"])
+        vip_net = stock_vip_map.get(code, {}).get("netLots", 0)
 
-        last5 = arr[-5:]
-        ma5 = round(sum(x[1] for x in last5) / len(last5), 2) if last5 else s["close"]
+        dmap = by_code.setdefault(code, {})
+        dmap[trade_date] = [round(o, 2), round(h, 2), round(l, 2), round(s["close"], 2), int(s["volume"]), round(s["changePct"], 2), int(vip_net)]
+        ordered_dates = [d for d in dates if d in dmap]
+        dmap_trim = {d: dmap[d] for d in ordered_dates}
+        by_code[code] = dmap_trim
+
+        arr = [dmap_trim[d] for d in ordered_dates]
+        closes = [x[3] for x in arr]
+        highs = [x[1] for x in arr]
+        lows = [x[2] for x in arr]
+
+        ma5 = round(sum(closes[-5:]) / len(closes[-5:]), 2) if closes else s["close"]
         s["ma5"] = ma5
+        s["ma10"] = round(sum(closes[-10:]) / len(closes[-10:]), 2) if len(closes) >= 10 else 0.0
+        s["ma20"] = round(sum(closes[-20:]) / len(closes[-20:]), 2) if len(closes) >= 20 else 0.0
+        s["ma60"] = round(sum(closes[-60:]) / len(closes[-60:]), 2) if len(closes) >= 60 else 0.0
         s["aboveMa5"] = s["close"] >= ma5
 
-        prev_vols = [x[3] for x in arr[:-1][-5:] if x[3] > 0]
+        prev_vols = [x[4] for x in arr[:-1][-5:] if x[4] > 0]
         s["volRatio"] = round(s["volume"] / (sum(prev_vols) / len(prev_vols)), 2) if prev_vols else 0.0
 
         streak = 0
         for x in reversed(arr):
-            if x[4] >= 9.5:
+            if x[5] >= 9.5:
                 streak += 1
             else:
                 break
@@ -927,7 +1212,7 @@ def update_history_and_compute_momentum(trade_date: str, stocks: list[dict[str, 
         prev_day = arr[-2] if len(arr) >= 2 else None
         s["isFirstLimitUp"] = (
             s["changePct"] >= 9.5 and streak == 1
-            and (prev_day is None or prev_day[4] < 9.5)
+            and (prev_day is None or prev_day[5] < 9.5)
             and (s["volRatio"] >= 1.5 or s["volume"] >= 1500)
         )
 
@@ -935,12 +1220,207 @@ def update_history_and_compute_momentum(trade_date: str, stocks: list[dict[str, 
         if s["changePct"] >= 9.5 and len(arr) >= 3:
             p1, p2 = arr[-2], arr[-3]
             earlier = arr[-5:-2]
-            if any(x[4] >= 9.5 for x in earlier) and ((p1[1] < p1[2] or p1[4] < 0) or (p2[1] < p2[2] or p2[4] < 0)):
+            if any(x[5] >= 9.5 for x in earlier) and ((p1[3] < p1[0] or p1[5] < 0) or (p2[3] < p2[0] or p2[5] < 0)):
                 jin_bao_yin = True
         s["isJinBaoYin"] = jin_bao_yin
 
-    hist_path.write_text(json.dumps({"dates": dates, "series": series}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    return len(dates)
+        s["rsi14"] = _compute_rsi14(closes)
+        k9, d9 = _compute_kd9(highs, lows, closes)
+        s["k9"], s["d9"] = k9, d9
+
+    # 寫出精簡索引格式 v2（大幅縮小體積，利於 GitHub Pages 秒開）
+    compact_series: dict[str, list[list[Any]]] = {}
+    for code, dmap in by_code.items():
+        rows = [[date_to_idx[d], *dmap[d]] for d in dates if d in dmap]
+        if rows:
+            compact_series[code] = rows
+
+    hist_path.write_text(
+        json.dumps({"v": 2, "dates": dates, "series": compact_series}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    print(f"[INFO] history.json v2 saved: {len(dates)} trading days, {len(compact_series)} symbols")
+    return len(dates), by_code
+
+
+def _calc_streak(vals: list[int]) -> int:
+    """回傳連買(+N)或連賣(-N)天數。"""
+    if not vals or vals[-1] == 0:
+        return 0
+    sign = 1 if vals[-1] > 0 else -1
+    cnt = 0
+    for v in reversed(vals):
+        if (v > 0 and sign > 0) or (v < 0 and sign < 0):
+            cnt += 1
+        else:
+            break
+    return cnt * sign
+
+
+def update_chips_and_backtest(
+    trade_date: str,
+    stocks: list[dict[str, Any]],
+    brokers_payload: dict[str, Any],
+    hist_by_code: dict[str, dict[str, list[Any]]],
+    data_dir: Path,
+) -> None:
+    """累積近 20 日法人/VIP 籌碼算連買與 5 日累計，並自動回測 21 分點重押(>=500張)隔日勝率。"""
+    chips_path = data_dir / "chips_history.json"
+    store: dict[str, Any] = {"dates": [], "inst": {}, "branchBuys": {}}
+    if chips_path.exists():
+        try:
+            store = json.loads(chips_path.read_text(encoding="utf-8"))
+        except Exception:
+            store = {"dates": [], "inst": {}, "branchBuys": {}}
+
+    dates = sorted(set(store.get("dates", []) + [trade_date]))[-MAX_CHIPS_DAYS:]
+    valid_d = set(dates)
+    inst_store: dict[str, dict[str, list[int]]] = store.get("inst", {})
+    branch_store: dict[str, dict[str, list[list[Any]]]] = store.get("branchBuys", {})
+
+    # 記錄今日法人與 VIP 淨買賣超（只保留有量變化或 VIP 參與的標的節省空間）
+    for s in stocks:
+        code = s["code"]
+        entry = {d: v for d, v in inst_store.get(code, {}).items() if d in valid_d}
+        f, t, tot, vn = int(s["foreign"]), int(s["trust"]), int(s["instTotal"]), int(s.get("vipNetLots", 0))
+        if f or t or tot or vn or entry:
+            entry[trade_date] = [f, t, tot, vn]
+            inst_store[code] = entry
+
+        ordered = [entry[d] for d in dates if d in entry]
+        s["foreignStreak"] = _calc_streak([x[0] for x in ordered])
+        s["trustStreak"] = _calc_streak([x[1] for x in ordered])
+        s["instStreak"] = _calc_streak([x[2] for x in ordered])
+        s["vipStreak"] = _calc_streak([x[3] for x in ordered])
+        s["vip5dNet"] = sum(x[3] for x in ordered[-5:])
+
+    # 記錄今日 21 分點 >=500 張重押名單供隔日回測
+    b_date = brokers_payload.get("trade_date") or trade_date
+    day_heavy: dict[str, list[list[Any]]] = {}
+    for br in brokers_payload.get("branches", []):
+        picks = [[it["code"], int(it["net"])] for it in br.get("buy", []) if int(it.get("net", 0)) >= BACKTEST_MIN_LOTS]
+        if picks:
+            day_heavy[br["name"]] = picks
+    if day_heavy:
+        branch_store[b_date] = day_heavy
+    branch_store = {d: v for d, v in branch_store.items() if d in valid_d}
+
+    chips_path.write_text(
+        json.dumps({"dates": dates, "inst": inst_store, "branchBuys": branch_store}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+    # 計算 21 分點隔日 (T+1) 勝率回測
+    all_hist_dates = sorted({d for dmap in hist_by_code.values() for d in dmap.keys()})
+    next_date_map = {all_hist_dates[i]: all_hist_dates[i + 1] for i in range(len(all_hist_dates) - 1)}
+
+    stats: dict[str, dict[str, Any]] = {
+        name: {"name": name, "role": role, "samples": 0, "winClose": 0, "winOpen": 0, "sumOpenPct": 0.0, "sumClosePct": 0.0}
+        for name, _, _, role in VIP_BROKERS_CONFIG
+    }
+    evaluated_days = 0
+    for d, bmap in sorted(branch_store.items()):
+        nd = next_date_map.get(d)
+        if not nd:
+            continue
+        evaluated_days += 1
+        for bname, picks in bmap.items():
+            st = stats.get(bname)
+            if not st:
+                continue
+            for code, _lots in picks:
+                r0 = hist_by_code.get(code, {}).get(d)
+                r1 = hist_by_code.get(code, {}).get(nd)
+                if not r0 or not r1 or r0[3] <= 0:
+                    continue
+                c0 = float(r0[3])
+                o1, c1 = float(r1[0]), float(r1[3])
+                open_pct = ((o1 - c0) / c0) * 100.0
+                close_pct = ((c1 - c0) / c0) * 100.0
+                st["samples"] += 1
+                st["sumOpenPct"] += open_pct
+                st["sumClosePct"] += close_pct
+                if open_pct > 0:
+                    st["winOpen"] += 1
+                if close_pct > 0:
+                    st["winClose"] += 1
+
+    out_rows = []
+    for st in stats.values():
+        n = st["samples"]
+        out_rows.append({
+            "name": st["name"],
+            "role": st["role"],
+            "samples": n,
+            "winOpenRate": round((st["winOpen"] / n) * 100, 1) if n > 0 else 0.0,
+            "winCloseRate": round((st["winClose"] / n) * 100, 1) if n > 0 else 0.0,
+            "avgOpenPct": round(st["sumOpenPct"] / n, 2) if n > 0 else 0.0,
+            "avgClosePct": round(st["sumClosePct"] / n, 2) if n > 0 else 0.0,
+        })
+    out_rows.sort(key=lambda x: (x["samples"] > 0, x["winCloseRate"], x["samples"]), reverse=True)
+    bt_payload = {
+        "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
+        "min_lots": BACKTEST_MIN_LOTS,
+        "evaluated_days": evaluated_days,
+        "tracked_chip_days": len(branch_store),
+        "branches": out_rows,
+    }
+    (data_dir / "backtest.json").write_text(json.dumps(bt_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"[INFO] chips_history ({len(dates)}d) & backtest.json ({evaluated_days} eval days) saved.")
+
+
+def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> None:
+    """選用免費推播：若有設定 GitHub Secrets (Telegram / Discord)，自動發送今日盤後重點摘要。"""
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    dc_hook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    site_url = os.environ.get("SITE_URL", "https://traderdreamk.github.io/tw-stock-screener/").strip()
+    if not ((tg_token and tg_chat) or dc_hook):
+        print("[INFO] Notifications not configured; skipping.")
+        return
+
+    normal = [s for s in all_stocks if not s["code"].startswith("00")]
+    limit_ups = [s for s in normal if s["changePct"] >= 9.5]
+    first_lus = [s for s in normal if s.get("isFirstLimitUp")][:5]
+    vip_multi = sorted(
+        [s for s in normal if sum(1 for b in s.get("vipBuyBrokers", []) if b["net"] >= BACKTEST_MIN_LOTS) >= 2],
+        key=lambda x: x.get("vipNetLots", 0),
+        reverse=True,
+    )[:5]
+
+    lines = [
+        f"📊 台股智選 v4.0 盤後戰報（{trade_date}）",
+        f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
+    ]
+    if vip_multi:
+        lines.append("\n🔥 VIP ≥500張 多分點合買 Top5：")
+        for s in vip_multi:
+            cnt = sum(1 for b in s["vipBuyBrokers"] if b["net"] >= BACKTEST_MIN_LOTS)
+            lines.append(f"  - {s['code']} {s['name']} ({s['changePct']:+.2f}%)｜{cnt}家合買 +{s['vipNetLots']:,}張")
+    if first_lus:
+        lines.append("\n⚡ 底部放量首根漲停：")
+        for s in first_lus:
+            lines.append(f"  - {s['code']} {s['name']} 收 {s['close']:.2f}｜量 {s['volume']:,}張")
+    lines.append(f"\n🔗 開啟戰情室：{site_url}")
+    msg = "\n".join(lines)
+
+    if tg_token and tg_chat:
+        try:
+            requests.post(
+                f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                json={"chat_id": tg_chat, "text": msg, "disable_web_page_preview": True},
+                timeout=15,
+            )
+            print("[INFO] Telegram summary sent.")
+        except Exception as exc:
+            print(f"[WARN] Telegram notify failed: {exc}")
+
+    if dc_hook:
+        try:
+            requests.post(dc_hook, json={"content": msg}, timeout=15)
+            print("[INFO] Discord summary sent.")
+        except Exception as exc:
+            print(f"[WARN] Discord notify failed: {exc}")
 
 
 def main() -> None:
@@ -954,14 +1434,19 @@ def main() -> None:
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
-    history_days = update_history_and_compute_momentum(trade_date, all_stocks, data_dir)
 
+    # 先抓 VIP 21 分點，讓 history.json K線也能直接標記當日 VIP 淨買賣超
     brokers_payload, stock_vip_map = fetch_vip_brokers(trade_date)
     (data_dir / "brokers.json").write_text(json.dumps(brokers_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    history_days, hist_by_code = update_history_and_compute_momentum(trade_date, all_stocks, stock_vip_map, data_dir)
 
     notice_map, disposal_map = fetch_notice_and_disposal()
     etf_div_map = fetch_etf_dividends_1y(trade_date)
     etf_nav_map = fetch_etf_nav_premium()
+    rev_map = fetch_monthly_revenue()
+    daytrade_map = fetch_twse_day_trade(trade_date)
+    tdcc_map = fetch_tdcc_big_holders(data_dir)
 
     for s in all_stocks:
         code = s["code"]
@@ -976,7 +1461,26 @@ def main() -> None:
         s["isDisposal"] = code in disposal_map
         s["disposalInfo"] = disposal_map.get(code, "")
 
-        # ETF 專屬資料補齊：精準配息頻率、除息月份、單次配息、近一年明細、官方預告與折溢價
+        # 月營收 YoY / MoM
+        rv = rev_map.get(code)
+        if rv:
+            s.update(rv)
+
+        # 當沖比 (%)
+        dt = daytrade_map.get(code)
+        if dt and s["volume"] > 0:
+            s["dayTradeLots"] = dt["dayTradeLots"]
+            s["dayTradeRatio"] = round(min(100.0, (dt["dayTradeLots"] / s["volume"]) * 100.0), 1)
+        else:
+            s["dayTradeLots"] = 0
+            s["dayTradeRatio"] = 0.0
+
+        # 集保 400張 / 1000張 大戶持股比與週變化
+        td = tdcc_map.get(code)
+        if td:
+            s.update(td)
+
+        # ETF 專屬資料補齊
         if code.startswith("00"):
             ninfo = etf_nav_map.get(code, {})
             etf_fields = build_etf_dividend_fields(
@@ -991,22 +1495,31 @@ def main() -> None:
             s["etfNav"] = ninfo.get("nav", 0.0)
             s["etfPremium"] = ninfo.get("premium", 0.0)
 
+    # 多日連買統計 + 21 分點隔日勝率回測
+    update_chips_and_backtest(trade_date, all_stocks, brokers_payload, hist_by_code, data_dir)
+
     all_stocks.sort(key=lambda x: (x["changePct"], x["turnover"]), reverse=True)
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "source": "TWSE OpenAPI, TPEx OpenAPI, MIS ETF NAV & 21 VIP Brokers",
+        "version": "4.0",
+        "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & 21 VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
         "vip_broker_count": len(brokers_payload["branches"]),
         "vip_unit": "張",
         "notice_count": len(notice_map),
         "disposal_count": len(disposal_map),
+        "rev_count": len(rev_map),
+        "daytrade_count": len(daytrade_map),
+        "tdcc_count": len(tdcc_map),
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs with full ETF dividends & NAV.")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v4.0 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}).")
+
+    send_notifications(trade_date, all_stocks)
 
 
 if __name__ == "__main__":
