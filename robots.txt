@@ -1,0 +1,3 @@
+# Block search engines and crawlers from indexing this private personal tool
+User-agent: *
+Disallow: /
