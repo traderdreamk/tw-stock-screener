@@ -855,14 +855,87 @@ def fetch_tpex_margin() -> dict[str, dict[str, int]]:
     return result
 
 
+def _fetch_twse_mi_index_latest() -> tuple[str, list[dict[str, Any]]]:
+    """Primary TWSE close source: RWD MI_INDEX (updates ~14:15 TW; avoids stale OpenAPI STOCK_DAY_ALL cache)."""
+    now_tw = datetime.now(TZ_TW)
+    for offset in range(7):
+        dt = now_tw - timedelta(days=offset)
+        if dt.weekday() >= 5:
+            continue
+        ymd = dt.strftime("%Y%m%d")
+        res = safe_get_json(
+            "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX",
+            params={"response": "json", "date": ymd, "type": "ALLBUT0999"},
+        )
+        if not isinstance(res, dict) or res.get("stat") != "OK":
+            continue
+        tb = next(
+            (
+                t for t in (res.get("tables") or [])
+                if t.get("data") and len(t.get("data")) > 500 and len(t.get("fields") or []) >= 11
+                and "證券代號" in str((t.get("fields") or [""])[0])
+            ),
+            None,
+        )
+        if not tb:
+            continue
+        iso = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:8]}"
+        rows: list[dict[str, Any]] = []
+        for r in tb["data"]:
+            if len(r) < 11:
+                continue
+            code = str(r[0]).strip()
+            name = str(r[1]).strip()
+            sign_raw = str(r[9])
+            diff = to_float(r[10])
+            if "-" in sign_raw and "+" not in sign_raw:
+                chg = -abs(diff)
+            elif "+" in sign_raw:
+                chg = abs(diff)
+            else:
+                chg = 0.0
+            close_v = to_float(r[8])
+            open_v = to_float(r[5]) or close_v
+            high_v = to_float(r[6]) or close_v
+            low_v = to_float(r[7]) or close_v
+            rows.append({
+                "Date": ymd,
+                "Code": code,
+                "Name": name,
+                "TradeVolume": r[2],
+                "TradeValue": r[4],
+                "OpeningPrice": open_v,
+                "HighestPrice": high_v,
+                "LowestPrice": low_v,
+                "ClosingPrice": close_v,
+                "Change": chg,
+            })
+        if rows:
+            print(f"[INFO] TWSE MI_INDEX loaded: {iso} ({len(rows)} rows)")
+            return iso, rows
+    return "", []
+
+
 def fetch_twse_stocks(ind_map: dict[str, str]) -> tuple[str, list[dict[str, Any]]]:
-    day_rows = safe_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") or []
+    mi_date, mi_rows = _fetch_twse_mi_index_latest()
+    oa_rows = safe_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL") or []
+    oa_date = roc_to_iso(oa_rows[0].get("Date", "")) if oa_rows else ""
+
+    if mi_rows and (not oa_date or mi_date >= oa_date):
+        trade_date, day_rows = mi_date, mi_rows
+        if oa_date and mi_date > oa_date:
+            print(f"[INFO] Preferring fresher TWSE MI_INDEX ({mi_date}) over stale OpenAPI STOCK_DAY_ALL ({oa_date}).")
+    elif oa_rows:
+        trade_date, day_rows = oa_date or datetime.now(TZ_TW).strftime("%Y-%m-%d"), oa_rows
+        print(f"[INFO] TWSE OpenAPI STOCK_DAY_ALL loaded: {trade_date} ({len(day_rows)} rows)")
+    else:
+        trade_date, day_rows = datetime.now(TZ_TW).strftime("%Y-%m-%d"), []
+
     val_rows = safe_get_json("https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL") or []
     val_map = {
         str(r.get("Code", "")).strip(): {"pe": to_float(r.get("PEratio")), "yield": to_float(r.get("DividendYield")), "pb": to_float(r.get("PBratio"))}
         for r in val_rows if r.get("Code")
     }
-    trade_date = roc_to_iso(day_rows[0].get("Date", "")) if day_rows else datetime.now(TZ_TW).strftime("%Y-%m-%d")
     inst_map = fetch_twse_t86(trade_date)
     margin_map = fetch_twse_margin(trade_date)
 
@@ -2442,7 +2515,7 @@ def fetch_and_update_macro(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v6.0.1 Daily Fetch")
+    ap = argparse.ArgumentParser(description="TW-Screener v6.5.1 Daily Fetch")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     args = ap.parse_args()
@@ -2584,7 +2657,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.0.1 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.5.1 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     send_notifications(trade_date, all_stocks)
 
