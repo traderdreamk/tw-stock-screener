@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-08T15:45:33+08:00",
+  "total_days": 1,
+  "first_date": "2026-12-07",
+  "last_date": "2026-12-07",
+  "daily_bytes": 191913,
+  "tdcc_bytes": 0,
+  "total_bytes": 191913,
+  "tdcc_weeks": [],
+  "days": [
+    {
+      "date": "2026-12-07",
+      "file": "2026-12/2026-12-07.json.gz",
+      "bytes": 191913,
+      "raw_bytes": 642516,
+      "sha256": "a2ed87f4565a722c",
+      "stocks": 2311,
+      "broker_date": "2026-12-07",
+      "broker_branches": 21,
+      "notice": 35,
+      "disposal": 11,
+      "mops": 51,
+      "rss": 0,
+      "settled": true,
+      "tdcc_week": "",
+      "reason": "pre_overwrite_catchup",
+      "archived_at": "2026-12-08T15:45:33+08:00"
+    }
+  ]
+}
