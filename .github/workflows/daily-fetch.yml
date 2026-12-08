@@ -3,14 +3,14 @@ name: Daily Taiwan Stock Fetch
 on:
   schedule:
     - cron: '10 23 * * 0-4'  # 台灣週一～五 07:10 提早觸發盤前早報（避開 UTC 00:00 全球尖峰，開盤前必到）
-    - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值
+    - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值（覆寫前自動補存前一日漏檔）
     - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點＋期權未平倉初版
     - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置＋重訊新聞＋總經
-    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券金額＋當沖完整精準版
+    - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券金額＋當沖完整精準版＋每日冷備份封存
   workflow_dispatch:
     inputs:
       mode:
-        description: '更新模式（full=全市場行情＋總經＋新聞；news_only=僅重訊新聞＋美股隔夜；macro_only=僅台股總經期權＋美股）'
+        description: '更新模式（full=全市場行情＋總經＋新聞；news_only=僅重訊新聞＋美股隔夜；macro_only=僅台股總經期權＋美股；archive_only=立即封存現有 data/ 冷備份）'
         required: false
         default: 'full'
         type: choice
@@ -18,6 +18,7 @@ on:
           - 'full'
           - 'news_only'
           - 'macro_only'
+          - 'archive_only'
       backfill_days:
         description: '一次性回補歷史日K天數（已補過請留 0）'
         required: false
@@ -68,14 +69,23 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'macro_only' }}
         run: python scripts/fetch_twse.py --macro-only
 
-      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v6.0.1+)
-        if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '10 23 * * 0-4') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only'))) }}
+      - name: Immediate cold archive of existing data/ snapshot (v6.6)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'archive_only' }}
+        run: python scripts/fetch_twse.py --archive-only
+
+      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v6.6)
+        if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '10 23 * * 0-4') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only' || inputs.mode == 'archive_only'))) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: python scripts/fetch_twse.py
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "30 13 * * 1-5" ]; then
+            python scripts/fetch_twse.py --archive
+          else
+            python scripts/fetch_twse.py
+          fi
 
       - name: Commit updated data files
         run: |
@@ -85,7 +95,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No data changes detected."
           else
-            git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro & news data"
+            git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive"
             git pull --rebase --autostash origin main || git pull --rebase --autostash
             git push
           fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v6.0 — 全功能自用版（含總經戰情室：三大法人金額 × 期交所期權未平倉 × 散戶多空比 × 美股隔夜）（90日K線 × 官方重訊＆RSS新聞速看 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v6.6 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
+import hashlib
 import html
 import io
 import json
@@ -2514,14 +2516,389 @@ def fetch_and_update_macro(
     return out_payload
 
 
+
+# ─────────────────────────────────────────────────────────────────────────────
+# v6.6 每日稀缺資料冷備份（21 VIP 分點／注意處置／總經期權／重訊新聞／全市場精簡行情／集保週快照）
+# 存檔路徑：
+#   data/archive/YYYY-MM/YYYY-MM-DD.json.gz  （每交易日最多 1 份，gzip level 9 + mtime=0）
+#   data/archive/tdcc/YYYYMMDD.json.gz       （每週集保 400/1000 張大戶快照，每週只存 1 份不重複）
+#   data/archive/index.json                  （輕量目錄，含天數、檔案大小、SHA-256、結算狀態）
+# ─────────────────────────────────────────────────────────────────────────────
+ARCHIVE_SCHEMA_VERSION = "1.0"
+ARCHIVE_STOCK_COLS = [
+    "code", "name", "market", "sector",
+    "o", "h", "l", "c", "chg", "pct", "vol", "turn",
+    "pe", "yld", "pb",
+    "f", "t", "d", "inst",
+    "mb", "mc", "sb", "sc",
+    "dtLots", "dtRatio",
+    "vipCnt", "vipNet",
+    "big400Pct", "big1000Pct", "holders",
+    "revYm", "revYi", "revMom", "revYoy", "revCumYoy",
+]
+
+
+def _write_deterministic_gzip(target_path: Path, raw_bytes: bytes) -> int:
+    """以 gzip compresslevel=9 與固定 mtime=0 寫入，確保相同內容產生完全一致的二進位檔。"""
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=buf, mtime=0) as gz:
+        gz.write(raw_bytes)
+    gz_bytes = buf.getvalue()
+    tmp_path = target_path.with_suffix(target_path.suffix + ".tmp")
+    tmp_path.write_bytes(gz_bytes)
+    tmp_path.replace(target_path)
+    return len(gz_bytes)
+
+
+def _load_json_safe(path: Path) -> Any:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[WARN] Could not read {path.name} for archive: {exc}")
+        return None
+
+
+def _pack_stock_row(s: dict[str, Any]) -> list[Any]:
+    return [
+        s.get("code", ""),
+        s.get("name", ""),
+        s.get("market", ""),
+        s.get("sector", ""),
+        s.get("open", 0.0),
+        s.get("high", 0.0),
+        s.get("low", 0.0),
+        s.get("close", 0.0),
+        s.get("change", 0.0),
+        s.get("changePct", 0.0),
+        s.get("volume", 0),
+        s.get("turnover", 0.0),
+        s.get("pe", 0.0),
+        s.get("yield", 0.0),
+        s.get("pb", 0.0),
+        s.get("foreign", 0),
+        s.get("trust", 0),
+        s.get("dealer", 0),
+        s.get("instTotal", 0),
+        s.get("marginBalance", 0),
+        s.get("marginChg", 0),
+        s.get("shortBalance", 0),
+        s.get("shortChg", 0),
+        s.get("dayTradeLots", 0),
+        s.get("dayTradeRatio", 0.0),
+        s.get("vipBuyCount", 0),
+        s.get("vipNetLots", 0),
+        s.get("big400Pct", 0.0),
+        s.get("big1000Pct", 0.0),
+        s.get("holders", 0),
+        s.get("revYm", ""),
+        s.get("revYi", 0.0),
+        s.get("revMom", 0.0),
+        s.get("revYoy", 0.0),
+        s.get("revCumYoy", 0.0),
+    ]
+
+
+def _archive_tdcc_weeks(data_dir: Path, archive_root: Path) -> tuple[str, list[str], int]:
+    """將 tdcc_history.json 內尚未封存的每一週分別壓縮至 data/archive/tdcc/<week>.json.gz（每週僅存一次）。"""
+    tdcc_dir = archive_root / "tdcc"
+    tdcc_raw = _load_json_safe(data_dir / "tdcc_history.json")
+    latest_week = ""
+    if isinstance(tdcc_raw, dict):
+        weeks = [str(w).strip() for w in (tdcc_raw.get("weeks") or []) if re.match(r"^\d{8}$", str(w).strip())]
+        series = tdcc_raw.get("series") or {}
+        if weeks and isinstance(series, dict):
+            weeks = sorted(set(weeks))
+            latest_week = weeks[-1]
+            for wk in weeks:
+                out_file = tdcc_dir / f"{wk}.json.gz"
+                if out_file.exists():
+                    continue
+                wk_map: dict[str, list[Any]] = {}
+                for code, entry in series.items():
+                    if isinstance(entry, dict) and wk in entry:
+                        wk_map[code] = entry[wk]
+                if not wk_map:
+                    continue
+                wk_payload = {
+                    "schema_version": ARCHIVE_SCHEMA_VERSION,
+                    "week": wk,
+                    "cols": ["big400Pct", "big1000Pct", "holders"],
+                    "count": len(wk_map),
+                    "series": dict(sorted(wk_map.items())),
+                }
+                raw = json.dumps(wk_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                sz = _write_deterministic_gzip(out_file, raw)
+                print(f"[ARCHIVE] Saved weekly TDCC snapshot {wk} ({len(wk_map)} symbols, {sz:,} bytes)")
+
+    stored_weeks: list[str] = []
+    tdcc_bytes = 0
+    if tdcc_dir.exists():
+        for fp in sorted(tdcc_dir.glob("*.json.gz")):
+            stem = fp.name[:-8]
+            if re.match(r"^\d{8}$", stem):
+                stored_weeks.append(stem)
+                tdcc_bytes += fp.stat().st_size
+    if not latest_week and stored_weeks:
+        latest_week = stored_weeks[-1]
+    return latest_week, stored_weeks, tdcc_bytes
+
+
+def save_daily_archive(
+    data_dir: Path,
+    *,
+    only_if_missing: bool = False,
+    force: bool = False,
+    settled: bool | None = None,
+    reason: str = "settled",
+) -> dict[str, Any] | None:
+    """
+    將目前 data/ 內的盤後稀缺資料打包為單日壓縮冷備份：
+      data/archive/YYYY-MM/YYYY-MM-DD.json.gz
+    並更新 data/archive/index.json。
+
+    防 Git 膨脹機制：
+      1. 僅在內容 SHA-256（不含 archived_at）有變動、或 settled 由 False 升級為 True、或 force=True 時才寫入 .gz。
+      2. 若 only_if_missing=True（例如覆寫前搶救前一日未封存資料），檔案已存在即直接略過。
+      3. 拒存示範資料（is_demo=True）或日期格式不合法之快照。
+    """
+    stocks_payload = _load_json_safe(data_dir / "stocks.json")
+    if not isinstance(stocks_payload, dict) or stocks_payload.get("is_demo"):
+        print("[ARCHIVE] Skip: data/stocks.json missing or demo data.")
+        return None
+
+    trade_date = str(stocks_payload.get("trade_date") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", trade_date):
+        print(f"[ARCHIVE] Skip: invalid trade_date={trade_date!r}.")
+        return None
+
+    stocks_list = stocks_payload.get("stocks") or []
+    if not isinstance(stocks_list, list) or not stocks_list:
+        print("[ARCHIVE] Skip: stocks list empty.")
+        return None
+
+    archive_root = data_dir / "archive"
+    ym = trade_date[:7]
+    rel_file = f"{ym}/{trade_date}.json.gz"
+    target_path = archive_root / rel_file
+    index_path = archive_root / "index.json"
+
+    if only_if_missing and target_path.exists():
+        return None
+
+    # 1. 集保週快照（每週獨立存一次，不重複塞進每日檔）
+    latest_tdcc_week, stored_tdcc_weeks, tdcc_bytes = _archive_tdcc_weeks(data_dir, archive_root)
+
+    # 2. 21 VIP 分點完整原始資料（最稀缺）
+    brokers_raw = _load_json_safe(data_dir / "brokers.json")
+    brokers_clean: dict[str, Any] = {}
+    broker_date = ""
+    broker_branches = 0
+    if isinstance(brokers_raw, dict) and not brokers_raw.get("is_demo"):
+        branches = brokers_raw.get("branches") or []
+        broker_date = str(brokers_raw.get("trade_date") or "").strip()
+        broker_branches = len(branches)
+        brokers_clean = {
+            "trade_date": broker_date,
+            "unit": brokers_raw.get("unit", "張"),
+            "branches": branches,
+        }
+
+    # 3. 注意／處置股完整公告文字 + 全市場精簡欄位（依 code 排序以確保雜湊穩定）
+    notice_dict: dict[str, str] = {}
+    disposal_dict: dict[str, str] = {}
+    etf_nav_dict: dict[str, list[float]] = {}
+    packed_stocks: list[list[Any]] = []
+    for s in sorted(stocks_list, key=lambda x: str(x.get("code", ""))):
+        code = str(s.get("code", "")).strip()
+        if not code:
+            continue
+        packed_stocks.append(_pack_stock_row(s))
+        if s.get("isNotice"):
+            notice_dict[code] = str(s.get("noticeInfo") or "")
+        if s.get("isDisposal"):
+            disposal_dict[code] = str(s.get("disposalInfo") or "")
+        if code.startswith("00") and to_float(s.get("etfNav")) > 0:
+            etf_nav_dict[code] = [round(to_float(s.get("etfNav")), 4), round(to_float(s.get("etfPremium")), 4)]
+
+    # 4. 總經＆期權未平倉＆美股隔夜（僅存當日快照，不重複 60 日 history）
+    macro_raw = _load_json_safe(data_dir / "macro.json")
+    macro_snap: dict[str, Any] = {}
+    if isinstance(macro_raw, dict) and not macro_raw.get("is_demo"):
+        # 若 history 中有精準對應 trade_date 的列也一併保留
+        day_row = None
+        for hrow in (macro_raw.get("history") or []):
+            if isinstance(hrow, dict) and hrow.get("date") == trade_date:
+                day_row = hrow
+                break
+        macro_snap = {
+            "trade_date": macro_raw.get("trade_date", ""),
+            "source_status": macro_raw.get("source_status") or {},
+            "field_dates": macro_raw.get("field_dates") or {},
+            "day": day_row if day_row is not None else (macro_raw.get("latest") or {}),
+            "latest": macro_raw.get("latest") or {},
+            "us_market": macro_raw.get("us_market") or {},
+        }
+
+    # 5. 當日重訊（MOPS）與財經 RSS 標題（只收 date == trade_date，避免 7 日滾動重複備份）
+    news_raw = _load_json_safe(data_dir / "news.json")
+    mops_day: list[dict[str, Any]] = []
+    rss_day: list[dict[str, Any]] = []
+    if isinstance(news_raw, dict):
+        mops_day = [it for it in (news_raw.get("mops") or []) if isinstance(it, dict) and str(it.get("date") or "") == trade_date]
+        rss_day = [it for it in (news_raw.get("rss") or []) if isinstance(it, dict) and str(it.get("date") or "") == trade_date]
+
+    now_tw = datetime.now(TZ_TW)
+    if settled is None:
+        is_settled = (now_tw.strftime("%Y-%m-%d") > trade_date) or (now_tw.hour >= 20)
+    else:
+        is_settled = bool(settled)
+
+    # 計算內容雜湊（排除 archived_at 時間戳，確保相同資料不重複寫檔）
+    core_payload = {
+        "schema_version": ARCHIVE_SCHEMA_VERSION,
+        "trade_date": trade_date,
+        "settled": is_settled,
+        "counts": {
+            "stocks": len(packed_stocks),
+            "broker_branches": broker_branches,
+            "notice": len(notice_dict),
+            "disposal": len(disposal_dict),
+            "mops": len(mops_day),
+            "rss": len(rss_day),
+            "etf_nav": len(etf_nav_dict),
+        },
+        "tdcc_week": latest_tdcc_week,
+        "brokers": brokers_clean,
+        "notice": notice_dict,
+        "disposal": disposal_dict,
+        "macro": macro_snap,
+        "news": {"mops": mops_day, "rss": rss_day},
+        "etf_nav": etf_nav_dict,
+        "stock_cols": ARCHIVE_STOCK_COLS,
+        "stocks": packed_stocks,
+    }
+    core_bytes = json.dumps(core_payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    content_sha = hashlib.sha256(core_bytes).hexdigest()[:16]
+
+    # 載入既有 index.json 檢查是否完全無異動
+    old_index = _load_json_safe(index_path)
+    days_map: dict[str, dict[str, Any]] = {}
+    if isinstance(old_index, dict):
+        for item in (old_index.get("days") or []):
+            if isinstance(item, dict) and item.get("date"):
+                days_map[str(item["date"])] = item
+
+    prev_meta = days_map.get(trade_date)
+    if (
+        not force
+        and target_path.exists()
+        and isinstance(prev_meta, dict)
+        and prev_meta.get("sha256") == content_sha
+        and (bool(prev_meta.get("settled")) or not is_settled)
+    ):
+        print(f"[ARCHIVE] Unchanged for {trade_date} (sha={content_sha}); skipped rewrite.")
+        return prev_meta
+
+    archived_at = now_tw.isoformat(timespec="seconds")
+    full_payload = {
+        "archived_at": archived_at,
+        "sha256": content_sha,
+        **core_payload,
+    }
+    raw_bytes = json.dumps(full_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    gz_size = _write_deterministic_gzip(target_path, raw_bytes)
+    ratio = (gz_size / len(raw_bytes) * 100.0) if raw_bytes else 0.0
+
+    meta = {
+        "date": trade_date,
+        "file": rel_file,
+        "bytes": gz_size,
+        "raw_bytes": len(raw_bytes),
+        "sha256": content_sha,
+        "stocks": len(packed_stocks),
+        "broker_date": broker_date,
+        "broker_branches": broker_branches,
+        "notice": len(notice_dict),
+        "disposal": len(disposal_dict),
+        "mops": len(mops_day),
+        "rss": len(rss_day),
+        "settled": is_settled,
+        "tdcc_week": latest_tdcc_week,
+        "reason": reason,
+        "archived_at": archived_at,
+    }
+    days_map[trade_date] = meta
+
+    # 同步掃描磁碟確保 index 不含已手動刪除的幽靈條目
+    valid_days: list[dict[str, Any]] = []
+    daily_bytes = 0
+    for d_key in sorted(days_map.keys()):
+        entry = days_map[d_key]
+        fp = archive_root / str(entry.get("file") or f"{d_key[:7]}/{d_key}.json.gz")
+        if fp.exists():
+            entry["bytes"] = fp.stat().st_size
+            daily_bytes += entry["bytes"]
+            valid_days.append(entry)
+
+    index_payload = {
+        "schema_version": ARCHIVE_SCHEMA_VERSION,
+        "updated_at": archived_at,
+        "total_days": len(valid_days),
+        "first_date": valid_days[0]["date"] if valid_days else "",
+        "last_date": valid_days[-1]["date"] if valid_days else "",
+        "daily_bytes": daily_bytes,
+        "tdcc_bytes": tdcc_bytes,
+        "total_bytes": daily_bytes + tdcc_bytes,
+        "tdcc_weeks": stored_tdcc_weeks,
+        "days": valid_days,
+    }
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    index_path.write_text(json.dumps(index_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"[ARCHIVE] Saved {rel_file}: {gz_size:,} bytes (raw {len(raw_bytes):,}, {ratio:.1f}%), "
+        f"stocks={len(packed_stocks)}, brokers={broker_branches}({broker_date}), "
+        f"mops={len(mops_day)}, rss={len(rss_day)}, settled={is_settled}, reason={reason}"
+    )
+    return meta
+
+
+def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> None:
+    """覆寫 data/ 前檢查：若既有 stocks.json 屬於更早交易日且尚未封存，先搶救存檔避免漏天。"""
+    prev_sp = _load_json_safe(data_dir / "stocks.json")
+    if not isinstance(prev_sp, dict) or prev_sp.get("is_demo"):
+        return
+    prev_date = str(prev_sp.get("trade_date") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", prev_date):
+        return
+    if prev_date < incoming_trade_date:
+        target = data_dir / "archive" / prev_date[:7] / f"{prev_date}.json.gz"
+        if not target.exists():
+            print(f"[ARCHIVE] Previous day {prev_date} not yet archived before writing {incoming_trade_date}; saving now...")
+            save_daily_archive(data_dir, only_if_missing=True, settled=True, reason="pre_overwrite_catchup")
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v6.5.1 Daily Fetch")
+    ap = argparse.ArgumentParser(description="TW-Screener v6.6 Daily Fetch & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
+    ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
+    ap.add_argument("--archive-only", action="store_true", help="Archive current data/*.json snapshot immediately without scraping live APIs")
+    ap.add_argument("--force-archive", action="store_true", help="Force rewriting today's .json.gz archive even if content SHA-256 is unchanged")
     args = ap.parse_args()
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.archive_only:
+        meta = save_daily_archive(data_dir, only_if_missing=False, force=args.force_archive, reason="manual_archive_only")
+        if meta:
+            print(f"[OK] Archive-only complete: {meta['file']} ({meta['bytes']:,} bytes).")
+        else:
+            print("[WARN] Archive-only skipped (no valid non-demo data/stocks.json found).")
+        return
 
     if args.news_only:
         stocks_path = data_dir / "stocks.json"
@@ -2562,6 +2939,12 @@ def main() -> None:
 
     if not all_stocks:
         raise RuntimeError("No stock data fetched from TWSE or TPEx; aborting write.")
+
+    # v6.6 覆寫前安全網：若前一個交易日尚未封存（如剛升級 v6.6 或昨晚 21:30 排程失敗），先立即搶救封存
+    try:
+        _safety_archive_previous_day(data_dir, trade_date)
+    except Exception as exc:
+        print(f"[WARN] Pre-overwrite archive safety net skipped: {exc}")
 
     # 先抓 VIP 21 分點，讓 history.json K線也能直接標記當日 VIP 淨買賣超
     brokers_payload, stock_vip_map = fetch_vip_brokers(trade_date)
@@ -2642,7 +3025,7 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "version": "6.0",
+        "version": "6.6",
         "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & 21 VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
@@ -2657,7 +3040,19 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.5.1 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.6 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+
+    # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
+    now_tw = datetime.now(TZ_TW)
+    should_archive = bool(args.archive or args.force_archive or now_tw.hour >= 20 or now_tw.strftime("%Y-%m-%d") > trade_date)
+    if should_archive:
+        try:
+            arc_reason = "cli_flag" if (args.archive or args.force_archive) else ("late_catchup" if now_tw.strftime("%Y-%m-%d") > trade_date else "auto_settled_20h")
+            save_daily_archive(data_dir, only_if_missing=False, force=args.force_archive, reason=arc_reason)
+        except Exception as exc:
+            print(f"[WARN] Daily cold archive failed (main data unaffected): {exc}")
+    else:
+        print(f"[ARCHIVE] Deferred until settled run (>=20:00 TW or --archive) to prevent intra-day Git bloat.")
 
     send_notifications(trade_date, all_stocks)
 
