@@ -1,22 +1,45 @@
-# 台股智選 TW-Screener（全免費盤後自動選股網站）
+# 台股智選 TW-Screener v7.0（全免費盤後自動選股與籌碼研究站）
 
-這是一套 **月費 $0、免租主機、免申請 API Key** 的台灣股市盤後自動化選股網站專案。
+這是一套 **月費 `$0`、免租主機、免申請 API Key** 的台灣股市盤後自動化選股、VIP 分點追蹤、總經期權戰情室與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程）。
 
-## 系統架構
+## 核心功能一覽
 
-1. **資料抓取（GitHub Actions + Python）**：每週一至五台灣時間 **14:30** 與 **16:30** 自動執行 `scripts/fetch_twse.py`，向官方免費公開介面抓取上市（TWSE）與上櫃（TPEx）收盤行情、本益比、殖利率、股價淨值比與三大法人買賣超，輸出為 `data/stocks.json`。
-2. **網站託管（GitHub Pages）**：免費提供 HTTPS 靜態網頁託管，`index.html` 開啟時會自動載入 `data/stocks.json` 並呈現紅漲綠跌看盤介面、一鍵選股策略、自選追蹤清單與市場統計圖表。
+- **雙工作流視覺隔離**：
+  - **短線動能區**：`動能選股`（條件篩選與自訂策略按鈕）、`VIP 分點`（27 家分點分三大板塊：**外資券商 5 家**／**波段型分點 3 家**／**隔日沖 19 家**，含合買雷達、近 5 日累計與近 20 日 T+1 價格事件統計）、`自選`（觀察名單／交易日誌／盤後模擬倉）、`統計`（總經與期權未平倉戰情室、產業／集團／題材熱力圖）。
+  - **獨立長線存股區**：`ETF 存股`（四源合一配息月曆、12 個月現金流組合、零股定期定額）、`現股存股・攤平`（均價攤平計算器、普通股高息排行、本機持股帳本）。
+- **資料品質中樞（v7.0）**：核心上市／上櫃行情異常短少時自動中止覆寫保留前版；明確區分真實 `0` 與缺值 `N/A`（如尚未公布的當沖比或缺失的 ETF 淨值）；逐分點校驗資料日期並排除落後分點；前端橫幅即時呈現 `data_quality` 狀態。
+- **每日稀缺資料冷備份（v6.6+）**：每日 21:30 結算班自動將 VIP 分點、注意／處置公告、總經期權、當日 MOPS 重訊與全市場精簡行情壓縮封存至 `data/archive/YYYY-MM/YYYY-MM-DD.json.gz`（搭配每週 `data/archive/tdcc/YYYYMMDD.json.gz` 與總目錄 `data/archive/index.json`）。
 
-## 5 分鐘免費上線步驟
+## 自動排程時間表（台灣時間 UTC+8）
 
-1. 登入 [GitHub](https://github.com/)，建立一個新的 **Public** Repository（例如 `tw-stock-screener`）。
-2. 將本套件解壓縮後的全部檔案（含隱藏資料夾 `.github/workflows/daily-fetch.yml`）上傳並推送至 `main` 分支。
-3. 前往專案 **Settings → Actions → General → Workflow permissions**，勾選 **Read and write permissions** 並儲存。
-4. 前往專案 **Settings → Pages**，Source 選擇 **Deploy from a branch**，Branch 選擇 `main` 與 `/ (root)` 並儲存。
-5. 點擊專案上方的 **Actions** 分頁 → 選取 **Daily Taiwan Stock Fetch** → 點擊 **Run workflow** 手動執行第一次抓取。約 20 秒後重新整理您的 GitHub Pages 網址，即可看到當日完整上市櫃真實盤後行情！
+> GitHub Actions 免費版排程在尖峰時段可能延遲 15～90 分鐘；兩個 workflow 共用 `concurrency.group: tw-screener-data-commit` 防撞檔。
+
+### `.github/workflows/daily-fetch.yml`（主排程，平日 5 班）
+- **`07:10`**（`10 23 * * 0-4`）：盤前早報（`--news-only`，更新重訊、財經 RSS 與美股隔夜）。
+- **`14:30`**（`30 6 * * 1-5`）：收盤價量與 ETF 淨值（覆寫前自動檢查並搶救封存前一日漏檔）。
+- **`16:30`**（`30 8 * * 1-5`）：三大法人（張數＋金額）、VIP 分點與期權未平倉初版。
+- **`18:00`**（`0 10 * * 1-5`）：補齊 VIP 分點、注意／處置公告、重訊新聞與總經。
+- **`21:30`**（`30 13 * * 1-5`）：融資融券金額＋當沖完整版，並自動執行 `--archive` 寫入當日壓縮冷備份。
+
+### `.github/workflows/news-refresh.yml`（獨立輕量新聞排程）
+- **平日每 2 小時**：`09:17 / 11:17 / 13:17 / 15:17 / 17:17 / 19:17 / 21:17 / 23:17`
+- **週末每日 3 次**：`10:17 / 16:17 / 22:17`
+
+## 隱私與研究聲明
+
+- 本儲存庫與 GitHub Pages 為公開資源（`noindex` 與 `robots.txt` 僅阻擋搜尋引擎收錄，並非登入權限控制）。所有個人自選股、筆記、持股帳本、交易日誌與模擬倉資料**僅存放於使用者瀏覽器本機 `localStorage`**，不會上傳至 GitHub。
+- 所有選股條件、市場廣度分數、VIP 分點 T+1 價格事件統計與盤後模擬倉皆僅供個人盤後研究參考，不構成投資建議或實盤成交保證。
 
 ## 官方免費資料來源
 
-- 臺灣證券交易所 OpenAPI：`STOCK_DAY_ALL`、`BWIBBU_ALL`
-- 臺灣證券交易所報表 API：`T86`（三大法人買賣超日報）
-- 證券櫃檯買賣中心 OpenAPI：`tpex_mainboard_daily_close_quotes`、`tpex_mainboard_peratio_analysis`、`tpex_3insti_daily_trading`
+- **臺灣證券交易所（TWSE）**：RWD `MI_INDEX`、OpenAPI `STOCK_DAY_ALL` / `BWIBBU_ALL`、`T86`（三大法人）、`MI_MARGN`（融資融券）、`TWTB4U`（當沖）、`etfDiv` / `TWT49U` / `TWT48U`、MIS ETF 淨值
+- **證券櫃檯買賣中心（TPEx）**：OpenAPI 日收盤行情、本益比殖利率、三大法人、融資融券、除權息表
+- **期交所（TAIFEX）**：期貨三大法人未平倉（含 `futContractsDateDown` CSV 備援）、大小微台散戶多空比、選擇權 P/C Ratio、美元匯率
+- **集保結算所（TDCC）**：每週大戶持股分級公開資料
+- **公開資訊觀測站（MOPS）** 與公開財經 RSS、嘉實 eBrokerDJ 券商分點公開排行
+
+## 執行自動化測試
+
+```bash
+python3 -m unittest tests/test_fetch_twse.py -v
+```

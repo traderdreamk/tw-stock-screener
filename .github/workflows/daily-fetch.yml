@@ -2,10 +2,10 @@ name: Daily Taiwan Stock Fetch
 
 on:
   schedule:
-    - cron: '10 23 * * 0-4'  # 台灣週一～五 07:10 提早觸發盤前早報（避開 UTC 00:00 全球尖峰，開盤前必到）
+    - cron: '10 23 * * 0-4'  # 台灣週一～五 07:10 提早觸發盤前早報（避開 UTC 00:00 尖峰）
     - cron: '30 6 * * 1-5'   # 台灣 14:30 收盤價量與 ETF 淨值（覆寫前自動補存前一日漏檔）
-    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋分點＋期權未平倉初版
-    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊分點＋注意/處置＋重訊新聞＋總經
+    - cron: '30 8 * * 1-5'   # 台灣 16:30 三大法人＋VIP分點＋期權未平倉初版
+    - cron: '0 10 * * 1-5'   # 台灣 18:00 補齊 VIP分點＋注意/處置＋重訊新聞＋總經
     - cron: '30 13 * * 1-5'  # 台灣 21:30 融資融券金額＋當沖完整精準版＋每日冷備份封存
   workflow_dispatch:
     inputs:
@@ -54,7 +54,7 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests
+            pip install requests==2.32.3
           fi
 
       - name: Optional historical K-line backfill
@@ -69,11 +69,11 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'macro_only' }}
         run: python scripts/fetch_twse.py --macro-only
 
-      - name: Immediate cold archive of existing data/ snapshot (v6.6)
+      - name: Immediate cold archive of existing data/ snapshot
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'archive_only' }}
         run: python scripts/fetch_twse.py --archive-only
 
-      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v6.6)
+      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v7.0)
         if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '10 23 * * 0-4') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only' || inputs.mode == 'archive_only'))) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -87,15 +87,28 @@ jobs:
             python scripts/fetch_twse.py
           fi
 
-      - name: Commit updated data files
+      - name: Commit and push updated data safely (fail-fast on conflict)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
           if git diff --staged --quiet; then
             echo "No data changes detected."
-          else
-            git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive"
-            git pull --rebase --autostash origin main || git pull --rebase --autostash
-            git push
+            exit 0
           fi
+          git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive [v7.0]"
+          for attempt in 1 2; do
+            if git pull --rebase --autostash origin main; then
+              if git push origin main; then
+                exit 0
+              fi
+            else
+              echo "[ERROR] Rebase conflict detected on attempt $attempt; aborting cleanly to avoid silent data loss."
+              git status --short || true
+              git rebase --abort || true
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "[ERROR] Push failed after 2 attempts."
+          exit 1

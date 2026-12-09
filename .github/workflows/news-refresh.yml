@@ -3,7 +3,7 @@ name: Auto News & Pre-Market Refresh
 on:
   schedule:
     # 平日（台灣週一～週五）每 2 小時自動更新官方重訊＋財經新聞＋美股參考（避開整點與主排程）
-    # 對應台灣時間：09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17, 23:17（08:20 由主排程負責）
+    # 對應台灣時間：09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17, 23:17（07:10 早報由主排程負責）
     - cron: '17 1,3,5,7,9,11,13,15 * * 1-5'
     # 週末（台灣週六、週日）每天自動更新 3 次：10:17, 16:17, 22:17
     - cron: '17 2,8,14 * * 6,0'
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 
-# 防止與主排程同時寫入 data/ 造成 push 衝突
+# 與主排程共用同一把鎖，防止同時寫入 data/ 造成 push 衝突
 concurrency:
   group: tw-screener-data-commit
   cancel-in-progress: false
@@ -34,21 +34,34 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install requests
+            pip install requests==2.32.3
           fi
 
       - name: Fetch latest MOPS announcements, RSS news & US overnight snapshot (~15s)
         run: python scripts/fetch_twse.py --news-only
 
-      - name: Commit updated news & US macro safely
+      - name: Commit updated news & US macro safely (fail-fast on conflict)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/news.json data/macro.json
           if git diff --staged --quiet; then
             echo "No news changes detected."
-          else
-            git commit -m "chore(news): auto refresh MOPS & finance news"
-            git pull --rebase --autostash origin main || git pull --rebase --autostash
-            git push
+            exit 0
           fi
+          git commit -m "chore(news): auto refresh MOPS & finance news [v7.0]"
+          for attempt in 1 2; do
+            if git pull --rebase --autostash origin main; then
+              if git push origin main; then
+                exit 0
+              fi
+            else
+              echo "[ERROR] Rebase conflict detected on attempt $attempt; aborting cleanly."
+              git status --short || true
+              git rebase --abort || true
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "[ERROR] Push failed after 2 attempts."
+          exit 1

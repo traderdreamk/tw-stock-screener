@@ -73,7 +73,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v6.7</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.0</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -370,7 +370,7 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: VIP 21 BROKERS LEADERBOARD ==================== -->
+    <!-- ==================== VIEW 2: VIP BROKERS LEADERBOARD ==================== -->
     <section id="view-vipbrokers" class="hidden space-y-5">
       <!-- Multi-Broker Consensus Radar -->
       <div class="rounded-2xl border border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-slate-900 to-slate-900 text-white p-5 shadow-md space-y-3">
@@ -457,9 +457,9 @@
           <div>
             <h3 class="text-sm font-bold flex items-center gap-2">
               <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
-              VIP 分點重押（≥500 張）「隔日勝率」自動回測榜
+              VIP 分點重押（≥500 張）「隔日價格事件統計」（近 20 日）
             </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">驗證各分點今日重押買超後，<strong>隔日 (T+1) 開盤與收盤</strong>平均是續攻還是拉高倒貨（僅追蹤自動累積後的真實紀錄）。</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">純觀察各分點重押後<strong>隔日 (T+1) 收盤→開／收價差</strong>（近 20 交易日事件統計、未扣交易成本，非實盤可成交保證；樣本 &lt;10 次會標示「樣本少」）。</p>
           </div>
           <span id="vipBacktestMeta" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 tabular-nums">累計回測 0 日</span>
         </div>
@@ -1799,7 +1799,7 @@
           </div>
         </div>
 
-        <!-- Auto-detected VIP 21 Broker Hits -->
+        <!-- Auto-detected VIP Broker Hits -->
         <div class="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold text-rose-600 dark:text-rose-400">今日 VIP 分點進出自動偵測</h4>
@@ -2164,17 +2164,17 @@
           <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">進場價認定模式</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <label class="cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 flex items-start gap-2 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
-              <input type="radio" name="pomEntryMode" value="close" checked class="mt-0.5 accent-amber-500" />
+              <input type="radio" name="pomEntryMode" value="next_open" checked class="mt-0.5 accent-amber-500" />
               <span>
-                <strong class="block text-xs">今日收盤價（預設參考）</strong>
-                <span class="text-[10px] text-slate-400">直接算隔日跳空＋漲跌幅，適合驗證濾網選股力</span>
+                <strong class="block text-xs">預約明日開盤價（預設・寫實）</strong>
+                <span class="text-[10px] text-slate-400">杜絕前視誤差，隔日自動帶入真實開盤價並偵測一字漲停</span>
               </span>
             </label>
             <label class="cursor-pointer rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-2.5 flex items-start gap-2 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
-              <input type="radio" name="pomEntryMode" value="next_open" class="mt-0.5 accent-amber-500" />
+              <input type="radio" name="pomEntryMode" value="close" class="mt-0.5 accent-amber-500" />
               <span>
-                <strong class="block text-xs">預約明日開盤價（寫實）</strong>
-                <span class="text-[10px] text-slate-400">隔日盤後自動填入真實開盤價，一字漲停會警示</span>
+                <strong class="block text-xs">今日收盤價（參考・含前視誤差）</strong>
+                <span class="text-[10px] text-slate-400">假設盤後收盤價成交，僅供觀察濾網訊號隔日跳空力道</span>
               </span>
             </label>
           </div>
@@ -2253,10 +2253,25 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v6.7・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.0・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
+    // ==================== SECURITY HELPERS (v7.0 XSS & URL Sanitization) ====================
+    function escHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeHttpUrl(u) {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? escHtml(s) : '#';
+    }
+
     // ==================== DEMO DATA (Preview Fallback) ====================
     const VIP_DEMO_CONFIG = [
       ['美林', '外資券商'], ['大摩-摩根士丹利', '外資券商'], ['小摩-摩根大通', '外資券商'], ['高盛', '外資券商'], ['瑞銀', '外資券商'],
@@ -2790,7 +2805,7 @@
       // v5.0 Per-Stock MOPS & News
       renderDetailNews(s);
 
-      // VIP 21 Broker Hits
+      // VIP Broker Hits
       const qBuys = getQualBuy(s);
       const qSells = getQualSell(s);
       const smallBuys = (s.vipBuyBrokers || []).filter((b) => (Number(b.net ?? b.netK) || 0) < state.vipThreshold);
@@ -2983,16 +2998,21 @@
       return `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
     }
 
+    const TW_MARKET_HOLIDAYS = new Set([
+      '2026-01-01','2026-02-12','2026-02-13','2026-02-16','2026-02-17','2026-02-18','2026-02-19','2026-02-20',
+      '2026-02-27','2026-02-28','2026-04-03','2026-04-06','2026-05-01','2026-06-19','2026-09-25','2026-10-09','2026-10-10','2026-12-25',
+      '2027-01-01','2027-02-04','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-02-11','2027-02-12',
+      '2027-02-26','2027-03-01','2027-04-02','2027-04-05','2027-04-30','2027-06-09','2027-09-15','2027-10-11'
+    ]);
+
     function prevWeekdayStr(iso) {
       if (!iso || iso.length < 10) return '';
       const d = new Date(`${iso}T00:00:00`);
       if (Number.isNaN(d.getTime())) return '';
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
       d.setDate(d.getDate() - 1);
-      while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      while (d.getDay() === 0 || d.getDay() === 6 || TW_MARKET_HOLIDAYS.has(fmt(d))) d.setDate(d.getDate() - 1);
+      return fmt(d);
     }
 
     function getRefTradeDate() {
@@ -4752,8 +4772,9 @@
     function renderDetailAdvStrip(s) {
       const el = document.getElementById('dAdvStrip');
       if (!el) return;
-      const dt = Number(s.dayTradeRatio) || 0;
-      const dtCls = dt >= 55 ? 'text-rose-500' : dt >= 40 ? 'text-amber-500' : 'text-slate-700 dark:text-slate-200';
+      const dtAvail = s.dayTradeRatio != null && s.dayTradeAvailable !== false;
+      const dt = dtAvail ? Number(s.dayTradeRatio) : null;
+      const dtCls = dt == null ? 'text-slate-400' : (dt >= 55 ? 'text-rose-500' : dt >= 40 ? 'text-amber-500' : 'text-slate-700 dark:text-slate-200');
       const b400 = s.big400Pct != null ? `${Number(s.big400Pct).toFixed(1)}%` : '--';
       const b400Chg = Number(s.big400Chg) || 0;
       const hChg = Number(s.holderChg) || 0;
@@ -4768,7 +4789,7 @@
       el.innerHTML = `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
           <div class="text-[10px] text-slate-400">當沖比例 (TWTB4U)</div>
-          <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}">${dt > 0 ? dt.toFixed(1) + '%' : '--'}</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}" title="${dt == null ? '當沖統計尚未公布或該市場未提供' : '證交所 TWTB4U 實測當沖比例'}">${dt == null ? 'N/A' : dt.toFixed(1) + '%'}</div>
           <div class="text-[9px] text-slate-400 tabular-nums">${s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : (s.market === 'TPEx' ? '僅上市提供' : '盤後晚間更新')}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
@@ -4823,17 +4844,22 @@
         return;
       }
       btMeta.textContent = `已回測 ${bt.evaluated_days} 個交易日（門檻 ≥${bt.min_lots || 500} 張）`;
-      btBody.innerHTML = bt.branches.map((b) => `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-          <td class="py-2 pl-4 pr-2 font-semibold">${b.name}</td>
-          <td class="py-2 px-2"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getBrokerBoardMeta(b.role).badgeCls}">${getBrokerBoardMeta(b.role).label}</span></td>
-          <td class="py-2 px-2 text-right tabular-nums">${b.samples} 次</td>
+      btBody.innerHTML = bt.branches.map((b) => {
+        const isLow = b.samples > 0 && (b.lowSample || b.samples < 10);
+        const medTxt = (b.samples && typeof b.medianClosePct === 'number') ? ` <span class="text-[10px] text-slate-400 font-normal" title="收盤漲跌幅中位數">(中位 ${fmtSigned(b.medianClosePct, 2)}%)</span>` : '';
+        const lockTxt = b.lockedUpCount > 0 ? ` <span class="text-[10px] text-amber-400" title="其中隔日一字漲停鎖死筆數">鎖${b.lockedUpCount}</span>` : '';
+        return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 ${isLow ? 'opacity-75' : ''}">
+          <td class="py-2 pl-4 pr-2 font-semibold">${escHtml(b.name)}</td>
+          <td class="py-2 px-2"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getBrokerBoardMeta(b.role).badgeCls}">${escHtml(getBrokerBoardMeta(b.role).label)}</span></td>
+          <td class="py-2 px-2 text-right tabular-nums">${b.samples} 次${isLow ? ' <span class="px-1 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[9px] font-bold">樣本少</span>' : ''}${lockTxt}</td>
           <td class="py-2 px-2 text-right tabular-nums font-bold ${b.samples ? (b.winOpenRate >= 55 ? 'tw-up' : b.winOpenRate <= 45 ? 'tw-down' : '') : 'text-slate-400'}">${b.samples ? b.winOpenRate.toFixed(1) + '%' : '--'}</td>
           <td class="py-2 px-2 text-right tabular-nums ${b.samples ? colorClass(b.avgOpenPct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgOpenPct, 2) + '%' : '--'}</td>
           <td class="py-2 px-2 text-right tabular-nums font-bold ${b.samples ? (b.winCloseRate >= 55 ? 'tw-up' : b.winCloseRate <= 45 ? 'tw-down' : '') : 'text-slate-400'}">${b.samples ? b.winCloseRate.toFixed(1) + '%' : '--'}</td>
-          <td class="py-2 pl-2 pr-4 text-right tabular-nums font-semibold ${b.samples ? colorClass(b.avgClosePct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgClosePct, 2) + '%' : '--'}</td>
+          <td class="py-2 pl-2 pr-4 text-right tabular-nums font-semibold ${b.samples ? colorClass(b.avgClosePct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgClosePct, 2) + '%' : '--'}${medTxt}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // ==================== v6.5 PAPER TRADING & FILTER VERIFICATION LAB ====================
@@ -6553,7 +6579,7 @@
       const raw = upRatio * 35 + above5Ratio * 25 + luScore * 20 + instScore * 15 + mgnScore * 5;
       const score = Math.max(0, Math.min(100, Math.round(raw)));
 
-      let label = '震盪分化', tone = 'amber', advice = '多空分歧，宜精選強勢族群與 VIP 重押股，嚴守 5 日線不亂追高。';
+      let label = '震盪分化', tone = 'amber', advice = '多空分歧，宜精選強勢族群與 VIP 重押股，嚴守 5 日線不亂追高。（規則式廣度指標，非勝率預測模型）';
       if (score >= 70) { label = '🔥 多頭強勢'; tone = 'rose'; advice = '盤面廣度與買氣俱佳，適合積極操作首根漲停、放量轉強與金包銀策略。'; }
       else if (score >= 56) { label = '偏多震盪'; tone = 'rose_soft'; advice = '多方略佔優勢，聚焦成交值前段主流族群與法人連買標的。'; }
       else if (score <= 32) { label = '❄️ 偏空警戒'; tone = 'emerald'; advice = '下跌家數多、動能偏弱，建議降低部位或觀望，鎖漲停容易隔日開低。'; }
@@ -6899,18 +6925,21 @@
     }
 
     function renderNewsItemCard(it, compact = false) {
-      const safeTitle = String(it.title || '').replace(/</g, '&lt;');
-      const dtTxt = `${(it.date || '').slice(5)}${it.time ? ' ' + it.time : ''}`;
+      const safeTitle = escHtml(it.title || '');
+      const dtTxt = escHtml(`${(it.date || '').slice(5)}${it.time ? ' ' + it.time : ''}`);
       const tagCls = newsTagColor(it.tag);
+      const safeTag = escHtml(it.tag || (it.kind === 'mops' ? '重訊' : '新聞'));
       if (it.kind === 'mops') {
-        const safeBody = String(it.body || '').replace(/</g, '&lt;');
+        const safeBody = escHtml(it.body || '');
+        const safeCode = escHtml(it.code || '');
+        const safeName = escHtml(it.name || '');
         return `
           <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 ${compact ? 'p-2.5' : 'p-3.5'} space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
               <div class="flex flex-wrap items-center gap-1">
                 <span class="px-1.5 py-0.5 rounded font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">官方重訊</span>
-                <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${it.tag || '重訊'}</span>
-                ${!compact && it.code ? `<button type="button" data-news-open="${it.code}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${it.code} ${it.name || ''}</button>` : ''}
+                <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${safeTag}</span>
+                ${!compact && safeCode ? `<button type="button" data-news-open="${safeCode}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${safeCode} ${safeName}</button>` : ''}
               </div>
               <span class="text-slate-400 tabular-nums">${dtTxt}</span>
             </div>
@@ -6924,19 +6953,19 @@
         `;
       }
       const codesHtml = !compact && Array.isArray(it.codes) && it.codes.length
-        ? it.codes.map((c) => `<button type="button" data-news-open="${c}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${c}</button>`).join('')
+        ? it.codes.map((c) => { const sc = escHtml(c); return `<button type="button" data-news-open="${sc}" class="px-1.5 py-0.5 rounded font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:text-rose-500">${sc}</button>`; }).join('')
         : '';
       return `
         <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 ${compact ? 'p-2.5' : 'p-3.5'} space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
             <div class="flex flex-wrap items-center gap-1">
-              <span class="px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${String(it.source || '新聞').replace(/</g, '&lt;')}</span>
-              <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${it.tag || '新聞'}</span>
+              <span class="px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${escHtml(it.source || '新聞')}</span>
+              <span class="px-1.5 py-0.5 rounded font-semibold border ${tagCls}">${safeTag}</span>
               ${codesHtml}
             </div>
             <span class="text-slate-400 tabular-nums">${dtTxt}</span>
           </div>
-          <a href="${it.url}" target="_blank" rel="noopener noreferrer" class="block font-semibold ${compact ? 'text-[11px]' : 'text-xs sm:text-sm'} leading-snug text-slate-800 dark:text-slate-100 hover:text-amber-500 transition-colors">${safeTitle} <span class="text-amber-500 text-[10px]">↗</span></a>
+          <a href="${safeHttpUrl(it.url)}" target="_blank" rel="noopener noreferrer" class="block font-semibold ${compact ? 'text-[11px]' : 'text-xs sm:text-sm'} leading-snug text-slate-800 dark:text-slate-100 hover:text-amber-500 transition-colors">${safeTitle} <span class="text-amber-500 text-[10px]">↗</span></a>
         </div>
       `;
     }
@@ -7074,9 +7103,15 @@
       const hdays = payload.history_days || 1;
       state.meta = { trade_date: td, is_demo: false, history_days: hdays };
       const bCnt = payload.vip_broker_count || state.brokers.length || 0;
-      document.getElementById('dataStatusText').textContent = `資料日期：${td}・共 ${fmtNum(list.length)} 檔・${bCnt} 家 VIP 分點已同步`;
-      document.getElementById('modeDot').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-      document.getElementById('modeBannerMsg').innerHTML = `已載入<strong>真實盤後行情＋${bCnt} 家 VIP 分點買賣超</strong>（交易日：${td}，共 ${fmtNum(list.length)} 檔，累積 ${hdays} 日動能）。`;
+      const dq = payload.data_quality || null;
+      const dqWarn = dq && Array.isArray(dq.warnings) ? dq.warnings.filter(Boolean) : [];
+      const isPartial = dq && (dq.overall_status === 'partial' || dqWarn.length > 0);
+      document.getElementById('dataStatusText').textContent = `資料日期：${td}・共 ${fmtNum(list.length)} 檔・${bCnt} 家 VIP 分點${isPartial ? '（部分來源待補）' : '已同步'}`;
+      document.getElementById('modeDot').className = `w-2 h-2 rounded-full ${isPartial ? 'bg-amber-400' : 'bg-emerald-400'} shrink-0`;
+      const warnBadge = isPartial
+        ? ` <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] font-semibold" title="${escHtml(dqWarn.join('；'))}">部分來源待補：${escHtml(dqWarn.slice(0, 2).join('、'))}${dqWarn.length > 2 ? '…' : ''}</span>`
+        : '';
+      document.getElementById('modeBannerMsg').innerHTML = `已載入<strong>真實盤後行情＋${bCnt} 家 VIP 分點買賣超</strong>（交易日：${escHtml(td)}，共 ${fmtNum(list.length)} 檔，累積 ${hdays} 日動能）。${warnBadge}`;
       populateSectorDropdown();
       renderScreener();
       renderVipBrokersView();
