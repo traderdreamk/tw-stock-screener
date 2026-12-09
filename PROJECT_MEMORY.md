@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-09（目前上線版本：**v7.0.1**）  
+> **最後更新**：2026-12-09（目前上線版本：**v7.0.2**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,7 +37,7 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.0.1） | 8,325 行 / 601 KB，含離線示範預覽資料、`data_quality` 警示、`escHtml`/`safeHttpUrl`、`next_open` 預設模擬單 |
+| `index.html` | 單檔完整前端（v7.0.2） | 8,325 行 / 601 KB，含離線示範預覽資料、`data_quality` 警示、`escHtml`/`safeHttpUrl`、`next_open` 預設模擬單 |
 | `scripts/fetch_twse.py` | 每日盤後＋總經＋新聞＋冷備份主抓取腳本（v7.0） | 3,288 行 / 151 KB；27 家 VIP 分點（外資 5／波段 3／隔日沖 19）；內建 `data_quality` 品質中樞、原子寫檔、台股 6 級距跳動檔位漲停判定、2026–2027 台灣休市日曆 |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具 | 可於 Actions 手動輸入 `backfill_days`（30 / 60 / 90） |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（v7.0 新增） | `python3 -m unittest discover -s tests -v`，驗證缺值/零值、漲停檔位、假日曆、分點日期對齊、量比最小天數、原子寫檔 |
@@ -124,6 +124,7 @@
   - 同步 `README.md`、鎖定 `requirements.txt`（`requests==2.32.3`）、強化雙 workflow rebase 衝突快敗與 push 重試、新增 `tests/test_fetch_twse.py` 8 項單元測試全數通過。
 
 - **v7.0.1**：**線上複檢精修補丁**：雙 workflow `actions/checkout@v4` 補上 `ref: main` 根除排隊排程撞檔；修正 `<title>` 版本殘留；補齊 ETF 折溢價排序 `null` 置底、模擬單 `signalMeta.dt` 保留 `null`、當沖副標「待盤後公布」及額外 22 處前端 `escHtml()` 跳脫防禦。
+- **v7.0.2**：**我的持股帳本支援就地編輯**：每張持股卡片新增「編輯」按鈕，可直接修改買入均價（支援 2 位小數）、股數（支援零股 1 股步進）、已領股息與備註並支援 Enter 儲存／Esc 取消，不必再刪掉重打。
 
 ## 8. 未來候選擴充方向（尚未實作）
 

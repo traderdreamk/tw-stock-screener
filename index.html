@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.0.1｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.0.2｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1454,15 +1454,15 @@
             </div>
             <div>
               <label for="hlCost" class="block text-[10px] text-slate-400 mb-0.5">買入均價(元)</label>
-              <input id="hlCost" type="number" min="0.01" step="0.05" placeholder="21" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+              <input id="hlCost" type="number" min="0.01" step="0.01" placeholder="21" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
             </div>
             <div>
               <label for="hlShares" class="block text-[10px] text-slate-400 mb-0.5">股數（1張=1000）</label>
-              <input id="hlShares" type="number" min="1" step="100" placeholder="14286" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+              <input id="hlShares" type="number" min="1" step="1" placeholder="14286" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
             </div>
             <div>
               <label for="hlDivRcv" class="block text-[10px] text-slate-400 mb-0.5">已領股息(元)</label>
-              <input id="hlDivRcv" type="number" min="0" step="100" value="0" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+              <input id="hlDivRcv" type="number" min="0" step="1" value="0" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
             </div>
             <div>
               <label for="hlNote" class="block text-[10px] text-slate-400 mb-0.5">備註（如誰的帳戶）</label>
@@ -4298,15 +4298,19 @@
         totEstAnnDiv += estAnn;
 
         const barW = Math.max(6, Math.min(100, (nowPx / Math.max(costPx, nowPx)) * 100));
-        const safeNote = (h.note || '').replace(/</g, '&lt;');
+        const safeNote = escHtml(h.note || '');
+        const safeCode = escHtml(h.code);
+        const safeName = escHtml(name);
+        const safeId = escHtml(h.id);
+        const isEditing = state.editingHoldingId === h.id;
 
         return `
-          <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 shadow-sm space-y-3">
+          <div class="rounded-2xl border ${isEditing ? 'border-amber-400/80 dark:border-amber-500/60 ring-1 ring-amber-400/30' : 'border-slate-200/80 dark:border-slate-800'} bg-white dark:bg-slate-900/80 p-4 shadow-sm space-y-3" data-hl-card="${safeId}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${h.code}</span>
-                  <span class="font-bold text-sm cursor-pointer hover:text-sky-500" data-open="${h.code}">${name}</span>
+                  <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${safeCode}</span>
+                  <span class="font-bold text-sm cursor-pointer hover:text-sky-500" data-open="${safeCode}">${safeName}</span>
                   ${safeNote ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300">${safeNote}</span>` : ''}
                 </div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
@@ -4319,25 +4323,53 @@
               </div>
             </div>
 
-            <div>
-              <div class="flex justify-between text-[10px] mb-1 tabular-nums">
-                <span class="text-slate-400">成本 $${fmtNum(Math.round(cSum))} → 現值 $${fmtNum(Math.round(vSum))}</span>
-                ${needGain > 0
-                  ? `<span class="tw-down font-semibold">低於成本 ${fmtSigned(roi, 1)}%・需漲 +${needGain.toFixed(1)}% 解套</span>`
-                  : `<span class="tw-up font-semibold">高於成本 +${Math.abs(roi).toFixed(1)}%（獲利中）</span>`}
+            ${isEditing ? `
+              <div class="rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 p-3 space-y-2.5 text-xs" data-hl-edit-box="${safeId}">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">買入均價(元)</label>
+                    <input type="number" data-hl-field="cost" min="0.01" step="0.01" value="${costPx}" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-700 font-semibold tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">股數（1張=1000）</label>
+                    <input type="number" data-hl-field="shares" min="1" step="1" value="${Math.round(shares)}" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">已領股息(元)</label>
+                    <input type="number" data-hl-field="divRcv" min="0" step="1" value="${Math.round(divRcv)}" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">備註</label>
+                    <input type="text" data-hl-field="note" value="${safeNote}" placeholder="例：家人存股" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+                  </div>
+                </div>
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" data-hl-cancel class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium">取消</button>
+                  <button type="button" data-hl-save="${safeId}" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold">儲存修改</button>
+                </div>
               </div>
-              <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full ${needGain > 0 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${barW.toFixed(1)}%"></div>
+            ` : `
+              <div>
+                <div class="flex justify-between text-[10px] mb-1 tabular-nums">
+                  <span class="text-slate-400">成本 $${fmtNum(Math.round(cSum))} → 現值 $${fmtNum(Math.round(vSum))}</span>
+                  ${needGain > 0
+                    ? `<span class="tw-down font-semibold">低於成本 ${fmtSigned(roi, 1)}%・需漲 +${needGain.toFixed(1)}% 解套</span>`
+                    : `<span class="tw-up font-semibold">高於成本 +${Math.abs(roi).toFixed(1)}%（獲利中）</span>`}
+                </div>
+                <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full ${needGain > 0 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${barW.toFixed(1)}%"></div>
+                </div>
               </div>
-            </div>
+            `}
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
               <div class="text-slate-500 dark:text-slate-400 tabular-nums">
                 ${divRcv > 0 ? `已領息 $${fmtNum(Math.round(divRcv))}（含息均價 ${fmtNum(adjCost, 2)}・含息 ${adjPnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(adjPnl)))}）` : (estAnn > 0 ? `估年領息 $${fmtNum(Math.round(estAnn))}（${yPct.toFixed(1)}%）` : '可點攤平試算加碼')}
               </div>
               <div class="flex items-center gap-1.5">
-                <button type="button" data-hl-avg="${h.id}" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">一鍵攤平試算</button>
-                <button type="button" data-hl-del="${h.id}" class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-500">刪除</button>
+                <button type="button" data-hl-edit="${safeId}" class="px-2.5 py-1 rounded-lg font-semibold ${isEditing ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-300'}">${isEditing ? '編輯中' : '編輯'}</button>
+                <button type="button" data-hl-avg="${safeId}" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">一鍵攤平試算</button>
+                <button type="button" data-hl-del="${safeId}" class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-500">刪除</button>
               </div>
             </div>
           </div>
@@ -8229,12 +8261,55 @@
         renderHoldingAlertBanner();
         showToast(`已新增 ${code} 到持股帳本`, 'success');
       });
+      function saveInlineHoldingEdit(id, boxEl) {
+        const h = state.holdings.find((x) => x.id === id);
+        if (!h || !boxEl) return;
+        const cost = Number(boxEl.querySelector('[data-hl-field="cost"]').value) || 0;
+        const shares = Math.round(Number(boxEl.querySelector('[data-hl-field="shares"]').value) || 0);
+        const divRcv = Math.max(0, Number(boxEl.querySelector('[data-hl-field="divRcv"]').value) || 0);
+        const note = (boxEl.querySelector('[data-hl-field="note"]').value || '').trim();
+        if (cost <= 0 || shares <= 0) { showToast('買入均價與股數必須大於 0', 'error'); return; }
+        h.cost = cost;
+        h.shares = shares;
+        h.divRcv = divRcv;
+        h.note = note;
+        state.editingHoldingId = null;
+        saveLocalState();
+        renderHoldingLedger();
+        renderHoldingAlertBanner();
+        showToast(`已更新 ${h.code} 持股紀錄（均價 ${fmtNum(cost, 2)} 元）`, 'success');
+      }
       document.getElementById('hlListGrid').addEventListener('click', (e) => {
+        const saveBtn = e.target.closest('[data-hl-save]');
+        if (saveBtn) {
+          const id = saveBtn.dataset.hlSave;
+          const box = saveBtn.closest('[data-hl-edit-box]');
+          saveInlineHoldingEdit(id, box);
+          return;
+        }
+        if (e.target.closest('[data-hl-cancel]')) {
+          state.editingHoldingId = null;
+          renderHoldingLedger();
+          return;
+        }
+        const editBtn = e.target.closest('[data-hl-edit]');
+        if (editBtn) {
+          const id = editBtn.dataset.hlEdit;
+          state.editingHoldingId = (state.editingHoldingId === id) ? null : id;
+          renderHoldingLedger();
+          if (state.editingHoldingId) {
+            const costInp = document.querySelector(`[data-hl-edit-box="${CSS.escape(id)}"] [data-hl-field="cost"]`);
+            if (costInp) { costInp.focus(); costInp.select(); }
+          }
+          return;
+        }
         const del = e.target.closest('[data-hl-del]');
         if (del) {
+          if (state.editingHoldingId === del.dataset.hlDel) state.editingHoldingId = null;
           state.holdings = state.holdings.filter((x) => x.id !== del.dataset.hlDel);
           saveLocalState();
           renderHoldingLedger();
+          renderHoldingAlertBanner();
           showToast('已刪除該筆持股');
           return;
         }
@@ -8246,6 +8321,18 @@
         }
         const o = e.target.closest('[data-open]');
         if (o) openDetail(o.dataset.open);
+      });
+      document.getElementById('hlListGrid').addEventListener('keydown', (e) => {
+        const box = e.target.closest('[data-hl-edit-box]');
+        if (!box) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveInlineHoldingEdit(box.dataset.hlEditBox, box);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          state.editingHoldingId = null;
+          renderHoldingLedger();
+        }
       });
       document.getElementById('hlDemoSeedBtn').addEventListener('click', () => {
         state.holdings = [
