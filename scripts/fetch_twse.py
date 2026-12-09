@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v6.6 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v6.7 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -47,27 +47,36 @@ DJ_MIRRORS = [
 ]
 
 VIP_BROKERS_CONFIG = [
-    ("凱基-永和", "9200", "9207", "波段主力"),
-    ("永豐金-敦北", "9A00", "9A89", "主力分點"),
-    ("元大-土城永寧", "9800", "9875", "隔日沖"),
-    ("富邦", "9600", "9600", "總公司/法人"),
-    ("凱基-松山", "9200", "9217", "隔日沖"),
+    # ── 外資券商（5 家）──
+    ("美林", "1440", "1440", "外資券商"),
+    ("大摩-摩根士丹利", "1470", "1470", "外資券商"),
+    ("小摩-摩根大通", "8440", "8440", "外資券商"),
+    ("高盛", "1480", "1480", "外資券商"),
+    ("瑞銀", "1650", "1650", "外資券商"),
+    # ── 波段型分點（3 家）──
+    ("凱基-信義", "9200", "9216", "波段型分點"),
+    ("富邦-新店", "9600", "9661", "波段型分點"),
+    ("凱基-三多", "9200", "9275", "波段型分點"),
+    # ── 隔日沖（19 家）──
     ("凱基-台北", "9200", "9268", "隔日沖"),
-    ("凱基", "9200", "9200", "總公司/法人"),
-    ("群益金鼎", "9100", "9100", "總公司/法人"),
+    ("凱基-松山", "9200", "9217", "隔日沖"),
     ("凱基-市政", "9200", "9239", "隔日沖"),
-    ("凱基-信義", "9200", "9216", "波段主力"),
-    ("富邦-建國", "9600", "9658", "隔日沖"),
-    ("群益金鼎-大安", "9100", "918e", "主力分點"),
-    ("國票-安和", "7790", "779Z", "隔日沖"),
-    ("元大", "9800", "9800", "總公司/法人"),
-    ("統一", "5850", "5850", "總公司/法人"),
-    ("統一-台中", "5850", "5852", "主力分點"),
-    ("凱基-三多", "9200", "9275", "隔日沖"),
-    ("國票-敦北法人", "7790", "779c", "外資/法人"),
+    ("凱基-站前", "9200", "920F", "隔日沖"),
+    ("凱基-永和", "9200", "9207", "隔日沖"),
     ("凱基-城中", "9200", "9227", "隔日沖"),
-    ("統一-城中", "5850", "5854", "波段主力"),
-    ("富邦-新店", "9600", "9661", "主力分點"),
+    ("凱基", "9200", "9200", "隔日沖"),
+    ("元大-土城永寧", "9800", "9875", "隔日沖"),
+    ("元大", "9800", "9800", "隔日沖"),
+    ("富邦-建國", "9600", "9658", "隔日沖"),
+    ("富邦", "9600", "9600", "隔日沖"),
+    ("國票-安和", "7790", "779Z", "隔日沖"),
+    ("國票-敦北法人", "7790", "779c", "隔日沖"),
+    ("永豐金-敦北", "9A00", "9A89", "隔日沖"),
+    ("群益金鼎-大安", "9100", "918e", "隔日沖"),
+    ("群益金鼎", "9100", "9100", "隔日沖"),
+    ("統一-台中", "5850", "5852", "隔日沖"),
+    ("統一-城中", "5850", "5854", "隔日沖"),
+    ("統一", "5850", "5850", "隔日沖"),
 ]
 
 # 常見熱門 ETF 配息頻率備援對照（補齊上櫃債券 ETF 或新掛牌未滿一年者）
@@ -2881,7 +2890,7 @@ def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> No
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v6.6 Daily Fetch & Cold Archive")
+    ap = argparse.ArgumentParser(description="TW-Screener v6.7 Daily Fetch & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
@@ -3025,8 +3034,8 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": datetime.now(TZ_TW).isoformat(timespec="seconds"),
-        "version": "6.6",
-        "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & 21 VIP Brokers",
+        "version": "6.7",
+        "source": "TWSE OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "history_days": history_days,
         "vip_broker_count": len(brokers_payload["branches"]),
@@ -3040,7 +3049,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     (data_dir / "stocks.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.6 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v6.7 full suite: history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
     now_tw = datetime.now(TZ_TW)

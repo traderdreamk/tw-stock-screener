@@ -73,10 +73,10 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v6.5</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × 21大分點</span>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v6.7</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
-          <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與21分點大戶買賣超</p>
+          <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
           <i data-lucide="flame" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i><span>動能選股</span>
         </button>
         <button type="button" data-tab="vipbrokers" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all flex items-center gap-1">
-          <i data-lucide="radar" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i><span>VIP 21分點</span>
+          <i data-lucide="radar" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i><span>VIP 分點</span>
         </button>
         <button type="button" data-tab="watchlist" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all flex items-center gap-1">
           <i data-lucide="star" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i><span>自選</span>
@@ -125,7 +125,7 @@
     <!-- Mobile Nav -->
     <div class="md:hidden border-t border-slate-200/70 dark:border-slate-800/80 px-2 py-1.5 flex items-center justify-around bg-white/95 dark:bg-slate-950/95">
       <button type="button" data-tab="screener" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="flame" class="w-4 h-4"></i><span>選股</span></button>
-      <button type="button" data-tab="vipbrokers" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="radar" class="w-4 h-4"></i><span>21分點</span></button>
+      <button type="button" data-tab="vipbrokers" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="radar" class="w-4 h-4"></i><span>VIP分點</span></button>
       <button type="button" data-tab="watchlist" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5"><i data-lucide="star" class="w-4 h-4"></i><span>自選(<span id="watchlistCountMobile">0</span>)</span></button>
       <button type="button" data-tab="etf" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-[11px] font-medium flex flex-col items-center gap-0.5"><i data-lucide="coins" class="w-4 h-4"></i><span>ETF</span></button>
       <button type="button" data-tab="holding" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-[11px] font-medium flex flex-col items-center gap-0.5"><i data-lucide="calculator" class="w-4 h-4"></i><span>攤平存股</span></button>
@@ -156,7 +156,7 @@
     <div id="modeBanner" class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
       <div class="flex items-center gap-2 text-rose-900 dark:text-rose-200">
         <span id="modeDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-        <span id="modeBannerMsg">目前為<strong>動能＋21分點示範模式</strong>；更新至 GitHub 後將每日自動抓取 21 家專屬分點買賣超（<code class="px-1 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 font-mono text-xs">data/brokers.json</code>）與全市場行情。</span>
+        <span id="modeBannerMsg">目前為<strong>動能＋VIP 分點示範模式</strong>；更新至 GitHub 後將每日自動抓取專屬追蹤分點買賣超（<code class="px-1 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 font-mono text-xs">data/brokers.json</code>）與全市場行情。</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -378,9 +378,9 @@
           <div>
             <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
               <i data-lucide="radar" class="w-5 h-5 text-rose-400"></i>
-              VIP 21大分點「合買雷達」（同日 2 家以上聯手買超）
+              VIP 分點「合買雷達」（同日 2 家以上聯手買超）
             </h2>
-            <p class="text-xs text-slate-300 mt-0.5">自動比對你指定的 21 家分點今日買超排行，抓出大戶與隔日沖同時重押的焦點標的（點擊卡片直接開個股詳情）。</p>
+            <p id="vipRadarSubtitle" class="text-xs text-slate-300 mt-0.5">自動比對所有追蹤 VIP 分點今日買超排行，區分外資券商、波段型分點與隔日沖動向（點擊卡片直接開個股詳情）。</p>
           </div>
           <span id="vipRadarCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 tabular-nums">0 檔合買</span>
         </div>
@@ -392,14 +392,15 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold">點選單一分點，查看今日買超／賣超排行（單位：張）</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">已內建你指定的全部 21 家追蹤分點，每日盤後自動向富邦 eBrokerDJ 抓取最新進出排行。</p>
+            <p id="vipBrokerCountSub" class="text-xs text-slate-500 dark:text-slate-400">依「外資券商／波段型分點／隔日沖」三大板塊整理，每日盤後自動向嘉實 eBrokerDJ 抓取最新進出排行。</p>
           </div>
           <a id="activeBrokerExtLink" href="https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a=9200&b=9268" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-rose-500 hover:underline flex items-center gap-1">
             前往富邦原頁檢視 ↗
           </a>
         </div>
 
-        <div id="brokerPillBar" class="flex flex-wrap gap-1.5"></div>
+        <div id="brokerRoleFilterBar" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
+        <div id="brokerPillBar" class="space-y-3"></div>
 
         <!-- Active Broker Buy vs Sell Tables -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
@@ -441,7 +442,7 @@
           <div>
             <h3 class="text-sm font-bold flex items-center gap-2">
               <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
-              VIP 21 分點「近 5 日波段累計」買超榜
+              VIP 分點「近 5 日波段累計」買超榜
             </h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">抓連續多日默默吃貨的波段主力（隨每日排程自動滾動累計，點擊開 K 線與分點詳情）。</p>
           </div>
@@ -456,7 +457,7 @@
           <div>
             <h3 class="text-sm font-bold flex items-center gap-2">
               <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
-              21 分點重押（≥500 張）「隔日勝率」自動回測榜
+              VIP 分點重押（≥500 張）「隔日勝率」自動回測榜
             </h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">驗證各分點今日重押買超後，<strong>隔日 (T+1) 開盤與收盤</strong>平均是續攻還是拉高倒貨（僅追蹤自動累積後的真實紀錄）。</p>
           </div>
@@ -1801,7 +1802,7 @@
         <!-- Auto-detected VIP 21 Broker Hits -->
         <div class="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold text-rose-600 dark:text-rose-400">今日 21 家 VIP 分點進出自動偵測</h4>
+            <h4 class="text-xs font-bold text-rose-600 dark:text-rose-400">今日 VIP 分點進出自動偵測</h4>
             <span class="text-[10px] text-slate-400">單位：張</span>
           </div>
           <div id="dVipHits" class="space-y-1.5 text-xs"></div>
@@ -2252,15 +2253,19 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v6.5・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ 21大分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v6.7・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
     // ==================== DEMO DATA (Preview Fallback) ====================
-    const VIP_21_NAMES = [
-      '凱基-永和', '永豐金-敦北', '元大-土城永寧', '富邦', '凱基-松山', '凱基-台北', '凱基',
-      '群益金鼎', '凱基-市政', '凱基-信義', '富邦-建國', '群益金鼎-大安', '國票-安和', '元大',
-      '統一', '統一-台中', '凱基-三多', '國票-敦北法人', '凱基-城中', '統一-城中', '富邦-新店'
+    const VIP_DEMO_CONFIG = [
+      ['美林', '外資券商'], ['大摩-摩根士丹利', '外資券商'], ['小摩-摩根大通', '外資券商'], ['高盛', '外資券商'], ['瑞銀', '外資券商'],
+      ['凱基-信義', '波段型分點'], ['富邦-新店', '波段型分點'], ['凱基-三多', '波段型分點'],
+      ['凱基-台北', '隔日沖'], ['凱基-松山', '隔日沖'], ['凱基-市政', '隔日沖'], ['凱基-站前', '隔日沖'],
+      ['凱基-永和', '隔日沖'], ['凱基-城中', '隔日沖'], ['凱基', '隔日沖'], ['元大-土城永寧', '隔日沖'],
+      ['元大', '隔日沖'], ['富邦-建國', '隔日沖'], ['富邦', '隔日沖'], ['國票-安和', '隔日沖'],
+      ['國票-敦北法人', '隔日沖'], ['永豐金-敦北', '隔日沖'], ['群益金鼎-大安', '隔日沖'], ['群益金鼎', '隔日沖'],
+      ['統一-台中', '隔日沖'], ['統一-城中', '隔日沖'], ['統一', '隔日沖']
     ];
 
     const DEMO_STOCKS = [
@@ -2284,7 +2289,7 @@
     ];
 
     function buildDemoBrokers() {
-      return VIP_21_NAMES.map((name) => {
+      return VIP_DEMO_CONFIG.map(([name, role]) => {
         const buy = [];
         const sell = [];
         DEMO_STOCKS.forEach((s) => {
@@ -2296,7 +2301,7 @@
           });
         });
         return {
-          name, role: name.includes('台北') || name.includes('松山') || name.includes('永寧') || name.includes('安和') ? '隔日沖' : '主力/法人',
+          name, role,
           url: 'https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a=9200&b=9268',
           buy, sell
         };
@@ -2308,6 +2313,7 @@
       stocks: [...DEMO_STOCKS],
       brokers: buildDemoBrokers(),
       activeBrokerName: '凱基-台北',
+      brokerRoleFilter: 'ALL',
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
@@ -2570,9 +2576,33 @@
       }).join('');
     }
 
-    // ==================== VIP 21 BROKERS VIEW ====================
+    // ==================== VIP BROKERS VIEW (v6.7: 3-Board Dynamic Grouping) ====================
+    const VIP_ROLE_BOARDS = [
+      { key: '外資券商', label: '外資券商', badgeCls: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30', activePill: 'bg-indigo-600 text-white border-indigo-500 shadow-sm', chipDark: 'bg-indigo-500/30 text-indigo-100 border border-indigo-400/30' },
+      { key: '波段型分點', label: '波段型分點', badgeCls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', activePill: 'bg-amber-600 text-white border-amber-500 shadow-sm', chipDark: 'bg-amber-500/30 text-amber-100 border border-amber-400/30' },
+      { key: '隔日沖', label: '隔日沖', badgeCls: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30', activePill: 'bg-rose-600 text-white border-rose-500 shadow-sm', chipDark: 'bg-rose-500/25 text-rose-100 border border-rose-400/25' },
+    ];
+
+    function normalizeBrokerRole(role) {
+      const r = String(role || '').trim();
+      if (r.includes('外資券商')) return '外資券商';
+      if (r.includes('波段')) return '波段型分點';
+      return '隔日沖';
+    }
+
+    function getBrokerBoardMeta(role) {
+      const key = normalizeBrokerRole(role);
+      return VIP_ROLE_BOARDS.find((x) => x.key === key) || VIP_ROLE_BOARDS[2];
+    }
+
     function renderVipBrokersView() {
       const base = getBaseStocks();
+      const totalBrokers = state.brokers.length;
+      const subEl = document.getElementById('vipBrokerCountSub');
+      if (subEl) subEl.textContent = `目前共追蹤 ${totalBrokers} 家 VIP 分點（依「外資券商／波段型分點／隔日沖」三大板塊整理），每日盤後自動更新。`;
+      const radarSubEl = document.getElementById('vipRadarSubtitle');
+      if (radarSubEl) radarSubEl.textContent = `自動比對全部 ${totalBrokers} 家 VIP 分點今日買超排行，以顏色一眼分辨外資券商（紫藍）、波段型分點（琥珀）與隔日沖（紅）。`;
+
       // 1. Multi-broker consensus radar (2+ VIP brokers net buying)
       const consensus = base
         .filter((s) => getQualBuy(s).length >= 2)
@@ -2584,42 +2614,89 @@
       if (!consensus.length) {
         grid.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-4">今日尚無 2 家以上 VIP 分點同時買超標的（可取消排除 ETF 或點下方單一分點瀏覽）。</div>';
       } else {
-        grid.innerHTML = consensus.map((s) => `
+        grid.innerHTML = consensus.map((s) => {
+          const qb = getQualBuy(s);
+          const hasForeign = qb.some((b) => normalizeBrokerRole(b.role) === '外資券商');
+          const hasSwing = qb.some((b) => normalizeBrokerRole(b.role) === '波段型分點');
+          const mixBadges = [
+            hasForeign ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 font-semibold">含外資</span>' : '',
+            hasSwing ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-semibold">含波段</span>' : '',
+          ].filter(Boolean).join('');
+          return `
           <div class="cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 p-3.5 transition-all space-y-2" data-open="${s.code}">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono text-xs font-bold text-slate-200">${s.code}</span>
                   <span class="font-bold text-sm text-white">${s.name}</span>
+                  ${mixBadges}
                 </div>
                 <div class="text-[11px] text-slate-300 mt-0.5">${s.sector}・值 ${fmtNum(s.turnover, 1)} 億</div>
               </div>
               <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-white/10">
-              <span class="text-amber-300 font-bold">${getQualBuy(s).length} 家合買 (≥${state.vipThreshold}張)</span>
+              <span class="text-amber-300 font-bold">${qb.length} 家合買 (≥${state.vipThreshold}張)</span>
               <span class="text-rose-300 font-bold tabular-nums">${fmtLots(getQualVipNet(s))}</span>
             </div>
             <div class="flex flex-wrap gap-1">
-              ${getQualBuy(s).slice(0, 4).map((b) => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-100">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`).join('')}
+              ${qb.slice(0, 4).map((b) => {
+                const bm = getBrokerBoardMeta(b.role);
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded ${bm.chipDark}">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`;
+              }).join('')}
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       }
 
-      // 2. 21 Broker Pills
-      const bar = document.getElementById('brokerPillBar');
-      if (!state.brokers.some((b) => b.name === state.activeBrokerName) && state.brokers.length) {
-        state.activeBrokerName = state.brokers[0].name;
+      // 2. Role Filter Bar + 3-Board Grouped Broker Pills
+      const grouped = { '外資券商': [], '波段型分點': [], '隔日沖': [] };
+      state.brokers.forEach((b) => {
+        grouped[normalizeBrokerRole(b.role)].push(b);
+      });
+
+      const roleBar = document.getElementById('brokerRoleFilterBar');
+      if (roleBar) {
+        const filterOpts = [
+          { key: 'ALL', label: `全部 (${totalBrokers})`, onCls: 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-700 dark:border-slate-200' },
+          ...VIP_ROLE_BOARDS.map((bd) => ({ key: bd.key, label: `${bd.label} (${grouped[bd.key].length})`, onCls: bd.activePill })),
+        ];
+        roleBar.innerHTML = filterOpts.map((opt) => {
+          const isOn = state.brokerRoleFilter === opt.key;
+          return `<button type="button" data-broker-role="${opt.key}" class="px-3 py-1 rounded-full text-xs font-bold border transition-all ${isOn ? opt.onCls : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'}">${opt.label}</button>`;
+        }).join('');
       }
-      bar.innerHTML = state.brokers.map((b) => {
+
+      const visibleBrokers = state.brokerRoleFilter === 'ALL' ? state.brokers : (grouped[state.brokerRoleFilter] || []);
+      if (!visibleBrokers.some((b) => b.name === state.activeBrokerName) && visibleBrokers.length) {
+        state.activeBrokerName = visibleBrokers[0].name;
+      }
+
+      const renderPill = (b, boardMeta) => {
         const on = b.name === state.activeBrokerName;
         return `
-          <button type="button" data-select-broker="${b.name}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? 'bg-rose-600 text-white border-rose-500 shadow-sm' : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
+          <button type="button" data-select-broker="${b.name}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
             ${b.name} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
           </button>
         `;
-      }).join('');
+      };
+
+      const bar = document.getElementById('brokerPillBar');
+      const boardsToShow = state.brokerRoleFilter === 'ALL'
+        ? VIP_ROLE_BOARDS.filter((bd) => grouped[bd.key].length > 0)
+        : VIP_ROLE_BOARDS.filter((bd) => bd.key === state.brokerRoleFilter && grouped[bd.key].length > 0);
+
+      bar.innerHTML = boardsToShow.map((bd) => `
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${bd.badgeCls}">${bd.label}</span>
+            <span class="text-[11px] text-slate-400 tabular-nums">${grouped[bd.key].length} 家</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${grouped[bd.key].map((b) => renderPill(b, bd)).join('')}
+          </div>
+        </div>
+      `).join('');
 
       // 3. Active Broker Buy / Sell Tables
       const cur = state.brokers.find((b) => b.name === state.activeBrokerName) || { name: '--', url: '#', buy: [], sell: [] };
@@ -2724,13 +2801,13 @@
       else if (s.isNotice) riskHtml = `<div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 mb-2"><strong>注意股公告：</strong>${(s.noticeInfo || '證交所/櫃買中心注意股').replace(/</g, '&lt;')}</div>`;
 
       if (!qBuys.length && !qSells.length && !smallBuys.length && !smallSells.length) {
-        hitsEl.innerHTML = riskHtml + '<div class="text-slate-400">今日 21 家追蹤分點前 50 大買賣超中未出現本股。</div>';
+        hitsEl.innerHTML = riskHtml + `<div class="text-slate-400">今日 ${state.brokers.length} 家追蹤 VIP 分點前 50 大買賣超中未出現本股。</div>`;
       } else {
         const majorHtml = (!qBuys.length && !qSells.length)
           ? `<div class="text-slate-400 text-[11px]">無單一分點達 ${state.vipThreshold} 張重押門檻。</div>`
           : [
-              ...qBuys.map((b) => `<div class="flex justify-between"><span class="font-semibold text-rose-400">重押買・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`),
-              ...qSells.map((b) => `<div class="flex justify-between"><span class="font-semibold text-emerald-400">重押賣・${b.name} <span class="text-[10px] opacity-75">(${b.role})</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`)
+              ...qBuys.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-rose-400">重押買・${b.name} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`; }),
+              ...qSells.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-emerald-400">重押賣・${b.name} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`; })
             ].join('');
         const minorCount = smallBuys.length + smallSells.length;
         const minorHtml = minorCount > 0 ? `
@@ -4742,14 +4819,14 @@
       if (!bt || !Array.isArray(bt.branches) || !bt.evaluated_days) {
         const tracked = bt ? (bt.tracked_chip_days || 0) : 0;
         btMeta.textContent = tracked > 0 ? `已收錄 ${tracked} 日・待隔日驗證` : '等待累積 ≥2 個交易日';
-        btBody.innerHTML = `<tr><td colspan="7" class="py-7 text-center text-slate-400">系統升級 v4.0 後，會每天自動記下 21 家分點 ≥500 張重押名單並在隔天收盤核對漲跌；累積滿 2 個交易日即顯示真實勝率排行。</td></tr>`;
+        btBody.innerHTML = `<tr><td colspan="7" class="py-7 text-center text-slate-400">系統每天會自動記下追蹤 VIP 分點 ≥500 張重押名單並在隔天收盤核對漲跌；累積滿 2 個交易日即顯示真實勝率排行。</td></tr>`;
         return;
       }
       btMeta.textContent = `已回測 ${bt.evaluated_days} 個交易日（門檻 ≥${bt.min_lots || 500} 張）`;
       btBody.innerHTML = bt.branches.map((b) => `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
           <td class="py-2 pl-4 pr-2 font-semibold">${b.name}</td>
-          <td class="py-2 px-2 text-slate-400">${b.role}</td>
+          <td class="py-2 px-2"><span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getBrokerBoardMeta(b.role).badgeCls}">${getBrokerBoardMeta(b.role).label}</span></td>
           <td class="py-2 px-2 text-right tabular-nums">${b.samples} 次</td>
           <td class="py-2 px-2 text-right tabular-nums font-bold ${b.samples ? (b.winOpenRate >= 55 ? 'tw-up' : b.winOpenRate <= 45 ? 'tw-down' : '') : 'text-slate-400'}">${b.samples ? b.winOpenRate.toFixed(1) + '%' : '--'}</td>
           <td class="py-2 px-2 text-right tabular-nums ${b.samples ? colorClass(b.avgOpenPct) : 'text-slate-400'}">${b.samples ? fmtSigned(b.avgOpenPct, 2) + '%' : '--'}</td>
@@ -6996,9 +7073,10 @@
       const td = payload.trade_date || '最新盤後';
       const hdays = payload.history_days || 1;
       state.meta = { trade_date: td, is_demo: false, history_days: hdays };
-      document.getElementById('dataStatusText').textContent = `資料日期：${td}・共 ${fmtNum(list.length)} 檔・21分點已同步`;
+      const bCnt = payload.vip_broker_count || state.brokers.length || 0;
+      document.getElementById('dataStatusText').textContent = `資料日期：${td}・共 ${fmtNum(list.length)} 檔・${bCnt} 家 VIP 分點已同步`;
       document.getElementById('modeDot').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-      document.getElementById('modeBannerMsg').innerHTML = `已載入<strong>真實盤後行情＋21家 VIP 分點買賣超</strong>（交易日：${td}，共 ${fmtNum(list.length)} 檔，累積 ${hdays} 日動能）。`;
+      document.getElementById('modeBannerMsg').innerHTML = `已載入<strong>真實盤後行情＋${bCnt} 家 VIP 分點買賣超</strong>（交易日：${td}，共 ${fmtNum(list.length)} 檔，累積 ${hdays} 日動能）。`;
       populateSectorDropdown();
       renderScreener();
       renderVipBrokersView();
@@ -7194,6 +7272,13 @@
         if (star) { e.stopPropagation(); toggleWatchlist(star.dataset.star); return; }
         const tr = e.target.closest('tr[data-code]');
         if (tr) openDetail(tr.dataset.code);
+      });
+
+      document.getElementById('brokerRoleFilterBar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-broker-role]');
+        if (!btn) return;
+        state.brokerRoleFilter = btn.dataset.brokerRole;
+        renderVipBrokersView();
       });
 
       document.getElementById('brokerPillBar').addEventListener('click', (e) => {
