@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v6.5｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.0.1｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -2566,12 +2566,12 @@
             <td class="py-2.5 px-2.5">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-mono text-xs font-bold">${s.code}</span>
-                <span class="font-semibold">${s.name}</span>
+                <span class="font-semibold">${escHtml(s.name)}</span>
                 <span class="text-[10px] px-1 py-0.5 rounded ${s.market === 'TPEx' ? 'bg-violet-500/10 text-violet-400' : 'bg-sky-500/10 text-sky-400'}">${s.market === 'TPEx' ? '櫃' : '市'}</span>
                 ${buildSignalHtml(s)}
               </div>
             </td>
-            <td class="py-2.5 px-2.5 text-xs text-slate-500 dark:text-slate-400">${s.sector || '未分類'}</td>
+            <td class="py-2.5 px-2.5 text-xs text-slate-500 dark:text-slate-400">${escHtml(s.sector || '未分類')}</td>
             <td class="py-2.5 px-2.5 text-right font-semibold tabular-nums ${colorClass(s.changePct)}">
               ${fmtNum(s.close, 2)}
               ${s.ma5 > 0 ? `<span class="block text-[10px] font-normal ${s.aboveMa5 ? 'text-rose-400/80' : 'text-emerald-400/80'}">${s.aboveMa5 ? '▲5MA' : '▼5MA'}</span>` : ''}
@@ -2643,10 +2643,10 @@
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono text-xs font-bold text-slate-200">${s.code}</span>
-                  <span class="font-bold text-sm text-white">${s.name}</span>
+                  <span class="font-bold text-sm text-white">${escHtml(s.name)}</span>
                   ${mixBadges}
                 </div>
-                <div class="text-[11px] text-slate-300 mt-0.5">${s.sector}・值 ${fmtNum(s.turnover, 1)} 億</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">${escHtml(s.sector)}・值 ${fmtNum(s.turnover, 1)} 億</div>
               </div>
               <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
@@ -2657,7 +2657,7 @@
             <div class="flex flex-wrap gap-1">
               ${qb.slice(0, 4).map((b) => {
                 const bm = getBrokerBoardMeta(b.role);
-                return `<span class="text-[10px] px-1.5 py-0.5 rounded ${bm.chipDark}">${b.name} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`;
+                return `<span class="text-[10px] px-1.5 py-0.5 rounded ${bm.chipDark}">${escHtml(b.name)} ${fmtLots((b.net ?? b.netK ?? 0))}</span>`;
               }).join('')}
             </div>
           </div>`;
@@ -2690,8 +2690,8 @@
       const renderPill = (b, boardMeta) => {
         const on = b.name === state.activeBrokerName;
         return `
-          <button type="button" data-select-broker="${b.name}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
-            ${b.name} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
+          <button type="button" data-select-broker="${escHtml(b.name)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
+            ${escHtml(b.name)} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
           </button>
         `;
       };
@@ -2728,7 +2728,7 @@
           const pct = st ? st.changePct : null;
           return `
             <tr class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer" data-open="${it.code}">
-              <td class="py-2 px-3"><span class="font-mono font-bold mr-1">${it.code}</span><span class="font-semibold">${it.name}</span></td>
+              <td class="py-2 px-3"><span class="font-mono font-bold mr-1">${it.code}</span><span class="font-semibold">${escHtml(it.name)}</span></td>
               <td class="py-2 px-2 text-right tabular-nums">${pct !== null ? `<span class="px-1.5 py-0.5 rounded font-bold ${badgeClass(pct)}">${fmtSigned(pct, 2)}%</span>` : '--'}</td>
               <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.buy ?? it.buyK ?? 0))}</td>
               <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.sell ?? it.sellK ?? 0))}</td>
@@ -2812,8 +2812,8 @@
       const smallSells = (s.vipSellBrokers || []).filter((b) => Math.abs(Number(b.net ?? b.netK) || 0) < state.vipThreshold);
       const hitsEl = document.getElementById('dVipHits');
       let riskHtml = '';
-      if (s.isDisposal) riskHtml = `<div class="p-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 mb-2"><strong>處置股警示：</strong>${(s.disposalInfo || '處置期間中').replace(/</g, '&lt;')}</div>`;
-      else if (s.isNotice) riskHtml = `<div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 mb-2"><strong>注意股公告：</strong>${(s.noticeInfo || '證交所/櫃買中心注意股').replace(/</g, '&lt;')}</div>`;
+      if (s.isDisposal) riskHtml = `<div class="p-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300 mb-2"><strong>處置股警示：</strong>${escHtml(s.disposalInfo || '處置期間中')}</div>`;
+      else if (s.isNotice) riskHtml = `<div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 mb-2"><strong>注意股公告：</strong>${escHtml(s.noticeInfo || '證交所/櫃買中心注意股')}</div>`;
 
       if (!qBuys.length && !qSells.length && !smallBuys.length && !smallSells.length) {
         hitsEl.innerHTML = riskHtml + `<div class="text-slate-400">今日 ${state.brokers.length} 家追蹤 VIP 分點前 50 大買賣超中未出現本股。</div>`;
@@ -2829,8 +2829,8 @@
           <details class="mt-2 pt-2 border-t border-rose-500/15 text-[11px] text-slate-400">
             <summary class="cursor-pointer hover:text-slate-200 select-none">展開未達 ${state.vipThreshold} 張之小額進出（${minorCount} 家，不計入 VIP×N）</summary>
             <div class="mt-1.5 space-y-1">
-              ${smallBuys.map((b) => `<div class="flex justify-between opacity-75"><span>買・${b.name}</span><span class="tabular-nums tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
-              ${smallSells.map((b) => `<div class="flex justify-between opacity-75"><span>賣・${b.name}</span><span class="tabular-nums tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
+              ${smallBuys.map((b) => `<div class="flex justify-between opacity-75"><span>買・${escHtml(b.name)}</span><span class="tabular-nums tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
+              ${smallSells.map((b) => `<div class="flex justify-between opacity-75"><span>賣・${escHtml(b.name)}</span><span class="tabular-nums tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
             </div>
           </details>` : '';
         hitsEl.innerHTML = riskHtml + majorHtml + minorHtml;
@@ -3210,7 +3210,7 @@
             <div class="min-w-0 flex items-center gap-2">
               <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${palette[idx % palette.length]}"></span>
               <div class="min-w-0">
-                <div class="font-bold truncate cursor-pointer hover:text-amber-500" data-open="${s.code}">${s.code} ${s.name}</div>
+                <div class="font-bold truncate cursor-pointer hover:text-amber-500" data-open="${escHtml(s.code)}">${escHtml(s.code)} ${escHtml(s.name)}</div>
                 <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${info.freq}（${mText}）・配 $${fmtDiv(info.activeUnitDiv)}・約 ${lots.toFixed(1)} 張</div>
               </div>
             </div>
@@ -3356,7 +3356,14 @@
           return (da - db) * (state.etfSortDir === 'asc' ? 1 : -1);
         }
         if (sk === 'close') return (a.e.close - b.e.close) * dir;
-        if (sk === 'premium') return ((Number(a.e.etfPremium) || 0) - (Number(b.e.etfPremium) || 0)) * dir;
+        if (sk === 'premium') {
+          const av = (a.e.etfNav != null && a.e.etfNav > 0 && a.e.etfPremium != null) ? Number(a.e.etfPremium) : null;
+          const bv = (b.e.etfNav != null && b.e.etfNav > 0 && b.e.etfPremium != null) ? Number(b.e.etfPremium) : null;
+          if (av == null && bv == null) return 0;
+          if (av == null) return 1;
+          if (bv == null) return -1;
+          return (av - bv) * dir;
+        }
         if (sk === 'perPayout') return (a.perPayoutInvest - b.perPayoutInvest) * dir;
         return ((a.info.activeYield - b.info.activeYield) * dir) || (b.e.volume - a.e.volume);
       });
@@ -3502,7 +3509,7 @@
             <td class="py-2.5 px-2">
               <div class="flex items-center gap-1.5">
                 <span class="font-mono text-xs font-bold">${e.code}</span>
-                <span class="font-semibold">${e.name}</span>
+                <span class="font-semibold">${escHtml(e.name)}</span>
               </div>
               <div class="text-[10px] text-slate-400">${e.market === 'TPEx' ? '上櫃' : '上市'}・量 ${fmtNum(e.volume)} 張</div>
             </td>
@@ -3718,7 +3725,7 @@
     function populateHoldingHelpers() {
       const dl = document.getElementById('hStockDatalist');
       if (dl) {
-        dl.innerHTML = state.stocks.map((s) => `<option value="${s.code}">${s.code} ${s.name}（收 ${fmtNum(s.close, 2)}）</option>`).join('');
+        dl.innerHTML = state.stocks.map((s) => `<option value="${escHtml(s.code)}">${escHtml(s.code)} ${escHtml(s.name)}（收 ${fmtNum(s.close, 2)}）</option>`).join('');
       }
       const sdSec = document.getElementById('sdSector');
       if (sdSec) {
@@ -4226,9 +4233,9 @@
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${s.code}">
             <td class="py-2.5 pl-4 pr-2">
               <span class="font-mono text-xs font-bold mr-1">${s.code}</span>
-              <span class="font-semibold">${s.name}</span>
+              <span class="font-semibold">${escHtml(s.name)}</span>
             </td>
-            <td class="py-2.5 px-2 text-xs text-slate-500 dark:text-slate-400">${s.sector || '--'}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-500 dark:text-slate-400">${escHtml(s.sector || '--')}</td>
             <td class="py-2.5 px-2 text-right font-semibold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</td>
             <td class="py-2.5 px-2 text-right font-bold tabular-nums ${y >= 5 ? 'text-amber-500' : ''}">${y > 0 ? y.toFixed(2) + '%' : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums text-slate-600 dark:text-slate-300">${pe > 0 ? pe.toFixed(1) : '--'}</td>
@@ -4790,7 +4797,7 @@
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
           <div class="text-[10px] text-slate-400">當沖比例 (TWTB4U)</div>
           <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}" title="${dt == null ? '當沖統計尚未公布或該市場未提供' : '證交所 TWTB4U 實測當沖比例'}">${dt == null ? 'N/A' : dt.toFixed(1) + '%'}</div>
-          <div class="text-[9px] text-slate-400 tabular-nums">${s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : (s.market === 'TPEx' ? '僅上市提供' : '盤後晚間更新')}</div>
+          <div class="text-[9px] text-slate-400 tabular-nums">${dt == null ? (s.market === 'TPEx' ? '僅上市提供' : '待盤後公布') : (s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : '0 張')}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
           <div class="text-[10px] text-slate-400">集保 400 張大戶</div>
@@ -4821,7 +4828,7 @@
         grid.innerHTML = top5d.length ? top5d.map((s) => `
           <div data-open="${s.code}" class="cursor-pointer rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500/50 p-3 transition-all">
             <div class="flex items-center justify-between gap-1">
-              <div class="font-bold text-xs truncate"><span class="font-mono mr-1">${s.code}</span>${s.name}</div>
+              <div class="font-bold text-xs truncate"><span class="font-mono mr-1">${escHtml(s.code)}</span>${escHtml(s.name)}</div>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between text-xs tabular-nums">
@@ -6666,17 +6673,17 @@
         state.holdings.forEach((h) => {
           const s = state.stocks.find((x) => x.code === h.code);
           if (!s) return;
-          if (s.isDisposal) alerts.push(`🟣 <strong>${s.code} ${s.name}</strong> 目前為<strong>處置股</strong>（請留意分盤交易與流動性）。`);
-          else if (s.isNotice) alerts.push(`⚠️ <strong>${s.code} ${s.name}</strong> 列入<strong>注意股</strong>公告。`);
+          if (s.isDisposal) alerts.push(`🟣 <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> 目前為<strong>處置股</strong>（請留意分盤交易與流動性）。`);
+          else if (s.isNotice) alerts.push(`⚠️ <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> 列入<strong>注意股</strong>公告。`);
           if (isEtf(s)) {
             const info = normalizeEtfInfo(s);
             if (info.nextEx && info.daysUntilEx >= 0 && info.daysUntilEx <= 30) {
               const estCash = info.activeUnitDiv > 0 ? Math.round((Number(h.shares) || 0) * info.activeUnitDiv) : 0;
               const tag = info.nextConfirmed ? '已預告' : '推估';
-              alerts.push(`📅 <strong>${s.code} ${s.name}</strong> <strong>${info.daysUntilEx === 0 ? '今日' : `${info.daysUntilEx} 天後`}除息</strong>（${shortMd(info.nextEx)}・${tag}｜最後買進 ${shortMd(info.nextLb)}${estCash > 0 ? `｜依庫存預估可領 <strong>$${fmtNum(estCash)}</strong>` : ''}）。`);
+              alerts.push(`📅 <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> <strong>${info.daysUntilEx === 0 ? '今日' : `${info.daysUntilEx} 天後`}除息</strong>（${shortMd(info.nextEx)}・${tag}｜最後買進 ${shortMd(info.nextLb)}${estCash > 0 ? `｜依庫存預估可領 <strong>$${fmtNum(estCash)}</strong>` : ''}）。`);
             }
             if ((Number(s.etfPremium) || 0) >= 1.5) {
-              alerts.push(`🔺 <strong>${s.code} ${s.name}</strong> 目前溢價 <strong>+${Number(s.etfPremium).toFixed(2)}%</strong>，若要加碼攤平建議等溢價收斂。`);
+              alerts.push(`🔺 <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> 目前溢價 <strong>+${Number(s.etfPremium).toFixed(2)}%</strong>，若要加碼攤平建議等溢價收斂。`);
             }
           }
         });
@@ -7921,7 +7928,7 @@
             strategy: strat,
             filterDesc: fDesc,
             filterObj: fSnap,
-            signalMeta: { pct: s.changePct, vr: s.volRatio || 0, vipCnt: getQualBuy(s).length, dt: s.dayTradeRatio || 0, turn: s.turnover || 0 },
+            signalMeta: { pct: s.changePct, vr: s.volRatio != null ? Number(s.volRatio) : null, vipCnt: getQualBuy(s).length, dt: (s.dayTradeRatio != null && s.dayTradeAvailable !== false) ? Number(s.dayTradeRatio) : null, turn: s.turnover || 0 },
             status: 'open',
             exitPrice: null,
             exitDate: '',
