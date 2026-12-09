@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.0.2｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.0.3｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1470,6 +1470,10 @@
             </div>
             <button type="button" id="hlAddBtn" class="px-3 py-1.5 rounded-lg font-bold bg-sky-600 hover:bg-sky-500 text-white">+ 新增持股</button>
           </div>
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+            <input id="hlAutoMerge" type="checkbox" checked class="rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-sky-500" />
+            <span>同代號自動加碼合併並重算加權均價（取消勾選則另開獨立倉位）</span>
+          </label>
         </div>
 
         <div id="hlListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -4303,9 +4307,14 @@
         const safeName = escHtml(name);
         const safeId = escHtml(h.id);
         const isEditing = state.editingHoldingId === h.id;
+        const isAdding = state.addingHoldingId === h.id;
+        const lastAdd = (Array.isArray(h.history) && h.history.length) ? h.history[h.history.length - 1] : null;
+        const cardBorder = isEditing
+          ? 'border-amber-400/80 dark:border-amber-500/60 ring-1 ring-amber-400/30'
+          : (isAdding ? 'border-emerald-400/80 dark:border-emerald-500/60 ring-1 ring-emerald-400/30' : 'border-slate-200/80 dark:border-slate-800');
 
         return `
-          <div class="rounded-2xl border ${isEditing ? 'border-amber-400/80 dark:border-amber-500/60 ring-1 ring-amber-400/30' : 'border-slate-200/80 dark:border-slate-800'} bg-white dark:bg-slate-900/80 p-4 shadow-sm space-y-3" data-hl-card="${safeId}">
+          <div class="rounded-2xl border ${cardBorder} bg-white dark:bg-slate-900/80 p-4 shadow-sm space-y-3" data-hl-card="${safeId}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -4348,6 +4357,33 @@
                   <button type="button" data-hl-save="${safeId}" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold">儲存修改</button>
                 </div>
               </div>
+            ` : isAdding ? `
+              <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 p-3 space-y-2.5 text-xs" data-hl-addon-box="${safeId}" data-old-shares="${Math.round(shares)}" data-old-cost="${costPx}">
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                  <span class="font-bold text-emerald-700 dark:text-emerald-300">同股加碼合併（自動重算加權均價）</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-hl-quick-sh="1000" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 font-semibold">+1張</button>
+                    <button type="button" data-hl-quick-sh="100" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 font-semibold">+100股</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">本次加碼股數（1張=1000）</label>
+                    <input type="number" data-hl-addon-field="shares" min="1" step="1" placeholder="例：1000" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-700 font-semibold tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-0.5">本次加碼價格(元)</label>
+                    <input type="number" data-hl-addon-field="price" min="0.01" step="0.01" value="${nowPx}" class="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-700 font-semibold tabular-nums" />
+                  </div>
+                </div>
+                <div data-hl-addon-preview class="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 px-2.5 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                  輸入加碼股數與價格後，即時顯示合併後張數與新均價變化。
+                </div>
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" data-hl-addon-cancel class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 font-medium">取消</button>
+                  <button type="button" data-hl-addon-save="${safeId}" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">確認加碼合併</button>
+                </div>
+              </div>
             ` : `
               <div>
                 <div class="flex justify-between text-[10px] mb-1 tabular-nums">
@@ -4359,6 +4395,7 @@
                 <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                   <div class="h-full rounded-full ${needGain > 0 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${barW.toFixed(1)}%"></div>
                 </div>
+                ${lastAdd ? `<div class="text-[10px] text-slate-400 mt-1.5 tabular-nums">最近加碼（${escHtml(lastAdd.date || '')}）：+${(Number(lastAdd.addShares || 0) / 1000).toFixed(2)} 張 @${fmtNum(lastAdd.addPrice, 2)} → 均價 ${fmtNum(lastAdd.oldCost, 2)} → <strong class="text-slate-600 dark:text-slate-200">${fmtNum(lastAdd.newCost, 2)}</strong>（${lastAdd.newCost <= lastAdd.oldCost ? '降' : '升'} ${fmtNum(Math.abs(lastAdd.newCost - lastAdd.oldCost), 2)} 元）</div>` : ''}
               </div>
             `}
 
@@ -4366,7 +4403,8 @@
               <div class="text-slate-500 dark:text-slate-400 tabular-nums">
                 ${divRcv > 0 ? `已領息 $${fmtNum(Math.round(divRcv))}（含息均價 ${fmtNum(adjCost, 2)}・含息 ${adjPnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(adjPnl)))}）` : (estAnn > 0 ? `估年領息 $${fmtNum(Math.round(estAnn))}（${yPct.toFixed(1)}%）` : '可點攤平試算加碼')}
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-hl-addon="${safeId}" class="px-2.5 py-1 rounded-lg font-semibold ${isAdding ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'}">${isAdding ? '加碼中' : '+ 加碼'}</button>
                 <button type="button" data-hl-edit="${safeId}" class="px-2.5 py-1 rounded-lg font-semibold ${isEditing ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-300'}">${isEditing ? '編輯中' : '編輯'}</button>
                 <button type="button" data-hl-avg="${safeId}" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">一鍵攤平試算</button>
                 <button type="button" data-hl-del="${safeId}" class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-500">刪除</button>
@@ -8245,21 +8283,49 @@
       });
 
       // Sub-view C: Ledger events
+      function mergeHoldingAddOn(h, addShares, addPrice, addDivRcv = 0, noteOverride = '') {
+        const oldShares = Math.max(1, Number(h.shares) || 0);
+        const oldCost = Math.max(0.01, Number(h.cost) || 0);
+        const newShares = oldShares + addShares;
+        const newCost = Number((((oldShares * oldCost) + (addShares * addPrice)) / newShares).toFixed(2));
+        h.shares = newShares;
+        h.cost = newCost;
+        if (addDivRcv > 0) h.divRcv = (Number(h.divRcv) || 0) + addDivRcv;
+        if (noteOverride && !h.note) h.note = noteOverride;
+        const todayStr = (state.tradeDate || new Date().toISOString().slice(0, 10));
+        if (!Array.isArray(h.history)) h.history = [];
+        h.history.push({ date: todayStr, addShares, addPrice, oldShares, oldCost, newShares, newCost });
+        if (h.history.length > 20) h.history = h.history.slice(-20);
+        return { oldShares, oldCost, newShares, newCost };
+      }
+
       document.getElementById('hlAddBtn').addEventListener('click', () => {
         const code = (document.getElementById('hlCode').value || '').trim().split(/\s+/)[0].toUpperCase();
         const cost = Number(document.getElementById('hlCost').value) || 0;
         const shares = Math.round(Number(document.getElementById('hlShares').value) || 0);
         const divRcv = Math.max(0, Number(document.getElementById('hlDivRcv').value) || 0);
         const note = (document.getElementById('hlNote').value || '').trim();
+        const autoMergeEl = document.getElementById('hlAutoMerge');
+        const autoMerge = autoMergeEl ? autoMergeEl.checked : true;
         if (!code || cost <= 0 || shares <= 0) { showToast('請完整填寫代號、買入均價與股數', 'error'); return; }
         const s = state.stocks.find((x) => x.code === code);
-        state.holdings.push({ id: `${code}_${Date.now()}`, code, name: s ? s.name : '', cost, shares, divRcv, lastKnownPrice: s ? s.close : cost, note });
+        let msg = `已新增 ${code} 到持股帳本`;
+        const existing = autoMerge
+          ? (state.holdings.find((x) => x.code === code && (note ? x.note === note : true)) || state.holdings.find((x) => x.code === code))
+          : null;
+        if (existing) {
+          const res = mergeHoldingAddOn(existing, shares, cost, divRcv, note);
+          const diff = res.newCost - res.oldCost;
+          msg = `已合併加碼 ${code}：${(res.oldShares / 1000).toFixed(2)} → ${(res.newShares / 1000).toFixed(2)} 張，均價 ${fmtNum(res.oldCost, 2)} → ${fmtNum(res.newCost, 2)} 元（${diff <= 0 ? '降' : '升'} ${fmtNum(Math.abs(diff), 2)} 元）`;
+        } else {
+          state.holdings.push({ id: `${code}_${Date.now()}`, code, name: s ? s.name : '', cost, shares, divRcv, lastKnownPrice: s ? s.close : cost, note, history: [] });
+        }
         ['hlCode', 'hlCost', 'hlShares', 'hlNote'].forEach((id) => { document.getElementById(id).value = ''; });
         document.getElementById('hlDivRcv').value = '0';
         saveLocalState();
         renderHoldingLedger();
         renderHoldingAlertBanner();
-        showToast(`已新增 ${code} 到持股帳本`, 'success');
+        showToast(msg, 'success');
       });
       function saveInlineHoldingEdit(id, boxEl) {
         const h = state.holdings.find((x) => x.id === id);
@@ -8292,9 +8358,45 @@
           renderHoldingLedger();
           return;
         }
+        const addonSaveBtn = e.target.closest('[data-hl-addon-save]');
+        if (addonSaveBtn) {
+          const id = addonSaveBtn.dataset.hlAddonSave;
+          const box = addonSaveBtn.closest('[data-hl-addon-box]');
+          saveInlineHoldingAddOn(id, box);
+          return;
+        }
+        if (e.target.closest('[data-hl-addon-cancel]')) {
+          state.addingHoldingId = null;
+          renderHoldingLedger();
+          return;
+        }
+        const qShBtn = e.target.closest('[data-hl-quick-sh]');
+        if (qShBtn) {
+          const box = qShBtn.closest('[data-hl-addon-box]');
+          const inp = box && box.querySelector('[data-hl-addon-field="shares"]');
+          if (inp) {
+            inp.value = String((Math.round(Number(inp.value) || 0)) + Number(qShBtn.dataset.hlQuickSh));
+            updateAddonPreview(box);
+            inp.focus();
+          }
+          return;
+        }
+        const addonBtn = e.target.closest('[data-hl-addon]');
+        if (addonBtn) {
+          const id = addonBtn.dataset.hlAddon;
+          state.editingHoldingId = null;
+          state.addingHoldingId = (state.addingHoldingId === id) ? null : id;
+          renderHoldingLedger();
+          if (state.addingHoldingId) {
+            const shInp = document.querySelector(`[data-hl-addon-box="${CSS.escape(id)}"] [data-hl-addon-field="shares"]`);
+            if (shInp) shInp.focus();
+          }
+          return;
+        }
         const editBtn = e.target.closest('[data-hl-edit]');
         if (editBtn) {
           const id = editBtn.dataset.hlEdit;
+          state.addingHoldingId = null;
           state.editingHoldingId = (state.editingHoldingId === id) ? null : id;
           renderHoldingLedger();
           if (state.editingHoldingId) {
@@ -8306,6 +8408,7 @@
         const del = e.target.closest('[data-hl-del]');
         if (del) {
           if (state.editingHoldingId === del.dataset.hlDel) state.editingHoldingId = null;
+          if (state.addingHoldingId === del.dataset.hlDel) state.addingHoldingId = null;
           state.holdings = state.holdings.filter((x) => x.id !== del.dataset.hlDel);
           saveLocalState();
           renderHoldingLedger();
@@ -8322,16 +8425,54 @@
         const o = e.target.closest('[data-open]');
         if (o) openDetail(o.dataset.open);
       });
-      document.getElementById('hlListGrid').addEventListener('keydown', (e) => {
-        const box = e.target.closest('[data-hl-edit-box]');
+      function updateAddonPreview(box) {
         if (!box) return;
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          saveInlineHoldingEdit(box.dataset.hlEditBox, box);
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          state.editingHoldingId = null;
-          renderHoldingLedger();
+        const prevEl = box.querySelector('[data-hl-addon-preview]');
+        if (!prevEl) return;
+        const oldShares = Math.max(1, Number(box.dataset.oldShares) || 0);
+        const oldCost = Math.max(0.01, Number(box.dataset.oldCost) || 0);
+        const addShares = Math.round(Number(box.querySelector('[data-hl-addon-field="shares"]').value) || 0);
+        const addPrice = Number(box.querySelector('[data-hl-addon-field="price"]').value) || 0;
+        if (addShares <= 0 || addPrice <= 0) {
+          prevEl.textContent = '輸入加碼股數與價格後，即時顯示合併後張數與新均價變化。';
+          return;
+        }
+        const newShares = oldShares + addShares;
+        const newCost = Number((((oldShares * oldCost) + (addShares * addPrice)) / newShares).toFixed(2));
+        const diff = newCost - oldCost;
+        const diffPct = oldCost > 0 ? (diff / oldCost) * 100 : 0;
+        const dirTxt = diff < 0 ? `降 ${fmtNum(Math.abs(diff), 2)} 元（${diffPct.toFixed(2)}%）` : (diff > 0 ? `升 ${fmtNum(diff, 2)} 元（+${diffPct.toFixed(2)}%）` : '均價不變');
+        prevEl.innerHTML = `合併後：<strong>${(newShares / 1000).toFixed(2)} 張</strong>（${fmtNum(newShares)} 股）｜新均價 <strong class="text-emerald-600 dark:text-emerald-300">${fmtNum(newCost, 2)} 元</strong>（原 ${fmtNum(oldCost, 2)} → ${dirTxt}）`;
+      }
+      function saveInlineHoldingAddOn(id, box) {
+        const h = state.holdings.find((x) => x.id === id);
+        if (!h || !box) return;
+        const addShares = Math.round(Number(box.querySelector('[data-hl-addon-field="shares"]').value) || 0);
+        const addPrice = Number(box.querySelector('[data-hl-addon-field="price"]').value) || 0;
+        if (addShares <= 0 || addPrice <= 0) { showToast('請輸入大於 0 的加碼股數與價格', 'error'); return; }
+        const res = mergeHoldingAddOn(h, addShares, addPrice);
+        state.addingHoldingId = null;
+        saveLocalState();
+        renderHoldingLedger();
+        renderHoldingAlertBanner();
+        const diff = res.newCost - res.oldCost;
+        showToast(`已加碼合併 ${h.code}：${(res.oldShares / 1000).toFixed(2)} → ${(res.newShares / 1000).toFixed(2)} 張，均價 ${fmtNum(res.oldCost, 2)} → ${fmtNum(res.newCost, 2)} 元（${diff <= 0 ? '降' : '升'} ${fmtNum(Math.abs(diff), 2)} 元）`, 'success');
+      }
+      document.getElementById('hlListGrid').addEventListener('input', (e) => {
+        const box = e.target.closest('[data-hl-addon-box]');
+        if (box) updateAddonPreview(box);
+      });
+      document.getElementById('hlListGrid').addEventListener('keydown', (e) => {
+        const editBox = e.target.closest('[data-hl-edit-box]');
+        if (editBox) {
+          if (e.key === 'Enter') { e.preventDefault(); saveInlineHoldingEdit(editBox.dataset.hlEditBox, editBox); }
+          else if (e.key === 'Escape') { e.preventDefault(); state.editingHoldingId = null; renderHoldingLedger(); }
+          return;
+        }
+        const addonBox = e.target.closest('[data-hl-addon-box]');
+        if (addonBox) {
+          if (e.key === 'Enter') { e.preventDefault(); saveInlineHoldingAddOn(addonBox.dataset.hlAddonBox, addonBox); }
+          else if (e.key === 'Escape') { e.preventDefault(); state.addingHoldingId = null; renderHoldingLedger(); }
         }
       });
       document.getElementById('hlDemoSeedBtn').addEventListener('click', () => {
