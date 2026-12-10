@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
-  "updated_at": "2026-12-09T23:16:59+08:00",
+  "updated_at": "2026-12-10T14:52:33+08:00",
   "total_days": 3,
   "first_date": "2026-12-07",
   "last_date": "2026-12-09",
-  "daily_bytes": 619292,
+  "daily_bytes": 587962,
   "tdcc_bytes": 0,
-  "total_bytes": 619292,
+  "total_bytes": 587962,
   "tdcc_weeks": [],
   "days": [
     {
@@ -48,20 +48,20 @@
     {
       "date": "2026-12-09",
       "file": "2026-12/2026-12-09.json.gz",
-      "bytes": 232228,
-      "raw_bytes": 728169,
-      "sha256": "337195023b9af2e5",
+      "bytes": 200898,
+      "raw_bytes": 695122,
+      "sha256": "56132f77339be8c2",
       "stocks": 2310,
       "broker_date": "2026-12-09",
       "broker_branches": 27,
-      "notice": 22,
-      "disposal": 20,
-      "mops": 0,
-      "rss": 180,
+      "notice": 11,
+      "disposal": 17,
+      "mops": 58,
+      "rss": 0,
       "settled": true,
       "tdcc_week": "",
-      "reason": "cli_flag",
-      "archived_at": "2026-12-09T23:16:59+08:00"
+      "reason": "late_catchup",
+      "archived_at": "2026-12-10T14:52:33+08:00"
     }
   ]
 }
