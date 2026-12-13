@@ -1463,6 +1463,41 @@ def _compute_kd9(highs: list[float], lows: list[float], closes: list[float]) -> 
     return round(k, 1), round(d, 1)
 
 
+def _compute_atr14(highs: list[float], lows: list[float], closes: list[float]) -> tuple[float | None, float | None]:
+    """Wilder 標準 14 日真實波動幅度 (ATR14) 與百分比 (ATR%)；不足 15 根 K 線回傳 (None, None)。"""
+    n = len(closes)
+    if n < 15 or len(highs) != n or len(lows) != n:
+        return None, None
+    trs: list[float] = []
+    for i in range(1, n):
+        hi, lo, pc = float(highs[i]), float(lows[i]), float(closes[i - 1])
+        if pc <= 0:
+            continue
+        tr = max(hi - lo, abs(hi - pc), abs(lo - pc))
+        trs.append(max(0.0, tr))
+    if len(trs) < 14:
+        return None, None
+    atr = sum(trs[:14]) / 14.0
+    for tr in trs[14:]:
+        atr = (atr * 13.0 + tr) / 14.0
+    last_c = float(closes[-1])
+    atr_pct = round((atr / last_c) * 100.0, 2) if last_c > 0 else None
+    return round(atr, 2), atr_pct
+
+
+def _compute_bb_width(closes: list[float], period: int = 20) -> float | None:
+    """20 日布林通道帶寬百分比 (4 * sigma / MA20 * 100)；不足 20 日回傳 None。"""
+    if len(closes) < period:
+        return None
+    win = [float(x) for x in closes[-period:]]
+    mean = sum(win) / period
+    if mean <= 0:
+        return None
+    var = sum((x - mean) ** 2 for x in win) / period
+    std = var ** 0.5
+    return round(((4.0 * std) / mean) * 100.0, 2)
+
+
 def update_history_and_compute_momentum(
     trade_date: str,
     stocks: list[dict[str, Any]],
@@ -1550,6 +1585,21 @@ def update_history_and_compute_momentum(
         s["rsi14"] = _compute_rsi14(closes)
         k9, d9 = _compute_kd9(highs, lows, closes)
         s["k9"], s["d9"] = k9, d9
+        atr14, atr_pct = _compute_atr14(highs, lows, closes)
+        s["atr14"] = atr14
+        s["atrPct"] = atr_pct
+        s["bbWidthPct"] = _compute_bb_width(closes, 20)
+        ma10_v, ma20_v = s["ma10"], s["ma20"]
+        s["distMa20Pct"] = round(((s["close"] - ma20_v) / ma20_v) * 100.0, 2) if ma20_v > 0 else None
+        if ma5 > 0 and ma10_v > 0 and ma20_v > 0:
+            if s["close"] > ma5 > ma10_v > ma20_v:
+                s["maAlign"] = "bull"
+            elif s["close"] < ma5 < ma10_v < ma20_v:
+                s["maAlign"] = "bear"
+            else:
+                s["maAlign"] = "neutral"
+        else:
+            s["maAlign"] = "neutral"
 
     # 寫出精簡索引格式 v2（大幅縮小體積，利於 GitHub Pages 秒開）
     compact_series: dict[str, list[list[Any]]] = {}
@@ -2771,19 +2821,26 @@ def _archive_tdcc_weeks(data_dir: Path, archive_root: Path) -> tuple[str, list[s
     tdcc_raw = _load_json_safe(data_dir / "tdcc_history.json")
     latest_week = ""
     if isinstance(tdcc_raw, dict):
-        weeks = [str(w).strip() for w in (tdcc_raw.get("weeks") or []) if re.match(r"^\d{8}$", str(w).strip())]
+        raw_weeks = [str(w).strip() for w in (tdcc_raw.get("weeks") or []) if str(w).strip()]
+        week_pairs: list[tuple[str, str]] = []  # (compact_8digit, raw_key)
+        for rw in raw_weeks:
+            compact = rw.replace("-", "").replace("/", "")
+            if re.match(r"^\d{8}$", compact):
+                week_pairs.append((compact, rw))
         series = tdcc_raw.get("series") or {}
-        if weeks and isinstance(series, dict):
-            weeks = sorted(set(weeks))
-            latest_week = weeks[-1]
-            for wk in weeks:
+        if week_pairs and isinstance(series, dict):
+            week_pairs = sorted(dict(week_pairs).items())
+            latest_week = week_pairs[-1][0]
+            for wk, raw_wk in week_pairs:
                 out_file = tdcc_dir / f"{wk}.json.gz"
                 if out_file.exists():
                     continue
                 wk_map: dict[str, list[Any]] = {}
                 for code, entry in series.items():
-                    if isinstance(entry, dict) and wk in entry:
-                        wk_map[code] = entry[wk]
+                    if isinstance(entry, dict):
+                        val = entry.get(raw_wk) if raw_wk in entry else entry.get(wk)
+                        if val is not None:
+                            wk_map[code] = val
                 if not wk_map:
                     continue
                 wk_payload = {
@@ -3138,6 +3195,7 @@ def main() -> None:
         s["vipSellBrokers"] = vip["sell"] if vip else []
         s["vipBuyCount"] = len(vip["buy"]) if vip else 0
         s["vipNetLots"] = vip["netLots"] if vip else 0
+        s["vipConcPct"] = round((s["vipNetLots"] / s["volume"]) * 100.0, 1) if s["volume"] > 0 else None
 
         s["isNotice"] = code in notice_map
         s["noticeInfo"] = notice_map.get(code, "")
@@ -3225,7 +3283,7 @@ def main() -> None:
         dq_warnings.append(f"已排除 {bq['mismatched_branches']} 家日期落後分點")
 
     data_quality = {
-        "schema_version": "7.0",
+        "schema_version": "7.1",
         "overall_status": "ok" if not dq_warnings else "partial",
         "as_of": now_iso,
         "date_aligned": date_aligned,
@@ -3250,8 +3308,8 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": now_iso,
-        "version": "7.0",
-        "schema_version": "7.0",
+        "version": "7.1",
+        "schema_version": "7.1",
         "source": "TWSE RWD/OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "data_quality": data_quality,

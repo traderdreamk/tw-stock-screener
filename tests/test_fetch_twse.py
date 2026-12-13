@@ -170,5 +170,50 @@ class TestAtomicWriteAndVolRatioDays(unittest.TestCase):
             self.assertEqual(row[0]["volRatio"], 2.0)
 
 
+
+
+class TestInstitutionalQuantIndicatorsAndTdccArchive(unittest.TestCase):
+    def test_atr14_wilder_exact_and_insufficient_bars(self):
+        # Fewer than 15 bars must return (None, None)
+        self.assertEqual(ft._compute_atr14([10]*14, [9]*14, [9.5]*14), (None, None))
+        # Constant daily range = 2.0 (H=102, L=100, C=101) for 20 bars -> ATR14 = 2.0, ATR% = 1.98%
+        highs = [102.0] * 20
+        lows = [100.0] * 20
+        closes = [101.0] * 20
+        atr, atr_pct = ft._compute_atr14(highs, lows, closes)
+        self.assertEqual(atr, 2.0)
+        self.assertAlmostEqual(atr_pct, 1.98, places=2)
+
+    def test_bb_width_squeeze_and_insufficient_bars(self):
+        self.assertIsNone(ft._compute_bb_width([100.0] * 19, 20))
+        # Flat prices -> bandwidth == 0.0
+        self.assertEqual(ft._compute_bb_width([50.0] * 20, 20), 0.0)
+        # Alternating 98 and 102 -> mean=100, std=2 -> 4*2/100*100 = 8.0%
+        alt = [98.0 if i % 2 == 0 else 102.0 for i in range(20)]
+        self.assertEqual(ft._compute_bb_width(alt, 20), 8.0)
+
+    def test_tdcc_weekly_archive_accepts_iso_hyphen_weeks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp) / "data"
+            arch_root = data_dir / "archive"
+            data_dir.mkdir(parents=True)
+            tdcc_payload = {
+                "weeks": ["2026-12-04", "2026-12-11"],
+                "series": {
+                    "2330": {
+                        "2026-12-04": [86.4, 84.1, 1420000],
+                        "2026-12-11": [86.8, 84.5, 1415000],
+                    }
+                },
+            }
+            (data_dir / "tdcc_history.json").write_text(json.dumps(tdcc_payload), encoding="utf-8")
+            latest_wk, stored_wks, total_bytes = ft._archive_tdcc_weeks(data_dir, arch_root)
+            self.assertEqual(latest_wk, "20261211")
+            self.assertEqual(stored_wks, ["20261204", "20261211"])
+            self.assertGreater(total_bytes, 0)
+            self.assertTrue((arch_root / "tdcc" / "20261204.json.gz").exists())
+            self.assertTrue((arch_root / "tdcc" / "20261211.json.gz").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

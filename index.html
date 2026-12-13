@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.0.4｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.1｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -57,6 +57,40 @@
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* v7.1 Institutional Dual-Theme Quantitative Terminal Polish */
+    body {
+      font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html:not(.dark) body {
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    html.dark body {
+      background-color: #050914;
+      color: #e2e8f0;
+    }
+    html:not(.dark) header {
+      background-color: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+    }
+    html.dark header {
+      background-color: rgba(8, 13, 28, 0.86);
+      box-shadow: 0 1px 0 rgba(148, 163, 184, 0.09);
+    }
+    html:not(.dark) .rounded-2xl.shadow-sm {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    html.dark .rounded-2xl.shadow-sm {
+      box-shadow: 0 1px 0 rgba(148, 163, 184, 0.06) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    table tbody tr {
+      transition: background-color 0.12s ease;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid rgba(244, 63, 94, 0.55);
+      outline-offset: 1px;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
@@ -73,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.0</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.1</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -1852,6 +1886,8 @@
             </div>
           </div>
           <div class="flex flex-wrap gap-1 text-[10px]">
+            <button type="button" data-rstop="atr15" class="rstop-chip px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25" title="依 14 日真實波動度 ATR14 動態設定 1.5 倍波動停損">1.5×ATR</button>
+            <button type="button" data-rstop="atr20" class="rstop-chip px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold hover:bg-indigo-500/25" title="依 14 日真實波動度 ATR14 設定 2 倍波段停損">2×ATR</button>
             <button type="button" data-rstop="ma5" class="rstop-chip px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-500/20">守 5MA</button>
             <button type="button" data-rstop="low" class="rstop-chip px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-500/20">守今日低點</button>
             <button type="button" data-rstop="p3" class="rstop-chip px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-500/20">-3%</button>
@@ -2257,7 +2293,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.0・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.1・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -4916,9 +4952,16 @@
           <div class="text-[9px] text-slate-400 tabular-nums">${revMom}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
-          <div class="text-[10px] text-slate-400">VIP 5日累計／連買</div>
-          <div class="text-sm font-bold tabular-nums mt-0.5 ${v5 ? colorClass(v5) : ''}">${v5 ? fmtSigned(v5) + '張' : '--'}</div>
+          <div class="text-[10px] text-slate-400">VIP 5日累計／集中度</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${v5 ? colorClass(v5) : ''}">${v5 ? fmtSigned(v5) + '張' : '--'}${s.vipConcPct != null && Math.abs(s.vipConcPct) >= 1 ? ` <span class="text-[10px] ${s.vipConcPct >= 15 ? 'text-rose-500' : 'text-slate-400'}">(${fmtSigned(s.vipConcPct, 1)}%)</span>` : ''}</div>
           <div class="text-[9px] text-slate-400 truncate">${stTxt}</div>
+        </div>
+        <div class="col-span-2 sm:col-span-4 rounded-xl bg-indigo-500/[0.04] dark:bg-indigo-400/[0.06] border border-indigo-500/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">機構量化體檢</span>
+          <span>ATR14：<strong>${s.atr14 != null ? `${fmtNum(s.atr14, 2)} (${s.atrPct != null ? s.atrPct.toFixed(1) + '%' : '--'})` : '累積中'}</strong></span>
+          <span>布林帶寬：<strong class="${s.bbWidthPct != null && s.bbWidthPct <= 12 ? 'text-amber-500' : ''}">${s.bbWidthPct != null ? `${s.bbWidthPct.toFixed(1)}%${s.bbWidthPct <= 12 ? ' 擠壓' : ''}` : '累積中'}</strong></span>
+          <span>20日乖離：<strong class="${s.distMa20Pct != null ? (s.distMa20Pct >= 15 ? 'tw-up' : s.distMa20Pct <= -10 ? 'tw-down' : '') : ''}">${s.distMa20Pct != null ? fmtSigned(s.distMa20Pct, 1) + '%' : '--'}</strong></span>
+          <span>均線結構：<strong class="${s.maAlign === 'bull' ? 'tw-up' : s.maAlign === 'bear' ? 'tw-down' : 'text-slate-400'}">${s.maAlign === 'bull' ? '多頭排列' : s.maAlign === 'bear' ? '空頭排列' : '糾結震盪'}</strong></span>
         </div>
       `;
     }
@@ -4987,13 +5030,22 @@
       return lbl || '全部標的';
     }
 
-    function computePaperFee(entryVal, exitVal, isEtfFlag, withFee) {
+    // v7.1 Unified Taiwan Trade Cost Engine (SC-D3: shared by Paper Trading & Journal)
+    function calcTwTradeCost({ buyVal = 0, sellVal = 0, code = '', isEtfFlag = null, isDayTrade = false, discount = 0.28, minFee = 1 } = {}) {
+      const cStr = String(code || '').toUpperCase();
+      const isBond = cStr.startsWith('00') && cStr.endsWith('B');
+      const isEtfCode = isEtfFlag != null ? Boolean(isEtfFlag) : cStr.startsWith('00');
+      const fRate = 0.001425 * discount;
+      const buyFee = buyVal > 0 ? Math.max(minFee, Math.round(buyVal * fRate)) : 0;
+      const sellFee = sellVal > 0 ? Math.max(minFee, Math.round(sellVal * fRate)) : 0;
+      const taxRate = isBond ? 0 : (isEtfCode ? 0.001 : (isDayTrade ? 0.0015 : 0.003));
+      const tax = sellVal > 0 ? Math.round(sellVal * taxRate) : 0;
+      return { buyFee, sellFee, tax, total: buyFee + sellFee + tax, taxRate };
+    }
+
+    function computePaperFee(entryVal, exitVal, isEtfFlag, withFee, code = '') {
       if (!withFee) return 0;
-      const buyFee = Math.max(1, Math.round(entryVal * 0.001425 * 0.28));
-      const sellFee = Math.max(1, Math.round(exitVal * 0.001425 * 0.28));
-      const taxRate = isEtfFlag ? 0.001 : 0.003;
-      const tax = Math.round(exitVal * taxRate);
-      return buyFee + sellFee + tax;
+      return calcTwTradeCost({ buyVal: entryVal, sellVal: exitVal, code, isEtfFlag }).total;
     }
 
     function getForwardBarsForOrder(o) {
@@ -6676,7 +6728,7 @@
       let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, instSum = 0, mgnSum = 0, twseTurn = 0, tpexTurn = 0;
       list.forEach((s) => {
         if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
-        if (s.changePct >= 9.5) lu++;
+        if (s.isLimitUp === true || (s.isLimitUp == null && s.changePct >= 9.5)) lu++;
         if (s.changePct <= -9.5) ld++;
         if (s.aboveMa5) above5++;
         instSum += Number(s.instTotal) || 0;
@@ -6689,16 +6741,23 @@
       const luScore = Math.min(1, lu / Math.max(1, lu + ld * 2 + 12));
       const instScore = instSum >= 30000 ? 1 : instSum <= -30000 ? 0 : (instSum + 30000) / 60000;
       const mgnScore = mgnSum <= -10000 ? 0.85 : mgnSum >= 30000 ? 0.25 : 0.55;
-      const raw = upRatio * 35 + above5Ratio * 25 + luScore * 20 + instScore * 15 + mgnScore * 5;
+      const fPts = {
+        adr: Number((upRatio * 35).toFixed(1)),
+        ma5: Number((above5Ratio * 25).toFixed(1)),
+        lu: Number((luScore * 20).toFixed(1)),
+        inst: Number((instScore * 15).toFixed(1)),
+        mgn: Number((mgnScore * 5).toFixed(1))
+      };
+      const raw = fPts.adr + fPts.ma5 + fPts.lu + fPts.inst + fPts.mgn;
       const score = Math.max(0, Math.min(100, Math.round(raw)));
 
       let label = '震盪分化', tone = 'amber', advice = '多空分歧，宜精選強勢族群與 VIP 重押股，嚴守 5 日線不亂追高。（規則式廣度指標，非勝率預測模型）';
-      if (score >= 70) { label = '🔥 多頭強勢'; tone = 'rose'; advice = '盤面廣度與買氣俱佳，適合積極操作首根漲停、放量轉強與金包銀策略。'; }
-      else if (score >= 56) { label = '偏多震盪'; tone = 'rose_soft'; advice = '多方略佔優勢，聚焦成交值前段主流族群與法人連買標的。'; }
-      else if (score <= 32) { label = '❄️ 偏空警戒'; tone = 'emerald'; advice = '下跌家數多、動能偏弱，建議降低部位或觀望，鎖漲停容易隔日開低。'; }
-      else if (score <= 43) { label = '保守防守'; tone = 'emerald_soft'; advice = '盤勢偏弱整理，控管單筆風險 ≤1～1.5%，嚴格執行停損紀律。'; }
+      if (score >= 70) { label = '🔥 多頭強勢'; tone = 'rose'; advice = '盤面廣度與買氣俱佳，適合觀察首根漲停、放量轉強與金包銀條件。（規則式廣度指標）'; }
+      else if (score >= 56) { label = '偏多震盪'; tone = 'rose_soft'; advice = '多方略佔優勢，聚焦成交值前段主流族群與法人連買標的。（規則式廣度指標）'; }
+      else if (score <= 32) { label = '❄️ 偏空警戒'; tone = 'emerald'; advice = '下跌家數多、動能偏弱，建議降低部位或觀望，鎖漲停容易隔日開低。（規則式廣度指標）'; }
+      else if (score <= 43) { label = '保守防守'; tone = 'emerald_soft'; advice = '盤勢偏弱整理，控管單筆風險 ≤1～1.5%，嚴格執行停損紀律。（規則式廣度指標）'; }
 
-      return { score, label, tone, advice, up, down, flat, lu, ld, above5Pct: above5Ratio * 100, instSum, mgnSum, twseTurn, tpexTurn, n };
+      return { score, label, tone, advice, up, down, flat, lu, ld, above5Pct: above5Ratio * 100, instSum, mgnSum, twseTurn, tpexTurn, n, fPts };
     }
 
     function renderMarketMoodMini() {
@@ -6743,29 +6802,29 @@
       const adr = m.down > 0 ? (m.up / m.down).toFixed(2) : (m.up > 0 ? '∞' : '--');
       kpi.innerHTML = `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
-          <div class="text-[10px] text-slate-400">漲跌家數比 (ADR)</div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>漲跌家數比 (ADR)</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.adr : '--'}/35分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5 ${m.up >= m.down ? 'tw-up' : 'tw-down'}">${adr}</div>
-          <div class="text-[10px] text-slate-400 tabular-nums">${m.up} 漲 / ${m.down} 跌</div>
+          <div class="text-[10px] text-slate-400 tabular-nums">${m.up} 漲 / ${m.down} 跌（權重 35%）</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
-          <div class="text-[10px] text-slate-400">漲停 / 跌停家數</div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>漲停 / 跌停家數</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.lu : '--'}/20分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5"><span class="tw-up">${m.lu}</span> <span class="text-slate-400">/</span> <span class="tw-down">${m.ld}</span></div>
-          <div class="text-[10px] text-slate-400">普通股 ±9.5%</div>
+          <div class="text-[10px] text-slate-400">官方檔位漲停（權重 20%）</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
-          <div class="text-[10px] text-slate-400">站上 5 日線比例</div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>站上 5 日線比例</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.ma5 : '--'}/25分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5 ${m.above5Pct >= 55 ? 'tw-up' : m.above5Pct <= 40 ? 'tw-down' : 'text-amber-500'}">${m.above5Pct.toFixed(1)}%</div>
-          <div class="text-[10px] text-slate-400">短線強弱廣度</div>
+          <div class="text-[10px] text-slate-400">短線強弱廣度（權重 25%）</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
-          <div class="text-[10px] text-slate-400">三大法人合計</div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>三大法人合計</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.inst : '--'}/15分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5 ${colorClass(m.instSum)}">${fmtSigned(m.instSum)} 張</div>
-          <div class="text-[10px] text-slate-400">全市場普通股</div>
+          <div class="text-[10px] text-slate-400">全市場普通股（權重 15%）</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
-          <div class="text-[10px] text-slate-400">全市場融資增減</div>
+          <div class="flex justify-between text-[10px] text-slate-400"><span>全市場融資增減</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.mgn : '--'}/5分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5 ${colorClass(m.mgnSum)}">${fmtSigned(m.mgnSum)} 張</div>
-          <div class="text-[10px] text-slate-400">${m.mgnSum < 0 ? '融資退、籌碼沉澱' : '融資增、留意浮額'}</div>
+          <div class="text-[10px] text-slate-400">${m.mgnSum < 0 ? '融資退、籌碼沉澱' : '融資增、留意浮額'}（5%）</div>
         </div>
       `;
     }
@@ -6840,14 +6899,7 @@
       const shares = Math.max(1, (Number(t.lots) || 0) * 1000);
       const buyVal = shares * Number(t.entry);
       const sellVal = shares * exitPx;
-      let fee = 0;
-      if (withFee) {
-        const isBond = String(t.code).startsWith('00') && String(t.code).endsWith('B');
-        const isEtfCode = String(t.code).startsWith('00');
-        const taxRate = isBond ? 0 : (isEtfCode ? 0.001 : 0.003);
-        const fRate = 0.001425 * 0.28;
-        fee = buyVal * fRate + sellVal * (fRate + taxRate);
-      }
+      const fee = withFee ? calcTwTradeCost({ buyVal, sellVal, code: t.code }).total : 0;
       const pnl = sellVal - buyVal - fee;
       const roi = buyVal > 0 ? (pnl / buyVal) * 100 : 0;
       return { isClosed, exitPx, pnl, roi, name: s ? s.name : (t.name || '') };
@@ -7493,7 +7545,13 @@
         const en = Number(document.getElementById('rEntry').value) || (s ? s.close : 0);
         if (!en) return;
         let sp = en * 0.95;
-        if (b.dataset.rstop === 'ma5' && s && s.ma5 > 0) sp = s.ma5;
+        if (b.dataset.rstop === 'atr15') {
+          if (s && s.atr14 != null && s.atr14 > 0) sp = en - s.atr14 * 1.5;
+          else { showToast('該標的尚未累積滿 15 日 K 線，暫以 -5% 替代', 'info'); sp = en * 0.95; }
+        } else if (b.dataset.rstop === 'atr20') {
+          if (s && s.atr14 != null && s.atr14 > 0) sp = en - s.atr14 * 2.0;
+          else { showToast('該標的尚未累積滿 15 日 K 線，暫以 -7% 替代', 'info'); sp = en * 0.93; }
+        } else if (b.dataset.rstop === 'ma5' && s && s.ma5 > 0) sp = s.ma5;
         else if (b.dataset.rstop === 'low' && s && s.low > 0) sp = s.low;
         else if (b.dataset.rstop === 'p3') sp = en * 0.97;
         else if (b.dataset.rstop === 'p5') sp = en * 0.95;
