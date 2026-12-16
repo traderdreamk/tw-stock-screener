@@ -75,7 +75,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'archive_only' }}
         run: python scripts/fetch_twse.py --archive-only
 
-      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v7.0)
+      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v7.2)
         if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '10 23 * * 0-4') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only' || inputs.mode == 'archive_only'))) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -98,7 +98,7 @@ jobs:
             echo "No data changes detected."
             exit 0
           fi
-          git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive [v7.0]"
+          git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive [v7.2]"
           for attempt in 1 2; do
             if git pull --rebase --autostash origin main; then
               if git push origin main; then

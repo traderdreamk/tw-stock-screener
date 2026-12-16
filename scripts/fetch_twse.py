@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.0 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v7.2 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -39,6 +39,8 @@ HEADERS = {
     "Accept-Language": "zh-TW,zh;q=0.9",
 }
 TIMEOUT = 25
+HTTP_SESSION = requests.Session()
+HTTP_SESSION.headers.update(HEADERS)
 
 DJ_MIRRORS = [
     "https://fubon-ebrokerdj.fbs.com.tw",
@@ -229,7 +231,14 @@ def parse_tw_date_iso(raw: Any) -> str:
     text = html.unescape(re.sub(r"<[^>]+>", "", str(raw or ""))).strip()
     if not text:
         return ""
-    m_roc = re.search(r"(\d{2,3})\s*[年/.-]\s*(\d{1,2})\s*[月/.-]\s*(\d{1,2})", text)
+    m_ad = re.search(r"(?<!\d)(20\d{2})\s*[年/.-]\s*(\d{1,2})\s*[月/.-]\s*(\d{1,2})", text)
+    if m_ad:
+        y, mo, d = int(m_ad.group(1)), int(m_ad.group(2)), int(m_ad.group(3))
+        try:
+            return datetime(y, mo, d).strftime("%Y-%m-%d")
+        except ValueError:
+            return ""
+    m_roc = re.search(r"(?<!\d)(\d{2,3})\s*[年/.-]\s*(\d{1,2})\s*[月/.-]\s*(\d{1,2})", text)
     if m_roc:
         y, mo, d = int(m_roc.group(1)) + 1911, int(m_roc.group(2)), int(m_roc.group(3))
         if 2000 <= y <= 2100 and 1 <= mo <= 12 and 1 <= d <= 31:
@@ -237,13 +246,6 @@ def parse_tw_date_iso(raw: Any) -> str:
                 return datetime(y, mo, d).strftime("%Y-%m-%d")
             except ValueError:
                 return ""
-    m_ad = re.search(r"(20\d{2})\s*[年/.-]\s*(\d{1,2})\s*[月/.-]\s*(\d{1,2})", text)
-    if m_ad:
-        y, mo, d = int(m_ad.group(1)), int(m_ad.group(2)), int(m_ad.group(3))
-        try:
-            return datetime(y, mo, d).strftime("%Y-%m-%d")
-        except ValueError:
-            return ""
     digits = re.sub(r"\D", "", text)
     if len(digits) == 7:
         y, mo, d = int(digits[:3]) + 1911, int(digits[3:5]), int(digits[5:7])
@@ -392,15 +394,21 @@ def infer_etf_months(code: str, freq: str, observed_months: list[int]) -> list[i
     return obs
 
 
-def safe_get_json(url: str, params: dict | None = None) -> Any:
-    for attempt in range(2):
+def safe_get_json(url: str, params: dict | None = None, *, retries: int = 3) -> Any:
+    for attempt in range(retries):
         try:
-            resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+            resp = HTTP_SESSION.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries - 1:
+                wait_s = 1.5 * (attempt + 1)
+                print(f"[WARN] GET {url} HTTP {resp.status_code} (attempt {attempt + 1}/{retries}); retrying in {wait_s:.1f}s")
+                time.sleep(wait_s)
+                continue
             resp.raise_for_status()
             return resp.json()
         except Exception as exc:
-            print(f"[WARN] GET {url} failed (attempt {attempt + 1}): {exc}")
-            time.sleep(2)
+            print(f"[WARN] GET {url} failed (attempt {attempt + 1}/{retries}): {exc}")
+            if attempt < retries - 1:
+                time.sleep(1.5 * (attempt + 1))
     return None
 
 
@@ -668,22 +676,30 @@ def build_etf_dividend_fields(
 def fetch_etf_nav_premium() -> dict[str, dict[str, float]]:
     """抓取 TWSE MIS 免費公開的 ETF 預估淨值與折溢價率。"""
     nav_map: dict[str, dict[str, float]] = {}
-    try:
-        resp = requests.get("https://mis.twse.com.tw/stock/data/all_etf.txt", headers=HEADERS, timeout=TIMEOUT)
-        if resp.status_code == 200:
-            data = resp.json()
-            for group in data.get("a1", []):
-                for item in group.get("msgArray", []):
-                    code = str(item.get("a", "")).strip()
-                    nav = to_float(item.get("f"))  # 預估淨值
-                    prem = to_float(item.get("g"))  # 折溢價幅度(%)
-                    price = to_float(item.get("e"))
-                    if code and nav > 0:
-                        if prem == 0.0 and price > 0:
-                            prem = ((price - nav) / nav) * 100.0
-                        nav_map[code] = {"nav": round(nav, 2), "premium": round(prem, 2)}
-    except Exception as exc:
-        print(f"[WARN] ETF NAV fetch skipped: {exc}")
+    for attempt in range(2):
+        try:
+            resp = HTTP_SESSION.get("https://mis.twse.com.tw/stock/data/all_etf.txt", headers=HEADERS, timeout=TIMEOUT)
+            if resp.status_code == 200:
+                data = resp.json()
+                for group in data.get("a1", []):
+                    for item in group.get("msgArray", []):
+                        code = str(item.get("a", "")).strip()
+                        nav = to_float(item.get("f"))  # 預估淨值
+                        prem_opt = to_float_opt(item.get("g"))  # 折溢價幅度(%)
+                        price = to_float(item.get("e"))
+                        if code and nav > 0:
+                            if prem_opt is not None:
+                                prem = prem_opt
+                            elif price > 0:
+                                prem = ((price - nav) / nav) * 100.0
+                            else:
+                                prem = 0.0
+                            nav_map[code] = {"nav": round(nav, 2), "premium": round(prem, 2)}
+                break
+        except Exception as exc:
+            print(f"[WARN] ETF NAV fetch failed (attempt {attempt + 1}/2): {exc}")
+            if attempt == 0:
+                time.sleep(1.5)
     print(f"[INFO] TWSE MIS ETF NAV/Premium loaded: {len(nav_map)} ETFs")
     return nav_map
 
@@ -692,7 +708,7 @@ def safe_get_dj_html(path_and_query: str) -> tuple[str, str, str, str]:
     for mirror in DJ_MIRRORS:
         url = f"{mirror}{path_and_query}"
         try:
-            resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+            resp = HTTP_SESSION.get(url, headers=HEADERS, timeout=TIMEOUT)
             if resp.status_code != 200 or len(resp.content) < 1500:
                 continue
             text = resp.content.decode("cp950", errors="ignore")
@@ -871,17 +887,16 @@ def fetch_industry_map() -> dict[str, str]:
 
 
 def fetch_twse_t86(trade_date_iso: str) -> dict[str, dict[str, int]]:
-    base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
-    payload = None
-    for offset in range(5):
-        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
-        res = safe_get_json("https://www.twse.com.tw/rwd/zh/fund/T86", params={"response": "json", "date": ymd, "selectType": "ALLBUT0999"})
-        if isinstance(res, dict) and res.get("stat") == "OK" and res.get("data"):
-            payload = res
-            break
-        time.sleep(1.5)
-    if not payload:
+    """抓取 TWSE 嚴格同日三大法人買賣超 (T86)；尚未公布時回傳空 dict，絕不混入前一日籌碼。"""
+    ymd = trade_date_iso.replace("-", "")
+    res = safe_get_json(
+        "https://www.twse.com.tw/rwd/zh/fund/T86",
+        params={"response": "json", "date": ymd, "selectType": "ALLBUT0999"},
+    )
+    if not (isinstance(res, dict) and res.get("stat") == "OK" and res.get("data")):
+        print(f"[INFO] TWSE T86 ({ymd}) not published yet; skipping stale fallback.")
         return {}
+    payload = res
     fields = payload.get("fields", [])
     idx_f1 = next((i for i, f in enumerate(fields) if "外陸資買賣超股數" in f), 4)
     idx_f2 = next((i for i, f in enumerate(fields) if "外資自營商買賣超股數" in f), 7)
@@ -933,21 +948,20 @@ def _parse_twse_margin_summary(payload: dict[str, Any], ymd: str = "") -> dict[s
 
 
 def fetch_twse_margin(trade_date_iso: str) -> dict[str, dict[str, int]]:
+    """抓取 TWSE 嚴格同日融資融券 (MI_MARGN)；尚未公布時回傳空 dict，絕不混入前一日餘額。"""
     global LAST_TWSE_MARGIN_SUMMARY
-    base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
-    payload = None
-    for offset in range(5):
-        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
-        res = safe_get_json("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN", params={"response": "json", "date": ymd, "selectType": "ALL"})
-        if isinstance(res, dict) and res.get("stat") == "OK" and res.get("tables"):
-            payload = res
-            parsed_sum = _parse_twse_margin_summary(res, ymd)
-            if parsed_sum.get("marginBalYi"):
-                LAST_TWSE_MARGIN_SUMMARY = parsed_sum
-            break
-        time.sleep(1.5)
-    if not payload:
+    ymd = trade_date_iso.replace("-", "")
+    res = safe_get_json(
+        "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN",
+        params={"response": "json", "date": ymd, "selectType": "ALL"},
+    )
+    if not (isinstance(res, dict) and res.get("stat") == "OK" and res.get("tables")):
+        print(f"[INFO] TWSE MI_MARGN ({ymd}) not published yet; skipping stale fallback.")
         return {}
+    payload = res
+    parsed_sum = _parse_twse_margin_summary(res, ymd)
+    if parsed_sum.get("marginBalYi"):
+        LAST_TWSE_MARGIN_SUMMARY = parsed_sum
     target = next((tb for tb in payload.get("tables", []) if len(tb.get("fields", [])) >= 14 and tb.get("data")), None)
     if not target:
         return {}
@@ -980,9 +994,9 @@ def fetch_tpex_margin() -> dict[str, dict[str, int]]:
 def _fetch_twse_mi_index_latest() -> tuple[str, list[dict[str, Any]]]:
     """Primary TWSE close source: RWD MI_INDEX (updates ~14:15 TW; avoids stale OpenAPI STOCK_DAY_ALL cache)."""
     now_tw = datetime.now(TZ_TW)
-    for offset in range(7):
+    for offset in range(14):
         dt = now_tw - timedelta(days=offset)
-        if dt.weekday() >= 5:
+        if dt.weekday() >= 5 or dt.strftime("%Y-%m-%d") in TW_MARKET_HOLIDAYS:
             continue
         ymd = dt.strftime("%Y%m%d")
         res = safe_get_json(
@@ -1099,7 +1113,62 @@ def fetch_twse_stocks(ind_map: dict[str, str]) -> tuple[str, list[dict[str, Any]
     return trade_date, stocks, twse_meta
 
 
-def fetch_tpex_stocks(ind_map: dict[str, str]) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
+def _fetch_tpex_rwd_fallback(target_date_iso: str = "") -> tuple[str, list[dict[str, Any]]]:
+    """TPEx 備援行情：當 OpenAPI 暫時異常或回傳不足時，自動切換櫃買 RWD 收盤表。"""
+    base_dt = datetime.strptime(target_date_iso, "%Y-%m-%d") if re.match(r"^\d{4}-\d{2}-\d{2}$", target_date_iso) else datetime.now(TZ_TW)
+    for offset in range(10):
+        dt = base_dt - timedelta(days=offset)
+        if dt.weekday() >= 5 or dt.strftime("%Y-%m-%d") in TW_MARKET_HOLIDAYS:
+            continue
+        ad_slash = dt.strftime("%Y/%m/%d")
+        res = safe_get_json(
+            "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc",
+            params={"date": ad_slash, "type": "EW", "response": "json"},
+            retries=2,
+        )
+        if not isinstance(res, dict):
+            continue
+        tables = res.get("tables") or []
+        if not (tables and tables[0].get("data") and len(tables[0]["data"]) >= 200):
+            continue
+        fields = tables[0].get("fields") or []
+        rows_raw = tables[0]["data"]
+        i_code = next((i for i, f in enumerate(fields) if "代號" in f), 0)
+        i_name = next((i for i, f in enumerate(fields) if "名稱" in f), 1)
+        i_close = next((i for i, f in enumerate(fields) if "收盤" in f), 2)
+        i_diff = next((i for i, f in enumerate(fields) if "漲跌" in f), 3)
+        i_open = next((i for i, f in enumerate(fields) if "開盤" in f), 4)
+        i_high = next((i for i, f in enumerate(fields) if "最高" in f), 5)
+        i_low = next((i for i, f in enumerate(fields) if "最低" in f), 6)
+        i_vol = next((i for i, f in enumerate(fields) if "成交股數" in f), 7)
+        i_val = next((i for i, f in enumerate(fields) if "成交金額" in f), 8)
+        iso = dt.strftime("%Y-%m-%d")
+        out_rows: list[dict[str, Any]] = []
+        for r in rows_raw:
+            if len(r) <= max(i_code, i_close, i_vol):
+                continue
+            diff_raw = html.unescape(re.sub(r"<[^>]+>", "", str(r[i_diff]))).strip()
+            is_neg = bool(re.search(r"[-－▼▽]", diff_raw))
+            chg = -abs(to_float(diff_raw)) if is_neg else abs(to_float(diff_raw))
+            out_rows.append({
+                "Date": dt.strftime("%Y%m%d"),
+                "SecuritiesCompanyCode": str(r[i_code]).strip(),
+                "CompanyName": str(r[i_name]).strip(),
+                "Close": r[i_close],
+                "Change": chg,
+                "Open": r[i_open],
+                "High": r[i_high],
+                "Low": r[i_low],
+                "TradingShares": r[i_vol],
+                "TransactionAmount": r[i_val] if len(r) > i_val else 0,
+            })
+        if len(out_rows) >= 200:
+            print(f"[INFO] TPEx RWD fallback loaded: {iso} ({len(out_rows)} rows)")
+            return iso, out_rows
+    return "", []
+
+
+def fetch_tpex_stocks(ind_map: dict[str, str], ref_trade_date: str = "") -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     day_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes") or []
     tpex_date = ""
     for r in day_rows[:10]:
@@ -1107,6 +1176,11 @@ def fetch_tpex_stocks(ind_map: dict[str, str]) -> tuple[str, list[dict[str, Any]
             tpex_date = roc_to_iso(r.get("Date", ""))
             if tpex_date:
                 break
+    if len(day_rows) < 200:
+        print(f"[WARN] TPEx OpenAPI quotes insufficient ({len(day_rows)} rows); attempting RWD fallback...")
+        fb_date, fb_rows = _fetch_tpex_rwd_fallback(ref_trade_date)
+        if fb_rows:
+            tpex_date, day_rows = fb_date, fb_rows
     val_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis") or []
     inst_rows = safe_get_json("https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading") or []
     margin_map = fetch_tpex_margin()
@@ -1210,29 +1284,19 @@ def fetch_monthly_revenue() -> dict[str, dict[str, Any]]:
 
 
 def fetch_twse_day_trade(trade_date_iso: str) -> dict[str, dict[str, Any]]:
-    """抓取 TWSE 每日當日沖銷交易統計 (TWTB4U)，自動回退最多 5 天以防早班尚未公布。"""
-    base_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
+    """抓取 TWSE 嚴格同日當日沖銷交易統計 (TWTB4U)；尚未公布時回傳空 dict（前端顯示 N/A），絕不拿前一日當沖張數除以今日成交量。"""
+    used_ymd = trade_date_iso.replace("-", "")
+    res = safe_get_json(
+        "https://www.twse.com.tw/exchangeReport/TWTB4U",
+        params={"response": "json", "date": used_ymd, "selectType": "All"},
+    )
     payload = None
-    used_ymd = ""
-    for offset in range(5):
-        ymd = (base_dt - timedelta(days=offset)).strftime("%Y%m%d")
-        res = safe_get_json(
-            "https://www.twse.com.tw/exchangeReport/TWTB4U",
-            params={"response": "json", "date": ymd, "selectType": "All"},
-        )
-        if isinstance(res, dict) and str(res.get("stat", "")).upper() == "OK":
-            tables = res.get("tables") or []
-            if tables and any(tb.get("data") for tb in tables):
-                payload = res
-                used_ymd = ymd
-                break
-            if res.get("data"):
-                payload = res
-                used_ymd = ymd
-                break
-        time.sleep(1.0)
+    if isinstance(res, dict) and str(res.get("stat", "")).upper() == "OK":
+        tables = res.get("tables") or []
+        if (tables and any(tb.get("data") for tb in tables)) or res.get("data"):
+            payload = res
     if not payload:
-        print("[INFO] TWSE TWTB4U day-trade data not available yet.")
+        print(f"[INFO] TWSE TWTB4U day-trade ({used_ymd}) not published yet; skipping stale fallback.")
         return {}
 
     tables = payload.get("tables") or []
@@ -1372,7 +1436,7 @@ def fetch_tdcc_big_holders(data_dir: Path) -> dict[str, dict[str, Any]]:
                 series[code] = {k: v for k, v in series[code].items() if k in valid_w}
                 if not series[code]:
                     del series[code]
-        tdcc_path.write_text(json.dumps({"weeks": weeks, "series": series}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        _atomic_write_json(tdcc_path, {"weeks": weeks, "series": series})
         print(f"[INFO] TDCC big holders ({latest_week}) loaded: {len(current_snap)} symbols (stored {len(weeks)} weeks)")
     else:
         print(f"[INFO] TDCC big holders using cached weeks={len(weeks)}")
@@ -1524,7 +1588,7 @@ def update_history_and_compute_momentum(
         dmap[trade_date] = [round(o, 2), round(h, 2), round(l, 2), round(s["close"], 2), int(s["volume"]), round(s["changePct"], 2), int(vip_net)]
         ordered_dates = [d for d in dates if d in dmap]
         dmap_trim = {d: dmap[d] for d in ordered_dates}
-        # 依前一根收盤價自動校正歷史漲跌幅（修正舊回補檔上櫃大跌誤判為正漲停的問題）
+        # 僅修復舊回補檔正負號反轉異常（不覆蓋合法的除權息官方漲跌幅）
         for i_d in range(1, len(ordered_dates)):
             dk = ordered_dates[i_d]
             if dk == trade_date:
@@ -1532,7 +1596,10 @@ def update_history_and_compute_momentum(
             prev_c = float(dmap_trim[ordered_dates[i_d - 1]][3])
             cur_c = float(dmap_trim[dk][3])
             if prev_c > 0 and cur_c > 0:
-                dmap_trim[dk][5] = round(((cur_c - prev_c) / prev_c) * 100.0, 2)
+                raw_pct = round(((cur_c - prev_c) / prev_c) * 100.0, 2)
+                stored_pct = float(dmap_trim[dk][5])
+                if stored_pct > 0.5 and raw_pct < -0.5 and abs(stored_pct + raw_pct) <= 0.35:
+                    dmap_trim[dk][5] = raw_pct
         by_code[code] = dmap_trim
 
         arr = [dmap_trim[d] for d in ordered_dates]
@@ -1554,7 +1621,11 @@ def update_history_and_compute_momentum(
         is_etf_sym = code.startswith("00")
         lu_flags = []
         for idx_b, bar in enumerate(arr):
-            prev_c_b = float(arr[idx_b - 1][3]) if idx_b >= 1 else (float(bar[3]) - float(s.get("change", 0.0)) if idx_b == len(arr) - 1 else 0.0)
+            if idx_b == len(arr) - 1:
+                official_ref = float(s["close"]) - float(s.get("change", 0.0))
+                prev_c_b = official_ref if official_ref > 0 else (float(arr[idx_b - 1][3]) if idx_b >= 1 else 0.0)
+            else:
+                prev_c_b = float(arr[idx_b - 1][3]) if idx_b >= 1 else 0.0
             lu_flags.append(_is_tw_limit_up(float(bar[3]), prev_c_b, float(bar[5]), is_etf=is_etf_sym))
         is_lu_today = lu_flags[-1] if lu_flags else False
         s["isLimitUp"] = is_lu_today
@@ -1608,10 +1679,7 @@ def update_history_and_compute_momentum(
         if rows:
             compact_series[code] = rows
 
-    hist_path.write_text(
-        json.dumps({"v": 2, "dates": dates, "series": compact_series}, ensure_ascii=False, separators=(",", ":")),
-        encoding="utf-8",
-    )
+    _atomic_write_json(hist_path, {"v": 2, "dates": dates, "series": compact_series})
     print(f"[INFO] history.json v2 saved: {len(dates)} trading days, {len(compact_series)} symbols")
     return len(dates), by_code
 
@@ -1655,17 +1723,27 @@ def update_chips_and_backtest(
     for s in stocks:
         code = s["code"]
         entry = {d: v for d, v in inst_store.get(code, {}).items() if d in valid_d}
+        inst_avail = bool(s.get("instAvailable", True))
         f, t, tot, vn = int(s["foreign"]), int(s["trust"]), int(s["instTotal"]), int(s.get("vipNetLots", 0))
-        if f or t or tot or vn or entry:
-            entry[trade_date] = [f, t, tot, vn]
-            inst_store[code] = entry
+        if inst_avail:
+            if f or t or tot or vn or entry:
+                entry[trade_date] = [f, t, tot, vn]
+                inst_store[code] = entry
+        elif vn or trade_date in entry:
+            prev_day_row = entry.get(trade_date)
+            if prev_day_row:
+                entry[trade_date] = [prev_day_row[0], prev_day_row[1], prev_day_row[2], vn]
+                inst_store[code] = entry
 
-        ordered = [entry[d] for d in dates if d in entry]
-        s["foreignStreak"] = _calc_streak([x[0] for x in ordered])
-        s["trustStreak"] = _calc_streak([x[1] for x in ordered])
-        s["instStreak"] = _calc_streak([x[2] for x in ordered])
-        s["vipStreak"] = _calc_streak([x[3] for x in ordered])
-        s["vip5dNet"] = sum(x[3] for x in ordered[-5:])
+        inst_ordered = [entry[d] for d in dates if d in entry and (inst_avail or d != trade_date)]
+        vip_ordered = [entry[d] for d in dates if d in entry]
+        if not inst_avail and trade_date not in entry and vn:
+            vip_ordered = vip_ordered + [[0, 0, 0, vn]]
+        s["foreignStreak"] = _calc_streak([x[0] for x in inst_ordered])
+        s["trustStreak"] = _calc_streak([x[1] for x in inst_ordered])
+        s["instStreak"] = _calc_streak([x[2] for x in inst_ordered])
+        s["vipStreak"] = _calc_streak([x[3] for x in vip_ordered])
+        s["vip5dNet"] = sum(x[3] for x in vip_ordered[-5:])
 
     # 記錄今日日期對齊之 VIP 分點 >=500 張重押名單供隔日價格事件統計
     b_date = brokers_payload.get("trade_date") or trade_date
@@ -1979,7 +2057,7 @@ def fetch_mops_announcements_and_news(symbol_list: list[tuple[str, str]], data_d
         "mops": mops_list,
         "rss": rss_list,
     }
-    news_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    _atomic_write_json(news_path, payload)
 
     # 計算每檔股票近 7 日重訊+新聞總筆數
     counts: dict[str, int] = {}
@@ -2004,7 +2082,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
         return
 
     normal = [s for s in all_stocks if not s["code"].startswith("00")]
-    limit_ups = [s for s in normal if s["changePct"] >= 9.5]
+    limit_ups = [s for s in normal if s.get("isLimitUp")]
     first_lus = [s for s in normal if s.get("isFirstLimitUp")][:5]
     vip_multi = sorted(
         [s for s in normal if sum(1 for b in s.get("vipBuyBrokers", []) if b["net"] >= BACKTEST_MIN_LOTS) >= 2],
@@ -2013,7 +2091,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
     )[:5]
 
     lines = [
-        f"📊 台股智選 v5.0 盤後戰報（{trade_date}）",
+        f"📊 台股智選 v7.2 盤後戰報（{trade_date}）",
         f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
     ]
     if vip_multi:
@@ -2314,7 +2392,7 @@ def fetch_and_update_macro(
         out_payload["version"] = "6.0"
         out_payload["updated_at"] = datetime.now(TZ_TW).isoformat(timespec="seconds")
         out_payload["us_market"] = us_snap
-        macro_path.write_text(json.dumps(out_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        _atomic_write_json(macro_path, out_payload)
         print(f"[INFO] macro.json updated (US overnight only: {len(us_snap.get('symbols', []))} symbols).")
         return out_payload
 
@@ -2724,7 +2802,7 @@ def fetch_and_update_macro(
         "us_market": us_snap,
         "history": history_list,
     }
-    macro_path.write_text(json.dumps(out_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    _atomic_write_json(macro_path, out_payload)
     ok_cnt = sum(1 for v in status.values() if v)
     print(f"[INFO] macro.json saved: {len(history_list)}d history, {ok_cnt}/{len(status)} TW feeds ok, {len(us_snap.get('symbols', []))} US symbols.")
     return out_payload
@@ -3077,7 +3155,7 @@ def save_daily_archive(
         "days": valid_days,
     }
     index_path.parent.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(json.dumps(index_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_json(index_path, index_payload, indent=2)
     print(
         f"[ARCHIVE] Saved {rel_file}: {gz_size:,} bytes (raw {len(raw_bytes):,}, {ratio:.1f}%), "
         f"stocks={len(packed_stocks)}, brokers={broker_branches}({broker_date}), "
@@ -3102,7 +3180,7 @@ def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> No
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v7.0 Daily Fetch & Cold Archive")
+    ap = argparse.ArgumentParser(description="TW-Screener v7.2 Daily Fetch & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
@@ -3155,7 +3233,7 @@ def main() -> None:
 
     ind_map = fetch_industry_map()
     trade_date, twse_stocks, twse_meta = fetch_twse_stocks(ind_map)
-    tpex_date, tpex_stocks, tpex_meta = fetch_tpex_stocks(ind_map)
+    tpex_date, tpex_stocks, tpex_meta = fetch_tpex_stocks(ind_map, ref_trade_date=trade_date)
     all_stocks = twse_stocks + tpex_stocks
 
     # v7.0 核心行情完整性守門：任一主板異常短少時中止覆寫，完整保留前一份有效資料
@@ -3283,7 +3361,7 @@ def main() -> None:
         dq_warnings.append(f"已排除 {bq['mismatched_branches']} 家日期落後分點")
 
     data_quality = {
-        "schema_version": "7.1",
+        "schema_version": "7.2",
         "overall_status": "ok" if not dq_warnings else "partial",
         "as_of": now_iso,
         "date_aligned": date_aligned,
@@ -3308,8 +3386,8 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": now_iso,
-        "version": "7.1",
-        "schema_version": "7.1",
+        "version": "7.2",
+        "schema_version": "7.2",
         "source": "TWSE RWD/OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "data_quality": data_quality,
@@ -3325,7 +3403,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     _atomic_write_json(data_dir / "stocks.json", payload)
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.0 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.2 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
     now_tw = datetime.now(TZ_TW)

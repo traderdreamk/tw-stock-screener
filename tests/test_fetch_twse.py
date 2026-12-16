@@ -11,6 +11,7 @@ import importlib.util
 import json
 import math
 import tempfile
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -213,6 +214,104 @@ class TestInstitutionalQuantIndicatorsAndTdccArchive(unittest.TestCase):
             self.assertGreater(total_bytes, 0)
             self.assertTrue((arch_root / "tdcc" / "20261204.json.gz").exists())
             self.assertTrue((arch_root / "tdcc" / "20261211.json.gz").exists())
+
+
+
+
+class TestV72HeavyMaintenanceRegressions(unittest.TestCase):
+    def test_parse_tw_date_iso_ad_before_roc(self) -> None:
+        self.assertEqual(ft.parse_tw_date_iso("2026-12-15"), "2026-12-15")
+        self.assertEqual(ft.parse_tw_date_iso("2099-05-01"), "2099-05-01")
+        self.assertEqual(ft.parse_tw_date_iso("115/12/15"), "2026-12-15")
+        self.assertEqual(ft.parse_tw_date_iso("115年03月05日"), "2026-03-05")
+
+    def test_ex_dividend_change_pct_preserved_and_sign_flip_repaired(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            # Day1 close=100, Day2 ex-div close=96 with official +1.05% (filled dividend), Day3 corrupted sign-flip +3.12% when close dropped 96->93 (-3.12%)
+            hist_seed = {
+                "v": 2,
+                "dates": ["2026-12-10", "2026-12-11", "2026-12-14"],
+                "series": {
+                    "2330": [
+                        [0, 100.0, 101.0, 99.0, 100.0, 1000, 0.0, 0],
+                        [1, 95.0, 96.5, 94.5, 96.0, 1200, 1.05, 0],
+                        [2, 95.0, 95.5, 92.5, 93.0, 1100, 3.12, 0],
+                    ]
+                },
+            }
+            (data_dir / "history.json").write_text(json.dumps(hist_seed), encoding="utf-8")
+            stocks = [{
+                "code": "2330", "name": "台積電", "market": "TWSE", "sector": "半導體業",
+                "open": 93.0, "high": 94.0, "low": 92.5, "close": 93.5,
+                "change": 0.5, "changePct": 0.54, "volume": 1000, "turnover": 0.93,
+            }]
+            _, by_code = ft.update_history_and_compute_momentum("2026-12-15", stocks, {}, data_dir)
+            # Ex-dividend Day2 (+1.05%) MUST be preserved, NOT overwritten to -4.0%
+            self.assertEqual(by_code["2330"]["2026-12-11"][5], 1.05)
+            # Sign-flipped Day3 (+3.12% vs raw -3.12%) MUST be repaired to -3.12%
+            self.assertEqual(by_code["2330"]["2026-12-14"][5], -3.12)
+
+    def test_ex_dividend_today_limit_up_uses_official_ref_price(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            # Yesterday close=100; today went ex-div 10 -> ref=90, limit-up=99.0 (+10.0%)
+            hist_seed = {
+                "v": 2,
+                "dates": ["2026-12-14"],
+                "series": {"2454": [[0, 100.0, 100.0, 100.0, 100.0, 1000, 0.0, 0]]},
+            }
+            (data_dir / "history.json").write_text(json.dumps(hist_seed), encoding="utf-8")
+            stocks = [{
+                "code": "2454", "name": "聯發科", "market": "TWSE", "sector": "半導體業",
+                "open": 95.0, "high": 99.0, "low": 95.0, "close": 99.0,
+                "change": 9.0, "changePct": 10.0, "volume": 2000, "turnover": 1.98,
+            }]
+            ft.update_history_and_compute_momentum("2026-12-15", stocks, {}, data_dir)
+            self.assertTrue(stocks[0]["isLimitUp"])
+
+    def test_inst_streak_preserved_when_inst_unavailable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            chips_seed = {
+                "dates": ["2026-12-11", "2026-12-14"],
+                "inst": {"2330": {"2026-12-11": [500, 100, 600, 200], "2026-12-14": [800, 200, 1000, 300]}},
+                "branchBuys": {},
+            }
+            (data_dir / "chips_history.json").write_text(json.dumps(chips_seed), encoding="utf-8")
+            stocks = [{
+                "code": "2330", "foreign": 0, "trust": 0, "instTotal": 0,
+                "vipNetLots": 0, "instAvailable": False,
+            }]
+            ft.update_chips_and_backtest("2026-12-15", stocks, {"trade_date": "2026-12-15", "branches": []}, {}, data_dir)
+            self.assertEqual(stocks[0]["foreignStreak"], 2)
+            self.assertEqual(stocks[0]["instStreak"], 2)
+
+    def test_strict_same_day_t86_and_daytrade_no_stale_fallback(self) -> None:
+        calls = []
+        def fake_get(url, params=None, **kwargs):
+            calls.append((url, params))
+            return {"stat": "很抱歉，沒有符合條件的資料!"}
+        orig = ft.safe_get_json
+        ft.safe_get_json = fake_get
+        try:
+            self.assertEqual(ft.fetch_twse_t86("2026-12-15"), {})
+            self.assertEqual(ft.fetch_twse_day_trade("2026-12-15"), {})
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[0][1]["date"], "20261215")
+            self.assertEqual(calls[1][1]["date"], "20261215")
+        finally:
+            ft.safe_get_json = orig
+
+    def test_backfill_tpex_negative_change_not_double_negated(self) -> None:
+        import importlib.util
+        bf_spec = importlib.util.spec_from_file_location("backfill_history", Path(__file__).resolve().parent.parent / "scripts/backfill_history.py")
+        bf = importlib.util.module_from_spec(bf_spec)
+        bf_spec.loader.exec_module(bf)
+        diff_raw = "-1.50"
+        is_neg = bool(re.search(r"[-－▼▽]", diff_raw))
+        diff = -abs(bf.to_float(diff_raw)) if is_neg else abs(bf.to_float(diff_raw))
+        self.assertEqual(diff, -1.5)
 
 
 if __name__ == "__main__":

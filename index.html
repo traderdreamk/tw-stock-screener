@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.1｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.2｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.1</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.2</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -2293,7 +2293,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.1・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.2・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2383,33 +2383,42 @@
       charts: { dist: null, sector: null, inst: null, etfCombo: null, hAvgCurve: null, tjEquity: null, macroTrend: null, ppEquity: null }
     };
 
-    function loadLocalState() {
+    function safeReadStorageJson(key) {
       try {
-        const wl = localStorage.getItem('tw_v25_watchlist');
-        if (wl) state.watchlist = JSON.parse(wl);
-        const notes = localStorage.getItem('tw_v25_notes');
-        if (notes) state.notes = JSON.parse(notes);
-        const ec = localStorage.getItem('tw_v36_etf_combo');
-        if (ec) { const parsed = JSON.parse(ec); if (Array.isArray(parsed)) state.etfCombo = parsed.slice(0, 6); }
-        const hl = localStorage.getItem('tw_v37_holdings');
-        if (hl) { const parsed = JSON.parse(hl); if (Array.isArray(parsed)) state.holdings = parsed; }
-        const cp = localStorage.getItem('tw_v45_custom_presets');
-        if (cp) { const arr = JSON.parse(cp); if (Array.isArray(arr)) state.customPresets = arr; }
-        const cg = localStorage.getItem('tw_v55_custom_groups');
-        if (cg) { const arr = JSON.parse(cg); if (Array.isArray(arr)) state.customGroups = arr.filter((g) => g && g.id && g.name && Array.isArray(g.codes)); }
-        const jn = localStorage.getItem('tw_v45_journal');
-        if (jn) { const arr = JSON.parse(jn); if (Array.isArray(arr)) state.journal = arr; }
-        const pp = localStorage.getItem('tw_v65_paper');
-        if (pp) { const obj = JSON.parse(pp); if (obj && Array.isArray(obj.orders)) state.paper = { initialCap: Math.max(100000, Number(obj.initialCap) || 1000000), withFee: obj.withFee !== false, orders: obj.orders }; }
-        const rc = localStorage.getItem('tw_v45_risk_cap');
-        if (rc && Number(rc) > 0) state.riskCapWan = Number(rc);
-        const rp = localStorage.getItem('tw_v45_risk_pct');
-        if (rp && Number(rp) > 0) state.riskPct = Number(rp);
-        const vt = localStorage.getItem('tw_v30_vip_threshold');
-        if (vt) state.vipThreshold = Number(vt) || 500;
-        const theme = localStorage.getItem('tw_v25_theme');
-        if (theme === 'light') document.documentElement.classList.remove('dark');
-      } catch (e) {}
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function safeReadStorageRaw(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function loadLocalState() {
+      const wl = safeReadStorageJson('tw_v25_watchlist');
+      if (Array.isArray(wl)) state.watchlist = wl;
+      const notes = safeReadStorageJson('tw_v25_notes');
+      if (notes && typeof notes === 'object' && !Array.isArray(notes)) state.notes = notes;
+      const ec = safeReadStorageJson('tw_v36_etf_combo');
+      if (Array.isArray(ec)) state.etfCombo = ec.slice(0, 6);
+      const hl = safeReadStorageJson('tw_v37_holdings');
+      if (Array.isArray(hl)) state.holdings = hl;
+      const cp = safeReadStorageJson('tw_v45_custom_presets');
+      if (Array.isArray(cp)) state.customPresets = cp;
+      const cg = safeReadStorageJson('tw_v55_custom_groups');
+      if (Array.isArray(cg)) state.customGroups = cg.filter((g) => g && g.id && g.name && Array.isArray(g.codes));
+      const jn = safeReadStorageJson('tw_v45_journal');
+      if (Array.isArray(jn)) state.journal = jn;
+      const pp = safeReadStorageJson('tw_v65_paper');
+      if (pp && Array.isArray(pp.orders)) state.paper = { initialCap: Math.max(100000, Number(pp.initialCap) || 1000000), withFee: pp.withFee !== false, orders: pp.orders };
+      const rc = safeReadStorageRaw('tw_v45_risk_cap');
+      if (rc && Number(rc) > 0) state.riskCapWan = Number(rc);
+      const rp = safeReadStorageRaw('tw_v45_risk_pct');
+      if (rp && Number(rp) > 0) state.riskPct = Number(rp);
+      const vt = safeReadStorageRaw('tw_v30_vip_threshold');
+      if (vt) state.vipThreshold = Number(vt) || 500;
+      const theme = safeReadStorageRaw('tw_v25_theme');
+      if (theme === 'light') document.documentElement.classList.remove('dark');
     }
     function saveLocalState() {
       try {
@@ -2762,7 +2771,7 @@
       const stockMap = Object.fromEntries(state.stocks.map((s) => [s.code, s]));
       const renderRows = (list, isBuy) => {
         const filtered = state.stockScope === 'stocks' ? list.filter((it) => !String(it.code).startsWith('00')) : (state.stockScope === 'etf' ? list.filter((it) => String(it.code).startsWith('00')) : list);
-        if (!filtered.length) return '<tr><td colspan="5" class="py-8 text-center text-slate-400">尚無資料（請確認已執行 GitHub Actions 抓取）</td></tr>';
+        if (!filtered.length) return '<tr><td colspan="5" class="py-8 text-center text-slate-400">尚無分點資料（盤後排程更新完成後將自動顯示）</td></tr>';
         return filtered.slice(0, 25).map((it) => {
           const st = stockMap[it.code];
           const pct = st ? st.changePct : null;
@@ -2795,7 +2804,7 @@
         <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-start justify-between gap-2">
-              <div><span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${s.code}</span> <span class="text-xs text-slate-400">${s.sector}</span><h3 class="text-base font-bold mt-1">${s.name}</h3></div>
+              <div><span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${escHtml(s.code)}</span> <span class="text-xs text-slate-400">${escHtml(s.sector)}</span><h3 class="text-base font-bold mt-1">${escHtml(s.name)}</h3></div>
               <div class="text-right"><div class="text-lg font-bold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</div><span class="inline-flex px-2 py-0.5 rounded text-xs font-bold tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span></div>
             </div>
             <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
@@ -2861,8 +2870,8 @@
         const majorHtml = (!qBuys.length && !qSells.length)
           ? `<div class="text-slate-400 text-[11px]">無單一分點達 ${state.vipThreshold} 張重押門檻。</div>`
           : [
-              ...qBuys.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-rose-400">重押買・${b.name} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`; }),
-              ...qSells.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-emerald-400">重押賣・${b.name} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`; })
+              ...qBuys.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-rose-400">重押買・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`; }),
+              ...qSells.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-emerald-400">重押賣・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`; })
             ].join('');
         const minorCount = smallBuys.length + smallSells.length;
         const minorHtml = minorCount > 0 ? `
@@ -3608,7 +3617,8 @@
         navBadge.textContent = `淨值 ${fmtNum(s.etfNav, 2)}｜折溢價 ${fmtSigned(prem, 2)}%`;
         navBadge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${prem >= 1.5 ? 'bg-rose-500/20 text-rose-400' : prem <= -1 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`;
       } else {
-        navBadge.textContent = '淨值 --';
+        navBadge.textContent = '淨值 N/A';
+        navBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
       }
 
       const inCombo = state.etfCombo.some((c) => c.code === s.code);
@@ -5119,7 +5129,7 @@
       let pnl = 0, retPct = 0, curVal = costVal;
       if (o.filled && basePx > 0) {
         curVal = livePx * shares;
-        const fee = computePaperFee(costVal, curVal, !!o.isEtf, withFee);
+        const fee = computePaperFee(costVal, curVal, !!o.isEtf, withFee, o.code);
         pnl = (curVal - costVal) - fee;
         retPct = costVal > 0 ? (pnl / costVal) * 100 : 0;
       }
@@ -6865,7 +6875,7 @@
         box.classList.remove('hidden');
         box.innerHTML = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-amber-700 dark:text-amber-300">
           <span class="font-bold">📅 近期官方預告除息 ETF：</span>
-          ${soonEtfs.map(({ s, info }) => `<button type="button" data-open="${s.code}" class="underline decoration-amber-400/60 hover:text-amber-500 font-semibold">${s.code} ${s.name}（${shortMd(info.nextEx)}除・${shortMd(info.nextLb)}前買）</button>`).join('')}
+          ${soonEtfs.map(({ s, info }) => `<button type="button" data-open="${escHtml(s.code)}" class="underline decoration-amber-400/60 hover:text-amber-500 font-semibold">${escHtml(s.code)} ${escHtml(s.name)}（${shortMd(info.nextEx)}除・${shortMd(info.nextLb)}前買）</button>`).join('')}
           <span class="text-[10px] opacity-75">（存入「我的持股帳本」後將自動顯示專屬倒數與預估領息！）</span>
         </div>`;
         return;
@@ -6965,8 +6975,8 @@
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td class="py-2 pl-4 pr-2 tabular-nums text-slate-500">${t.date || '--'}</td>
-            <td class="py-2 px-2 font-semibold cursor-pointer hover:text-rose-500" data-open="${t.code}"><span class="font-mono mr-1">${t.code}</span>${res.name}</td>
-            <td class="py-2 px-2"><span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold">${t.strat || '其他'}</span></td>
+            <td class="py-2 px-2 font-semibold cursor-pointer hover:text-rose-500" data-open="${escHtml(t.code)}"><span class="font-mono mr-1">${escHtml(t.code)}</span>${escHtml(res.name)}</td>
+            <td class="py-2 px-2"><span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold">${escHtml(t.strat || '其他')}</span></td>
             <td class="py-2 px-2 text-right tabular-nums">${Number(t.lots) < 1 ? `${fmtNum(Math.round(Number(t.lots) * 1000))}股` : `${fmtNum(t.lots, Number(t.lots) % 1 === 0 ? 0 : 2)}張`}</td>
             <td class="py-2 px-2 text-right tabular-nums">${fmtNum(t.entry, 2)}</td>
             <td class="py-2 px-2 text-right tabular-nums">${res.isClosed ? fmtNum(res.exitPx, 2) : `<span class="text-sky-400">${fmtNum(res.exitPx, 2)} (持有)</span>`}</td>
@@ -7154,7 +7164,7 @@
       if (state.selectedCode !== s.code) return;
       if (!nd) {
         badgeEl.textContent = '0 則';
-        listEl.innerHTML = '<div class="text-slate-400 text-[11px] py-1">尚未產生 news.json（跑完一次 v5.0 排程後自動出現），可先點下方快捷連結查最新新聞。</div>';
+        listEl.innerHTML = '<div class="text-slate-400 text-[11px] py-1">最新重訊與新聞資料同步中，可先點下方快捷連結查看即時公告。</div>';
         return;
       }
       const matched = [
@@ -7164,7 +7174,7 @@
 
       badgeEl.textContent = `${matched.length} 則`;
       if (!matched.length) {
-        listEl.innerHTML = `<div class="text-slate-400 text-[11px] py-1">${s.code} ${s.name} 近 7 日尚無官方重訊或上榜 RSS 新聞，可點下方按鈕直達外部新聞頁。</div>`;
+        listEl.innerHTML = `<div class="text-slate-400 text-[11px] py-1">${escHtml(s.code)} ${escHtml(s.name)} 近 7 日尚無官方重訊或上榜 RSS 新聞，可點下方按鈕直達外部新聞頁。</div>`;
         return;
       }
       listEl.innerHTML = matched.slice(0, 15).map((it) => renderNewsItemCard(it, true)).join('');
@@ -7188,7 +7198,7 @@
       const updEl = document.getElementById('newsHubUpdated');
       const nd = state.newsCache;
       if (!nd) {
-        listEl.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">尚未載入 data/news.json；請先到 GitHub Actions 執行一次 v5.0 排程（可選 news_only 15秒完成）。</div>';
+        listEl.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">最新重訊與財經新聞資料尚未載入，請稍後重新整理頁面。</div>';
         return;
       }
       updEl.textContent = nd.is_demo

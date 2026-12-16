@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v4.0 — 一次性免費歷史日 K 回補腳本
+台股智選 TW-Screener v7.2 — 一次性免費歷史日 K 回補腳本
 使用證交所全市場每日收盤表 (MI_INDEX) 與櫃買中心每日收盤表 (afterTrading/otc)，
 「每天只發 2 個請求」（不是逐股爬 2,314 次！），約 2~4 分鐘即可補齊近 60~90 個交易日完整 OHLCV 日 K，
 寫入 data/history.json (v2 精簡索引格式)，供前端 TradingView Lightweight Charts 秒開畫圖。
@@ -119,7 +119,7 @@ def fetch_twse_day(dt: datetime) -> dict[str, list[Any]]:
             l = min(to_float(r[i_low]) or c, o, c)
             v = int(round(to_float(r[i_vol]) / 1000.0))
             sign_raw = str(r[i_sign])
-            diff = to_float(r[i_diff]) * (-1.0 if "-" in sign_raw else 1.0)
+            diff = abs(to_float(r[i_diff])) * (-1.0 if "-" in sign_raw and "+" not in sign_raw else 1.0)
             prev_c = c - diff
             pct = round((diff / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
             out[code] = [round(o, 2), round(h, 2), round(l, 2), round(c, 2), v, pct, 0]
@@ -176,7 +176,7 @@ def fetch_tpex_day(dt: datetime) -> dict[str, list[Any]]:
                 v = int(round(to_float(r[i_vol]) / 1000.0))
                 diff_raw = html.unescape(re.sub(r"<[^>]+>", "", str(r[i_diff]))).strip()
                 is_neg = bool(re.search(r"[-－▼▽]", diff_raw))
-                diff = to_float(diff_raw) * (-1.0 if is_neg else 1.0)
+                diff = -abs(to_float(diff_raw)) if is_neg else abs(to_float(diff_raw))
                 prev_c = c - diff
                 pct = round((diff / prev_c) * 100.0, 2) if prev_c > 0 else 0.0
                 out[code] = [round(o, 2), round(h, 2), round(l, 2), round(c, 2), v, pct, 0]
@@ -258,15 +258,20 @@ def main() -> None:
             pc = float(dmap[od[i_d - 1]][3])
             cc = float(dmap[od[i_d]][3])
             if pc > 0 and cc > 0:
-                dmap[od[i_d]][5] = round(((cc - pc) / pc) * 100.0, 2)
+                raw_pct = round(((cc - pc) / pc) * 100.0, 2)
+                stored_pct = float(dmap[od[i_d]][5])
+                if stored_pct > 0.5 and raw_pct < -0.5 and abs(stored_pct + raw_pct) <= 0.35:
+                    dmap[od[i_d]][5] = raw_pct
         rows = [[d_idx[d], *dmap[d]] for d in od]
         if rows:
             compact_series[code] = rows
 
-    hist_path.write_text(
+    tmp_path = hist_path.with_suffix(".json.tmp")
+    tmp_path.write_text(
         json.dumps({"v": 2, "dates": dates, "series": compact_series}, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
+    tmp_path.replace(hist_path)
     print(f"[OK] Backfill complete: added={added} days, total={len(dates)} trading days, symbols={len(compact_series)}")
 
 
