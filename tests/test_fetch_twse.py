@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.4 自動化單元與整合測試（tests/test_fetch_twse.py）
+台股智選 TW-Screener v7.5 自動化單元與整合測試（tests/test_fetch_twse.py）
 執行方式：python3 -m unittest tests/test_fetch_twse.py -v
 """
 
