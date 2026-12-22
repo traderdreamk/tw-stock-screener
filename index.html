@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.3｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.4｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.3</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.4</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -745,14 +745,14 @@
             <div id="ppKpiPosSub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">0 持有 · 0 待成交</div>
           </div>
           <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 shadow-sm">
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">T+1 開盤勝率／均幅</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">T+1 隔夜跳空勝率／均幅</div>
             <div id="ppKpiT1Open" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5 text-amber-500">--</div>
-            <div id="ppKpiT1OpenSub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">隔日早盤驗證（0 筆）</div>
+            <div id="ppKpiT1OpenSub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">開盤對訊號收盤（0 筆）</div>
           </div>
           <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 shadow-sm col-span-2 lg:col-span-1">
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">T+1 收盤勝率／均幅</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">T+1 進場收盤勝率／均幅</div>
             <div id="ppKpiT1Close" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5 text-sky-400">--</div>
-            <div id="ppKpiT1HighSub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">盤中最高均幅 --</div>
+            <div id="ppKpiT1HighSub" class="text-[10px] text-slate-400 tabular-nums mt-0.5">進場後最高均幅 --</div>
           </div>
         </div>
 
@@ -769,9 +769,9 @@
                   <tr>
                     <th class="py-2 pl-3 pr-2">策略名稱</th>
                     <th class="py-2 px-1.5 text-right">樣本</th>
-                    <th class="py-2 px-1.5 text-right">T+1開盤</th>
-                    <th class="py-2 px-1.5 text-right">T+1最高</th>
-                    <th class="py-2 px-1.5 text-right">T+1收盤</th>
+                    <th class="py-2 px-1.5 text-right" title="T+1 開盤相對訊號日收盤之隔夜跳空幅（獨立基準）">隔夜跳空</th>
+                    <th class="py-2 px-1.5 text-right" title="T+1 盤中最高相對實際進場價之報酬">T+1最高</th>
+                    <th class="py-2 px-1.5 text-right" title="T+1 收盤相對實際進場價之報酬">T+1收盤</th>
                     <th class="py-2 px-1.5 text-right">淨報酬</th>
                     <th class="py-2 px-2">客觀觀察</th>
                     <th class="py-2 pl-1 pr-3 text-right">濾網</th>
@@ -821,7 +821,7 @@
                     <th class="py-2.5 px-2 text-right">股數</th>
                     <th class="py-2.5 px-2 text-right">進場價</th>
                     <th class="py-2.5 px-2 text-right">現價／賣價</th>
-                    <th class="py-2.5 px-2 text-right">T+1 開 / 高 / 收</th>
+                    <th class="py-2.5 px-2 text-right" title="隔夜跳空（T+1開盤 vs 訊號收盤）｜盤中高・收（相對實際進場價）">隔夜跳空｜進場高／收</th>
                     <th class="py-2.5 px-2 text-right">T+3 / T+5</th>
                     <th class="py-2.5 px-2 text-right">淨損益（%）</th>
                     <th class="py-2.5 pl-2 pr-4 text-right">操作</th>
@@ -831,7 +831,7 @@
               </table>
             </div>
           </div>
-          <p class="text-[10px] text-slate-400 px-1">※ 盤後提醒：漲停股若隔日開盤一字鎖死，實盤可能買不到；系統於「預約隔日開盤價」模式遇到開盤即漲停鎖死時會自動標示 ⚠️ 提醒，所有模擬績效僅供策略參數研究參考。</p>
+          <p class="text-[10px] text-slate-400 px-1">※ 盤後提醒：「隔夜跳空」以訊號日收盤價為基準，「T+1 最高／收盤」統一以實際進場價為分母；「預約隔日開盤價」模式若遇開盤即一字漲停鎖死將自動標示 ⚠️ 提醒，所有模擬績效僅供策略參數研究參考。</p>
         </div>
 
         <!-- Empty State -->
@@ -1741,6 +1741,7 @@
               <span class="text-xs font-bold flex items-center gap-1">
                 <i data-lucide="candlestick-chart" class="w-3.5 h-3.5 text-rose-500"></i>日 K 線與技術指標
               </span>
+              <span class="text-[10px] text-slate-400" title="均線、ATR14、布林帶寬與乖離率皆依未還原真實股價計算，除權息或減資日會呈現實際跳空缺口">（未還原股價）</span>
               <span id="dKlineStatus" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">載入中...</span>
             </div>
             <a id="dTvExtLink" href="https://tw.tradingview.com/" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">TradingView 完整圖 ↗</a>
@@ -2293,7 +2294,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.3・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.4・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2479,8 +2480,37 @@
       if (!s) return false;
       if (s.isLimitUp === true) return true;
       if (s.isLimitUp === false) return false;
+      const c = Number(s.close) || 0;
+      const chg = Number(s.change);
       const pct = Number(s.changePct) || 0;
+      const ref = Number.isFinite(chg) ? Number((c - chg).toFixed(2)) : 0;
+      if (c > 0 && ref > 0) return isTwLimitUpPrice(c, ref, pct, isEtf(s));
       return pct >= 9.5 && pct <= 10.5;
+    }
+    function twLimitDownPrice(prevClose) {
+      if (!(prevClose > 0)) return 0;
+      const raw = prevClose * 0.90;
+      const tick = twTickSize(raw);
+      return Number((Math.ceil((raw - 1e-9) / tick) * tick).toFixed(2));
+    }
+    function isTwLimitDownPrice(close, prevClose, pct, isEtfFlag = false) {
+      if (!(close > 0)) return false;
+      if (!isEtfFlag && prevClose > 0) {
+        const ldPx = twLimitDownPrice(prevClose);
+        return ldPx > 0 && Math.abs(close - ldPx) <= 1e-6 && pct <= -9.0;
+      }
+      return pct <= -9.5 && pct >= -10.5;
+    }
+    function isStockLimitDown(s) {
+      if (!s) return false;
+      if (s.isLimitDown === true) return true;
+      if (s.isLimitDown === false) return false;
+      const c = Number(s.close) || 0;
+      const chg = Number(s.change);
+      const pct = Number(s.changePct) || 0;
+      const ref = Number.isFinite(chg) ? Number((c - chg).toFixed(2)) : 0;
+      if (c > 0 && ref > 0) return isTwLimitDownPrice(c, ref, pct, isEtf(s));
+      return pct <= -9.5 && pct >= -10.5;
     }
     function badgeClass(v, isLu = null) {
       const luHit = isLu !== null ? Boolean(isLu) : (v >= 9.5 && v <= 10.5);
@@ -2915,7 +2945,7 @@
       const closeEl = document.getElementById('dClose');
       closeEl.textContent = fmtNum(s.close, 2);
       closeEl.className = `text-3xl font-bold tabular-nums ${colorClass(s.changePct)}`;
-      document.getElementById('dMa5').textContent = s.ma5 > 0 ? `5MA: ${fmtNum(s.ma5, 2)}` : '';
+      document.getElementById('dMa5').textContent = (s.ma5 != null && s.ma5 > 0) ? `5MA: ${fmtNum(s.ma5, 2)}` : '5MA: 累積中';
 
       const badge = document.getElementById('dChangeBadge');
       badge.textContent = `${fmtSigned(s.change, 2)} (${fmtSigned(s.changePct, 2)}%)`;
@@ -3145,6 +3175,34 @@
       d.setDate(d.getDate() - 1);
       while (d.getDay() === 0 || d.getDay() === 6 || TW_MARKET_HOLIDAYS.has(fmt(d))) d.setDate(d.getDate() - 1);
       return fmt(d);
+    }
+
+    function twTradingDaysBetween(olderIso, newerIso) {
+      if (!olderIso || !newerIso || olderIso.length < 10 || newerIso.length < 10) return 0;
+      const o = olderIso.slice(0, 10);
+      const n = newerIso.slice(0, 10);
+      if (o >= n) return 0;
+      const d = new Date(`${o}T00:00:00`);
+      const end = new Date(`${n}T00:00:00`);
+      if (Number.isNaN(d.getTime()) || Number.isNaN(end.getTime())) return 0;
+      const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      let cnt = 0;
+      while (d < end && cnt < 366) {
+        d.setDate(d.getDate() + 1);
+        const day = d.getDay();
+        if (day !== 0 && day !== 6 && !TW_MARKET_HOLIDAYS.has(fmt(d))) cnt++;
+      }
+      return cnt;
+    }
+
+    function macroStaleBadge(fieldKey, fieldDates, refDate) {
+      const fd = fieldDates && fieldDates[fieldKey] ? String(fieldDates[fieldKey]).slice(0, 10) : '';
+      const ref = refDate ? String(refDate).slice(0, 10) : '';
+      if (!fd || !ref || fd >= ref) return '';
+      const lag = twTradingDaysBetween(fd, ref);
+      if (lag <= 2) return '';
+      const mmdd = `${fd.slice(5, 7)}/${fd.slice(8, 10)}`;
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 text-[9px] font-semibold tabular-nums" title="此欄位最後更新為 ${escHtml(fd)}（落後 ${lag} 個交易日）">資料停在 ${escHtml(mmdd)}</span>`;
     }
 
     function getRefTradeDate() {
@@ -5076,7 +5134,7 @@
           <div class="text-[9px] text-slate-400 truncate">${stTxt}</div>
         </div>
         <div class="col-span-2 sm:col-span-4 rounded-xl bg-indigo-500/[0.04] dark:bg-indigo-400/[0.06] border border-indigo-500/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">機構量化體檢</span>
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300" title="均線、ATR14、布林帶寬與乖離率皆依未還原真實股價計算，除權息或減資跳空日請留意波動放大">機構量化體檢<span class="font-normal text-slate-400 ml-1">（未還原股價）</span></span>
           <span>ATR14：<strong>${s.atr14 != null ? `${fmtNum(s.atr14, 2)} (${s.atrPct != null ? s.atrPct.toFixed(1) + '%' : '--'})` : '累積中'}</strong></span>
           <span>布林帶寬：<strong class="${s.bbWidthPct != null && s.bbWidthPct <= 12 ? 'text-amber-500' : ''}">${s.bbWidthPct != null ? `${s.bbWidthPct.toFixed(1)}%${s.bbWidthPct <= 12 ? ' 擠壓' : ''}` : '累積中'}</strong></span>
           <span>20日乖離：<strong class="${s.distMa20Pct != null ? (s.distMa20Pct >= 15 ? 'tw-up' : s.distMa20Pct <= -10 ? 'tw-down' : '') : ''}">${s.distMa20Pct != null ? fmtSigned(s.distMa20Pct, 1) + '%' : '--'}</strong></span>
@@ -5155,10 +5213,11 @@
       const isBond = cStr.startsWith('00') && cStr.endsWith('B');
       const isEtfCode = isEtfFlag != null ? Boolean(isEtfFlag) : cStr.startsWith('00');
       const fRate = 0.001425 * discount;
-      const buyFee = buyVal > 0 ? Math.max(minFee, Math.round(buyVal * fRate)) : 0;
-      const sellFee = sellVal > 0 ? Math.max(minFee, Math.round(sellVal * fRate)) : 0;
+      // 依台灣券商實務與證交稅法規採無條件捨去至元（加 1e-9 避免二進位浮點微誤差，保留最低手續費）
+      const buyFee = buyVal > 0 ? Math.max(minFee, Math.floor(buyVal * fRate + 1e-9)) : 0;
+      const sellFee = sellVal > 0 ? Math.max(minFee, Math.floor(sellVal * fRate + 1e-9)) : 0;
       const taxRate = isBond ? 0 : (isEtfCode ? 0.001 : (isDayTrade ? 0.0015 : 0.003));
-      const tax = sellVal > 0 ? Math.round(sellVal * taxRate) : 0;
+      const tax = sellVal > 0 ? Math.floor(sellVal * taxRate + 1e-9) : 0;
       return { buyFee, sellFee, tax, total: buyFee + sellFee + tax, taxRate };
     }
 
@@ -5244,15 +5303,18 @@
         retPct = costVal > 0 ? (pnl / costVal) * 100 : 0;
       }
 
+      // 盤中報酬統一以實際進場價為分母（next_open 為 T+1 開盤價，close 為訊號收盤價）；隔夜跳空 t1GapPct 獨立以訊號收盤價計算
       const refForT1 = Number(o.entryMode === 'next_open' && o.filled ? o.entryPrice : (o.signalClose || o.entryPrice)) || 0;
       const pctOf = (px) => (refForT1 > 0 && px > 0) ? ((px - refForT1) / refForT1) * 100 : null;
-      const t1OpenPct = b1 ? (o.entryMode === 'next_open' && o.signalClose > 0 ? ((b1.open - o.signalClose) / o.signalClose) * 100 : pctOf(b1.open)) : null;
+      const sigC = Number(o.signalClose) || 0;
+      const t1GapPct = (b1 && sigC > 0 && b1.open > 0) ? ((b1.open - sigC) / sigC) * 100 : (b1 ? pctOf(b1.open) : null);
+      const t1OpenPct = b1 ? pctOf(b1.open) : null;
       const t1HighPct = b1 ? pctOf(b1.high) : null;
       const t1ClosePct = b1 ? pctOf(b1.close) : null;
       const t3ClosePct = b3 ? pctOf(b3.close) : null;
       const t5ClosePct = b5 ? pctOf(b5.close) : null;
 
-      return { o, b1, b3, b5, shares, basePx, costVal, livePx, curVal, isClosed, pnl, retPct, t1OpenPct, t1HighPct, t1ClosePct, t3ClosePct, t5ClosePct, mutated };
+      return { o, b1, b3, b5, shares, basePx, costVal, livePx, curVal, isClosed, pnl, retPct, t1GapPct, t1OpenPct, t1HighPct, t1ClosePct, t3ClosePct, t5ClosePct, mutated };
     }
 
     function syncPaperBadge() {
@@ -5265,13 +5327,17 @@
 
     function diagnoseStrategy(g) {
       if (g.t1Cnt < 3) return ['累積樣本中', 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'];
-      const avgO = g.t1OpenSum / g.t1Cnt;
-      const avgH = g.t1HighSum / g.t1Cnt;
-      const avgC = g.t1CloseSum / g.t1Cnt;
+      const avgGap = (g.t1GapSum != null ? g.t1GapSum : g.t1OpenSum) / g.t1Cnt;
+      const avgO = g.t1OpenSum / g.t1Cnt;   // next_open 為 0%，close 為隔夜跳空%
+      const avgH = g.t1HighSum / g.t1Cnt;   // 相對實際進場價之盤中最高%
+      const avgC = g.t1CloseSum / g.t1Cnt;  // 相對實際進場價之收盤%
       const winC = (g.t1CloseWin / g.t1Cnt) * 100;
-      if (avgO >= 1.5 && avgC < avgO - 1.5) return ['開高走低（偏早盤出）', 'bg-amber-500/15 text-amber-500'];
+      // 開高走低：需隔夜跳空開高 >=1.5% 且 T+1 開盤至收盤盤中實質回落（avgC - avgO <= -1.5%）
+      const intradayDrift = avgC - avgO;
+      const intradaySurge = avgH - avgO;
+      if (avgGap >= 1.5 && intradayDrift <= -1.5) return ['開高走低（偏早盤出）', 'bg-amber-500/15 text-amber-500'];
       if (winC >= 60 && avgC >= 1.5) return ['延續強（可抱波段）', 'bg-rose-500/15 text-rose-500'];
-      if (avgH >= 2.5 && avgC < 0.8) return ['盤中有肉（宜移動停利）', 'bg-sky-500/15 text-sky-400'];
+      if (intradaySurge >= 2.5 && intradayDrift < 0.8) return ['盤中有肉（宜移動停利）', 'bg-sky-500/15 text-sky-400'];
       if (winC < 45 && avgC < 0) return ['偏弱（建議調嚴濾網）', 'bg-emerald-500/15 text-emerald-500'];
       return ['中性觀察', 'bg-indigo-500/15 text-indigo-400'];
     }
@@ -5308,13 +5374,13 @@
       // KPIs
       const initCap = Math.max(100000, Number(state.paper.initialCap) || 1000000);
       let realized = 0, unrealized = 0, lockedCash = 0, openCnt = 0, pendCnt = 0;
-      let t1OCnt = 0, t1OWin = 0, t1OSum = 0;
+      let t1GapCnt = 0, t1GapWin = 0, t1GapSum = 0;
       let t1CCnt = 0, t1CWin = 0, t1CSum = 0, t1HSum = 0;
       evals.forEach((ev) => {
         if (!ev.o.filled) { pendCnt++; lockedCash += ev.costVal; return; }
         if (ev.isClosed) { realized += ev.pnl; }
         else { openCnt++; unrealized += ev.pnl; lockedCash += ev.costVal; }
-        if (ev.t1OpenPct != null) { t1OCnt++; if (ev.t1OpenPct > 0) t1OWin++; t1OSum += ev.t1OpenPct; }
+        if (ev.t1GapPct != null) { t1GapCnt++; if (ev.t1GapPct > 0) t1GapWin++; t1GapSum += ev.t1GapPct; }
         if (ev.t1ClosePct != null) { t1CCnt++; if (ev.t1ClosePct > 0) t1CWin++; t1CSum += ev.t1ClosePct; t1HSum += (ev.t1HighPct ?? ev.t1ClosePct); }
       });
       const totalPnl = realized + unrealized;
@@ -5336,10 +5402,10 @@
       document.getElementById('ppKpiCash').className = `text-lg sm:text-xl font-bold tabular-nums mt-0.5 ${cash < 0 ? 'text-amber-500' : ''}`;
       document.getElementById('ppKpiPosSub').textContent = `${openCnt} 持有 · ${pendCnt} 待成交`;
 
-      document.getElementById('ppKpiT1Open').textContent = t1OCnt ? `${((t1OWin / t1OCnt) * 100).toFixed(0)}% / ${fmtSigned(t1OSum / t1OCnt, 2)}%` : '--';
-      document.getElementById('ppKpiT1OpenSub').textContent = `隔日開盤驗證（${t1OCnt} 筆）`;
+      document.getElementById('ppKpiT1Open').textContent = t1GapCnt ? `${((t1GapWin / t1GapCnt) * 100).toFixed(0)}% / ${fmtSigned(t1GapSum / t1GapCnt, 2)}%` : '--';
+      document.getElementById('ppKpiT1OpenSub').textContent = `隔夜跳空驗證（${t1GapCnt} 筆・對訊號收盤）`;
       document.getElementById('ppKpiT1Close').textContent = t1CCnt ? `${((t1CWin / t1CCnt) * 100).toFixed(0)}% / ${fmtSigned(t1CSum / t1CCnt, 2)}%` : '--';
-      document.getElementById('ppKpiT1HighSub').textContent = t1CCnt ? `T+1 盤中最高均幅 ${fmtSigned(t1HSum / t1CCnt, 2)}%` : '待隔日盤後自動驗證';
+      document.getElementById('ppKpiT1HighSub').textContent = t1CCnt ? `進場後盤中最高均幅 ${fmtSigned(t1HSum / t1CCnt, 2)}%` : '待隔日盤後自動驗證';
 
       const emptyBox = document.getElementById('ppEmptyBox');
       const anaWrap = document.getElementById('ppAnalyticsWrap');
@@ -5359,15 +5425,16 @@
       const sMap = {};
       evals.forEach((ev) => {
         const k = ev.o.strategy || '未分類策略';
-        if (!sMap[k]) sMap[k] = { name: k, n: 0, filledN: 0, t1Cnt: 0, t1OpenWin: 0, t1OpenSum: 0, t1HighSum: 0, t1CloseWin: 0, t1CloseSum: 0, retSum: 0, sampleFilterObj: null, sampleDesc: '' };
+        if (!sMap[k]) sMap[k] = { name: k, n: 0, filledN: 0, t1Cnt: 0, t1GapWin: 0, t1GapSum: 0, t1OpenSum: 0, t1HighSum: 0, t1CloseWin: 0, t1CloseSum: 0, retSum: 0, sampleFilterObj: null, sampleDesc: '' };
         const g = sMap[k];
         g.n++;
         if (ev.o.filterObj && !g.sampleFilterObj) { g.sampleFilterObj = ev.o.filterObj; g.sampleDesc = ev.o.filterDesc || ''; }
         if (ev.o.filled) { g.filledN++; g.retSum += ev.retPct; }
         if (ev.t1ClosePct != null) {
           g.t1Cnt++;
-          if ((ev.t1OpenPct ?? 0) > 0) g.t1OpenWin++;
+          if ((ev.t1GapPct ?? 0) > 0) g.t1GapWin++;
           if (ev.t1ClosePct > 0) g.t1CloseWin++;
+          g.t1GapSum += (ev.t1GapPct ?? 0);
           g.t1OpenSum += (ev.t1OpenPct ?? 0);
           g.t1HighSum += (ev.t1HighPct ?? ev.t1ClosePct);
           g.t1CloseSum += ev.t1ClosePct;
@@ -5376,7 +5443,7 @@
       const sArr = Object.values(sMap).sort((a, b) => (b.t1Cnt ? b.t1CloseSum / b.t1Cnt : -99) - (a.t1Cnt ? a.t1CloseSum / a.t1Cnt : -99) || b.n - a.n);
 
       document.getElementById('ppStratTableBody').innerHTML = sArr.map((g) => {
-        const avgO = g.t1Cnt ? g.t1OpenSum / g.t1Cnt : null;
+        const avgGap = g.t1Cnt ? g.t1GapSum / g.t1Cnt : null;
         const avgH = g.t1Cnt ? g.t1HighSum / g.t1Cnt : null;
         const avgC = g.t1Cnt ? g.t1CloseSum / g.t1Cnt : null;
         const avgR = g.filledN ? g.retSum / g.filledN : null;
@@ -5385,9 +5452,9 @@
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td class="py-2 pl-3 pr-2 font-bold" title="${escV55(g.sampleDesc)}">${escV55(g.name)}</td>
             <td class="py-2 px-1.5 text-right tabular-nums text-slate-500">${g.n}</td>
-            <td class="py-2 px-1.5 text-right tabular-nums font-semibold ${avgO != null ? colorClass(avgO) : 'text-slate-400'}">${avgO != null ? `${Math.round((g.t1OpenWin / g.t1Cnt) * 100)}% / ${fmtSigned(avgO, 1)}%` : '--'}</td>
-            <td class="py-2 px-1.5 text-right tabular-nums ${avgH != null ? colorClass(avgH) : 'text-slate-400'}">${avgH != null ? fmtSigned(avgH, 1) + '%' : '--'}</td>
-            <td class="py-2 px-1.5 text-right tabular-nums font-bold ${avgC != null ? colorClass(avgC) : 'text-slate-400'}">${avgC != null ? `${Math.round((g.t1CloseWin / g.t1Cnt) * 100)}% / ${fmtSigned(avgC, 1)}%` : '--'}</td>
+            <td class="py-2 px-1.5 text-right tabular-nums font-semibold ${avgGap != null ? colorClass(avgGap) : 'text-slate-400'}" title="隔夜跳空幅（T+1開盤 vs 訊號收盤）">${avgGap != null ? `${Math.round((g.t1GapWin / g.t1Cnt) * 100)}% / ${fmtSigned(avgGap, 1)}%` : '--'}</td>
+            <td class="py-2 px-1.5 text-right tabular-nums ${avgH != null ? colorClass(avgH) : 'text-slate-400'}" title="T+1最高相對實際進場價">${avgH != null ? fmtSigned(avgH, 1) + '%' : '--'}</td>
+            <td class="py-2 px-1.5 text-right tabular-nums font-bold ${avgC != null ? colorClass(avgC) : 'text-slate-400'}" title="T+1收盤相對實際進場價">${avgC != null ? `${Math.round((g.t1CloseWin / g.t1Cnt) * 100)}% / ${fmtSigned(avgC, 1)}%` : '--'}</td>
             <td class="py-2 px-1.5 text-right tabular-nums font-bold ${avgR != null ? colorClass(avgR) : 'text-slate-400'}">${avgR != null ? fmtSigned(avgR, 2) + '%' : '--'}</td>
             <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${diagCls}">${diagTxt}</span></td>
             <td class="py-2 pl-1 pr-3 text-right">${g.sampleFilterObj ? `<button type="button" data-pp-replay="${escV55(g.name)}" class="text-[10px] font-semibold text-indigo-500 hover:underline">重現</button>` : '<span class="text-slate-400">--</span>'}</td>
@@ -5430,7 +5497,7 @@
             : '<span class="text-[9px] px-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-500">收盤參考</span>';
           const shTxt = ev.shares % 1000 === 0 ? `${ev.shares / 1000}張` : `${fmtNum(ev.shares)}股`;
           const t1Html = ev.b1
-            ? `<span class="${colorClass(ev.t1OpenPct)}">${fmtSigned(ev.t1OpenPct, 1)}%</span> / <span class="${colorClass(ev.t1HighPct)}">${fmtSigned(ev.t1HighPct, 1)}%</span> / <strong class="${colorClass(ev.t1ClosePct)}">${fmtSigned(ev.t1ClosePct, 1)}%</strong>`
+            ? `<span class="text-[10px] ${colorClass(ev.t1GapPct)}" title="隔夜跳空幅（T+1開盤 vs 訊號收盤）">跳${fmtSigned(ev.t1GapPct, 1)}%</span> <span class="text-slate-300 dark:text-slate-700">|</span> <span class="${colorClass(ev.t1HighPct)}" title="T+1最高相對實際進場價">高${fmtSigned(ev.t1HighPct, 1)}%</span> / <strong class="${colorClass(ev.t1ClosePct)}" title="T+1收盤相對實際進場價">收${fmtSigned(ev.t1ClosePct, 1)}%</strong>`
             : '<span class="text-slate-400 text-[10px]">待隔日盤後</span>';
           const t35Html = (ev.t3ClosePct != null || ev.t5ClosePct != null)
             ? `<span class="${ev.t3ClosePct != null ? colorClass(ev.t3ClosePct) : 'text-slate-400'}">${ev.t3ClosePct != null ? fmtSigned(ev.t3ClosePct, 1) + '%' : '--'}</span> / <span class="${ev.t5ClosePct != null ? colorClass(ev.t5ClosePct) : 'text-slate-400'}">${ev.t5ClosePct != null ? fmtSigned(ev.t5ClosePct, 1) + '%' : '--'}</span>`
@@ -5498,9 +5565,9 @@
           data: {
             labels,
             datasets: list.length ? [
-              { label: 'T+1開盤均%', data: list.map((g) => Number((g.t1OpenSum / g.t1Cnt).toFixed(2))), backgroundColor: 'rgba(245,158,11,0.8)', borderRadius: 3 },
-              { label: 'T+1最高均%', data: list.map((g) => Number((g.t1HighSum / g.t1Cnt).toFixed(2))), backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 3 },
-              { label: 'T+1收盤均%', data: list.map((g) => Number((g.t1CloseSum / g.t1Cnt).toFixed(2))), backgroundColor: 'rgba(56,189,248,0.82)', borderRadius: 3 }
+              { label: 'T+1進場最高均%', data: list.map((g) => Number((g.t1HighSum / g.t1Cnt).toFixed(2))), backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 3, order: 2 },
+              { label: 'T+1進場收盤均%', data: list.map((g) => Number((g.t1CloseSum / g.t1Cnt).toFixed(2))), backgroundColor: 'rgba(56,189,248,0.82)', borderRadius: 3, order: 2 },
+              { type: 'line', label: '隔夜跳空均%(獨立基準)', data: list.map((g) => Number((g.t1GapSum / g.t1Cnt).toFixed(2))), borderColor: 'rgba(245,158,11,0.95)', backgroundColor: 'rgba(245,158,11,0.95)', showLine: false, pointStyle: 'rectRot', pointRadius: 6, pointHoverRadius: 7, order: 1 }
             ] : [{ label: '待隔日更新', data: [0], backgroundColor: 'rgba(148,163,184,0.3)' }]
           },
           options: {
@@ -5796,6 +5863,9 @@
       // 2. 6 Core Macro KPI Cards
       const kpiBox = document.getElementById('macroKpiGrid');
       if (kpiBox) {
+        const fDates = m.field_dates || {};
+        const refMacroDate = m.trade_date || L.date || getCurrentTradeDateIso();
+        const stBadge = (k) => (isSnap ? '' : macroStaleBadge(k, fDates, refMacroDate));
         const idxRelTag = (L.taiexPct != null && L.otcPct != null)
           ? (L.taiexPct - L.otcPct >= 0.6 ? '權值相對抗跌／強勢' : (L.otcPct - L.taiexPct >= 0.6 ? '中小股(OTC)相對強勢' : '大盤與中小同步'))
           : '--';
@@ -5816,8 +5886,8 @@
 
         kpiBox.innerHTML = `
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>加權指數 / 櫃買指數</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">加權指數 / 櫃買指數 ${stBadge('taiex')}</span>
               <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800">${idxRelTag}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
@@ -5826,13 +5896,13 @@
             </div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
               <span>成交值 <strong>${L.taiexTurnoverYi != null ? fmtNum(L.taiexTurnoverYi, 0) : '--'}</strong> 億</span>
-              <span>櫃買 <strong>${L.otc != null ? fmtNum(L.otc, 2) : '--'}</strong> <span class="font-semibold ${colorClass(L.otcChg)}">${L.otcPct != null ? fmtSigned(L.otcPct, 2) + '%' : ''}</span></span>
+              <span class="inline-flex items-center gap-1">櫃買 <strong>${L.otc != null ? fmtNum(L.otc, 2) : '--'}</strong> <span class="font-semibold ${colorClass(L.otcChg)}">${L.otcPct != null ? fmtSigned(L.otcPct, 2) + '%' : ''}</span> ${stBadge('otc')}</span>
             </div>
           </div>
 
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>三大法人買賣超金額</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">三大法人買賣超金額 ${stBadge('twseInstTotalYi')}</span>
               <span class="text-[10px] text-slate-400 tabular-nums">上市＋上櫃 ${combinedInstYi != null ? fmtSigned(combinedInstYi, 1) + '億' : '--'}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
@@ -5841,13 +5911,13 @@
             </div>
             <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
               <span>外 <strong class="${colorClass(L.twseForeignYi)}">${L.twseForeignYi != null ? fmtSigned(L.twseForeignYi, 1) : '--'}</strong> · 投 <strong class="${colorClass(L.twseTrustYi)}">${L.twseTrustYi != null ? fmtSigned(L.twseTrustYi, 1) : '--'}</strong></span>
-              <span>上櫃 <strong class="${colorClass(L.otcInstTotalYi)}">${L.otcInstTotalYi != null ? fmtSigned(L.otcInstTotalYi, 1) + '億' : '--'}</strong></span>
+              <span class="inline-flex items-center gap-1">上櫃 <strong class="${colorClass(L.otcInstTotalYi)}">${L.otcInstTotalYi != null ? fmtSigned(L.otcInstTotalYi, 1) + '億' : '--'}</strong> ${stBadge('otcInstTotalYi')}</span>
             </div>
           </div>
 
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>外資大台期貨（TX）未平倉</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">外資大台期貨（TX）未平倉 ${stBadge('txForeignOiNet')}</span>
               <span class="text-[10px] text-slate-400 tabular-nums">總OI ${L.txTotalOI ? fmtNum(L.txTotalOI) : '--'}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
@@ -5861,8 +5931,8 @@
           </div>
 
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>小台／微台散戶多空比</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">小台／微台散戶多空比 ${stBadge('mtxRetailRatio')}</span>
               <span class="text-[10px]">${mtxTag}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
@@ -5876,31 +5946,31 @@
           </div>
 
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>選擇權 Put/Call Ratio</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">選擇權 Put/Call Ratio ${stBadge('pcOiRatio')}</span>
               <span class="text-[10px]">${pcTag}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
               <span class="text-xl font-extrabold ${L.pcOiRatio >= 100 ? 'tw-up' : 'tw-down'}">${L.pcOiRatio != null ? Number(L.pcOiRatio).toFixed(2) + '%' : '--'}</span>
               <span class="text-xs text-slate-400">未平倉比（量比 ${L.pcVolRatio != null ? Number(L.pcVolRatio).toFixed(1) + '%' : '--'}）</span>
             </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
-              <span>外資買權 <strong class="${colorClass(L.txoForeignCallOiNet)}">${L.txoForeignCallOiNet != null ? fmtSigned(L.txoForeignCallOiNet) : '--'}</strong>口</span>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span class="inline-flex items-center gap-1 flex-wrap">外資買權 <strong class="${colorClass(L.txoForeignCallOiNet)}">${L.txoForeignCallOiNet != null ? fmtSigned(L.txoForeignCallOiNet) : '--'}</strong>口 ${stBadge('txoForeignCallOiNet')}</span>
               <span>賣權 <strong class="${colorClass(L.txoForeignPutOiNet)}">${L.txoForeignPutOiNet != null ? fmtSigned(L.txoForeignPutOiNet) : '--'}</strong>口</span>
             </div>
           </div>
 
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70 p-3.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>上市融資餘額金額＆匯率</span>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1 flex-wrap">上市融資餘額金額＆匯率 ${stBadge('marginBalYi')}</span>
               <span class="text-[10px] text-slate-400 tabular-nums">融券 ${L.shortLots != null ? fmtNum(L.shortLots) + '張' : '--'}</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
               <span class="text-xl font-extrabold text-slate-900 dark:text-white">${L.marginBalYi != null ? fmtNum(L.marginBalYi, 1) : '--'}</span>
               <span class="text-xs font-bold ${colorClass(L.marginChgYi)}">${L.marginChgYi != null ? `億（${fmtSigned(L.marginChgYi, 2)}億）` : '億'}</span>
             </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
-              <span>USD/TWD <strong>${L.usdTwd != null ? Number(L.usdTwd).toFixed(3) : '--'}</strong></span>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+              <span class="inline-flex items-center gap-1">USD/TWD <strong>${L.usdTwd != null ? Number(L.usdTwd).toFixed(3) : '--'}</strong> ${stBadge('usdTwd')}</span>
               <span class="${L.usdTwdChg > 0 ? 'tw-down' : L.usdTwdChg < 0 ? 'tw-up' : ''}">${L.usdTwdChg != null ? `${fmtSigned(L.usdTwdChg, 3)}（${L.usdTwdChg > 0 ? '台幣貶' : L.usdTwdChg < 0 ? '台幣升' : '平'}）` : ''}</span>
             </div>
           </div>
@@ -6852,20 +6922,24 @@
     function computeMarketMood() {
       const list = state.stocks.filter((s) => !isEtf(s));
       if (!list.length) return { score: 50, label: '中性', tone: 'amber', advice: '資料載入中', up: 0, down: 0, flat: 0, lu: 0, ld: 0, above5Pct: 0, instSum: 0, mgnSum: 0, instAvailCnt: 0, mgnAvailCnt: 0, twseTurn: 0, tpexTurn: 0 };
-      let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, instSum = 0, mgnSum = 0, instAvailCnt = 0, mgnAvailCnt = 0, twseTurn = 0, tpexTurn = 0;
+      let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, ma5Valid = 0, instSum = 0, mgnSum = 0, instAvailCnt = 0, mgnAvailCnt = 0, twseTurn = 0, tpexTurn = 0;
       list.forEach((s) => {
         if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
         if (isStockLimitUp(s)) lu++;
-        if (s.changePct <= -9.5) ld++;
-        if (s.aboveMa5) above5++;
+        if (isStockLimitDown(s)) ld++;
+        if (s.ma5 != null && Number(s.ma5) > 0) {
+          ma5Valid++;
+          if (s.aboveMa5) above5++;
+        }
         if (s.instAvailable !== false) { instSum += Number(s.instTotal) || 0; instAvailCnt++; }
         if (s.marginAvailable !== false) { mgnSum += Number(s.marginChg) || 0; mgnAvailCnt++; }
         if (s.market === 'TPEx') tpexTurn += Number(s.turnover) || 0; else twseTurn += Number(s.turnover) || 0;
       });
       const n = list.length;
       const upRatio = up / n; // 0~1
-      const above5Ratio = above5 / n;
+      const above5Ratio = ma5Valid > 0 ? (above5 / ma5Valid) : 0;
       const luScore = Math.min(1, lu / Math.max(1, lu + ld * 2 + 12));
+      // 14:30 未公布班次維持中性基準分（不重分配權重，避免盤後分數跳動）
       const instScore = instSum >= 30000 ? 1 : instSum <= -30000 ? 0 : (instSum + 30000) / 60000;
       const mgnScore = mgnSum <= -10000 ? 0.85 : mgnSum >= 30000 ? 0.25 : 0.55;
       const fPts = {
@@ -6939,7 +7013,7 @@
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
           <div class="flex justify-between text-[10px] text-slate-400"><span>漲停 / 跌停家數</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.lu : '--'}/20分</span></div>
           <div class="text-base font-bold tabular-nums mt-0.5"><span class="tw-up">${m.lu}</span> <span class="text-slate-400">/</span> <span class="tw-down">${m.ld}</span></div>
-          <div class="text-[10px] text-slate-400">官方檔位漲停（權重 20%）</div>
+          <div class="text-[10px] text-slate-400">官方檔位漲跌停（權重 20%）</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
           <div class="flex justify-between text-[10px] text-slate-400"><span>站上 5 日線比例</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.ma5 : '--'}/25分</span></div>

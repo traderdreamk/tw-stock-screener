@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.3 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v7.4 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -224,6 +224,28 @@ def _is_tw_limit_up(close: float, prev_close: float, pct: float, is_etf: bool = 
             return True
         return False
     return 9.5 <= pct <= 10.5
+
+
+def _tw_limit_down_price(prev_close: float) -> float:
+    """依台股 10% 漲跌幅與升降單位無條件進位計算普通股理論跌停價（確保跌幅不超過 10%）。"""
+    if prev_close <= 0:
+        return 0.0
+    raw = prev_close * 0.90
+    tick = _tw_tick_size(raw)
+    ceiled = math.ceil((raw - 1e-9) / tick) * tick
+    return round(ceiled, 2)
+
+
+def _is_tw_limit_down(close: float, prev_close: float, pct: float, is_etf: bool = False) -> bool:
+    """判斷是否跌停：普通股以官方 6 級距跌停價精準比對（排除新股前 5 日無漲跌幅誤判）；ETF 或無前收時採 -10.5% 至 -9.5% 區間。"""
+    if close <= 0:
+        return False
+    if not is_etf and prev_close > 0:
+        ld_px = _tw_limit_down_price(prev_close)
+        if ld_px > 0 and abs(close - ld_px) <= 1e-6 and pct <= -9.0:
+            return True
+        return False
+    return -10.5 <= pct <= -9.5
 
 
 def parse_tw_date_iso(raw: Any) -> str:
@@ -1710,12 +1732,12 @@ def update_history_and_compute_momentum(
         highs = [x[1] for x in arr]
         lows = [x[2] for x in arr]
 
-        ma5 = round(sum(closes[-5:]) / len(closes[-5:]), 2) if closes else s["close"]
+        ma5 = round(sum(closes[-5:]) / 5.0, 2) if len(closes) >= 5 else None
         s["ma5"] = ma5
         s["ma10"] = round(sum(closes[-10:]) / len(closes[-10:]), 2) if len(closes) >= 10 else 0.0
         s["ma20"] = round(sum(closes[-20:]) / len(closes[-20:]), 2) if len(closes) >= 20 else 0.0
         s["ma60"] = round(sum(closes[-60:]) / len(closes[-60:]), 2) if len(closes) >= 60 else 0.0
-        s["aboveMa5"] = s["close"] >= ma5
+        s["aboveMa5"] = bool(ma5 is not None and s["close"] >= ma5)
 
         prev_vols = [x[4] for x in arr[:-1][-5:] if x[4] > 0]
         s["volRatioDays"] = len(prev_vols)
@@ -1739,12 +1761,15 @@ def update_history_and_compute_momentum(
                         if inferred_ref > 0:
                             prev_c_b = inferred_ref
             lu_flags.append(_is_tw_limit_up(b_close, prev_c_b, b_pct, is_etf=is_etf_sym))
+        official_ref_now = float(s["close"]) - float(s.get("change", 0.0))
+        if official_ref_now <= 0 and len(arr) >= 2:
+            official_ref_now = float(arr[-2][3])
         if lu_flags:
             is_lu_today = lu_flags[-1]
         else:
-            official_ref_now = float(s["close"]) - float(s.get("change", 0.0))
             is_lu_today = _is_tw_limit_up(float(s["close"]), official_ref_now, float(s.get("changePct", 0.0)), is_etf=is_etf_sym)
         s["isLimitUp"] = is_lu_today
+        s["isLimitDown"] = _is_tw_limit_down(float(s["close"]), official_ref_now, float(s.get("changePct", 0.0)), is_etf=is_etf_sym)
 
         streak = 0
         for flg in reversed(lu_flags):
@@ -1778,7 +1803,7 @@ def update_history_and_compute_momentum(
         s["bbWidthPct"] = _compute_bb_width(closes, 20)
         ma10_v, ma20_v = s["ma10"], s["ma20"]
         s["distMa20Pct"] = round(((s["close"] - ma20_v) / ma20_v) * 100.0, 2) if ma20_v > 0 else None
-        if ma5 > 0 and ma10_v > 0 and ma20_v > 0:
+        if ma5 is not None and ma5 > 0 and ma10_v > 0 and ma20_v > 0:
             if s["close"] > ma5 > ma10_v > ma20_v:
                 s["maAlign"] = "bull"
             elif s["close"] < ma5 < ma10_v < ma20_v:
@@ -2213,7 +2238,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
     )[:5]
 
     lines = [
-        f"📊 台股智選 v7.3 盤後戰報（{trade_date}）",
+        f"📊 台股智選 v7.4 盤後戰報（{trade_date}）",
         f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
     ]
     if vip_multi:
@@ -2359,6 +2384,86 @@ def _fetch_taifex_fut_insti_csv(start_dt: datetime, end_dt: datetime) -> list[di
         return out
     except Exception as exc:
         print(f"[WARN] TAIFEX futContractsDateDown fallback failed: {exc}")
+        return []
+
+
+def _fetch_taifex_fut_daily_oi_csv(start_dt: datetime, end_dt: datetime) -> dict[str, dict[str, int]]:
+    """Official TAIFEX CSV download fallback for TX/MTX/TMF daily total OI (futDataDown)."""
+    oi_by_date: dict[str, dict[str, int]] = {}
+    for idx_c, cid in enumerate(("TX", "MTX", "TMF")):
+        form = {
+            "down_type": "1",
+            "commodity_id": cid,
+            "queryStartDate": start_dt.strftime("%Y/%m/%d"),
+            "queryEndDate": end_dt.strftime("%Y/%m/%d"),
+        }
+        try:
+            r = requests.post(
+                "https://www.taifex.com.tw/cht/3/futDataDown",
+                data=form,
+                headers={**HEADERS, "Content-Type": "application/x-www-form-urlencoded", "Referer": "https://www.taifex.com.tw/cht/3/futDailyMarketReport"},
+                timeout=20,
+            )
+            r.raise_for_status()
+            txt = r.content.decode("cp950", errors="replace").strip()
+            if not txt or txt.startswith("<") or "," not in txt.splitlines()[0]:
+                continue
+            for row in csv.DictReader(io.StringIO(txt)):
+                c = (row.get("契約") or row.get("Contract") or "").strip()
+                if c != cid:
+                    continue
+                cm = (row.get("到期月份(週別)") or row.get("ContractMonth(Week)") or "").strip()
+                if "/" in cm:
+                    continue
+                sess = (row.get("交易時段") or row.get("TradingSession") or "").strip()
+                if sess != "一般":
+                    continue
+                oi_val = to_float(row.get("未沖銷契約數") or row.get("OpenInterest"))
+                d_iso = _roc_or_ymd_to_iso(row.get("交易日期") or row.get("Date") or "")
+                if d_iso and oi_val > 0:
+                    bucket = oi_by_date.setdefault(d_iso, {"TX": 0, "MTX": 0, "TMF": 0})
+                    bucket[cid] += int(round(oi_val))
+        except Exception as exc:
+            print(f"[WARN] TAIFEX futDataDown ({cid}) fallback failed: {exc}")
+        if idx_c < 2:
+            time.sleep(0.35)
+    return oi_by_date
+
+
+def _fetch_taifex_opt_cp_csv(start_dt: datetime, end_dt: datetime) -> list[dict[str, Any]]:
+    """Official TAIFEX CSV download fallback for TXO institutional Call/Put OI (callsAndPutsDateDown)."""
+    form = {
+        "queryStartDate": start_dt.strftime("%Y/%m/%d"),
+        "queryEndDate": end_dt.strftime("%Y/%m/%d"),
+        "commodityId": "TXO",
+    }
+    try:
+        r = requests.post(
+            "https://www.taifex.com.tw/cht/3/callsAndPutsDateDown",
+            data=form,
+            headers={**HEADERS, "Content-Type": "application/x-www-form-urlencoded", "Referer": "https://www.taifex.com.tw/cht/3/callsAndPutsDate"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        txt = r.content.decode("cp950", errors="replace").strip()
+        if not txt or txt.startswith("<") or "," not in txt.splitlines()[0]:
+            return []
+        rows = list(csv.DictReader(io.StringIO(txt)))
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            out.append({
+                "Date": (row.get("日期") or "").strip(),
+                "ContractCode": (row.get("商品名稱") or "").strip(),
+                "CallPut": (row.get("買賣權別") or row.get("權別") or "").strip(),
+                "Item": (row.get("身份別") or "").strip(),
+                "OpenInterest(Net)": (row.get("未平倉口數買賣淨額") or row.get("多空未平倉口數淨額") or "0").strip(),
+                "ContractValueofOpenInterest(Net)(Thousands)": (
+                    row.get("未平倉契約金額買賣淨額(千元)") or row.get("多空未平倉契約金額淨額(千元)") or "0"
+                ).strip(),
+            })
+        return out
+    except Exception as exc:
+        print(f"[WARN] TAIFEX callsAndPutsDateDown fallback failed: {exc}")
         return []
 
 
@@ -2735,6 +2840,45 @@ def fetch_and_update_macro(
             fut_data[ck][f"{rk}OiShort"] = int(round(to_float(r.get("OpenInterest(Short)") or r.get("空方未平倉口數"))))
             fut_data[ck][f"{rk}TradeNet"] = int(round(to_float(r.get("TradingVolume(Net)") or r.get("多空交易口數淨額"))))
 
+        # Dual-source fallback for TX/MTX/TMF daily total OI (recovers mtxRetailRatio / tmfRetailRatio when OpenAPI rate-limits)
+        recent_dates_oi = sorted(hist_map.keys())[-10:]
+        has_recent_oi_gaps = any(
+            hist_map[d].get("mtxRetailNet") is not None and hist_map[d].get("mtxRetailRatio") is None
+            for d in recent_dates_oi
+        )
+        need_oi_csv = (
+            oi_by_code["MTX"] <= 0
+            or (fut_date and df_date and df_date != fut_date)
+            or has_recent_oi_gaps
+        )
+        if need_oi_csv:
+            csv_oi_by_date = _fetch_taifex_fut_daily_oi_csv(
+                ref_dt - timedelta(days=18 if has_recent_oi_gaps else 5),
+                ref_dt,
+            )
+            if csv_oi_by_date:
+                for d_iso, c_oi in csv_oi_by_date.items():
+                    oi_patch: dict[str, Any] = {}
+                    if c_oi.get("TX", 0) > 0:
+                        oi_patch["txTotalOI"] = c_oi["TX"]
+                    if c_oi.get("MTX", 0) > 0:
+                        oi_patch["mtxTotalOI"] = c_oi["MTX"]
+                        rm_net = hist_map.get(d_iso, {}).get("mtxRetailNet")
+                        if rm_net is not None:
+                            oi_patch["mtxRetailRatio"] = round((float(rm_net) / c_oi["MTX"]) * 100.0, 2)
+                    if c_oi.get("TMF", 0) > 0:
+                        oi_patch["tmfTotalOI"] = c_oi["TMF"]
+                        rt_net = hist_map.get(d_iso, {}).get("tmfRetailNet")
+                        if rt_net is not None:
+                            oi_patch["tmfRetailRatio"] = round((float(rt_net) / c_oi["TMF"]) * 100.0, 2)
+                    if oi_patch:
+                        merge_day(d_iso, oi_patch)
+                pick_oi_d = fut_date if (fut_date and fut_date in csv_oi_by_date) else sorted(csv_oi_by_date.keys())[-1]
+                if pick_oi_d and (oi_by_code["MTX"] <= 0 or (fut_date and df_date != fut_date)):
+                    oi_by_code = dict(csv_oi_by_date[pick_oi_d])
+                    df_date = pick_oi_d
+                    print(f"[INFO] TAIFEX FutDailyOI recovered via official futDataDown CSV fallback ({pick_oi_d}).")
+
         target_fut_date = fut_date or df_date
         if target_fut_date and fut_data["tx"]:
             day_f: dict[str, Any] = {
@@ -2800,31 +2944,55 @@ def fetch_and_update_macro(
         print(f"[WARN] TAIFEX PutCallRatio failed: {exc}")
         status["taifex_pc"] = False
 
-    # 8. TAIFEX TXO Options Institutional CALL / PUT OI
+    # 8. TAIFEX TXO Options Institutional CALL / PUT OI (with official callsAndPutsDateDown CSV fallback)
     try:
         time.sleep(1.2)
         ocp_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfCallsAndPutsBytheDate")
-        txo_date = ""
-        txo_fields: dict[str, Any] = {}
-        for r in ocp_rows:
+        recent_dates_opt = sorted(hist_map.keys())[-10:]
+        has_recent_opt_gaps = any(
+            hist_map[d].get("txForeignOiNet") is not None and hist_map[d].get("txoForeignCallOiNet") is None
+            for d in recent_dates_opt
+        )
+        all_ocp_rows: list[dict[str, Any]] = []
+        if not ocp_rows or has_recent_opt_gaps:
+            csv_ocp_rows = _fetch_taifex_opt_cp_csv(
+                ref_dt - timedelta(days=18 if has_recent_opt_gaps else 5),
+                ref_dt,
+            )
+            if csv_ocp_rows:
+                all_ocp_rows.extend(csv_ocp_rows)
+                if not ocp_rows:
+                    print(f"[INFO] TAIFEX TXO options recovered via official callsAndPutsDateDown CSV fallback ({len(csv_ocp_rows)} rows).")
+        if ocp_rows:
+            all_ocp_rows.extend(ocp_rows)
+
+        by_txo_date: dict[str, dict[str, Any]] = {}
+        for r in all_ocp_rows:
             if str(r.get("ContractCode") or r.get("商品名稱") or "").strip() != "臺指選擇權":
                 continue
             if str(r.get("Item") or r.get("身份別") or "").strip() != "外資及陸資":
                 continue
-            cp = str(r.get("CallPut") or r.get("權別") or "").strip().upper()
-            if not txo_date:
-                txo_date = _roc_or_ymd_to_iso(r.get("Date") or r.get("日期") or "")
+            cp = str(r.get("CallPut") or r.get("買賣權別") or r.get("權別") or "").strip().upper()
+            d_iso = _roc_or_ymd_to_iso(r.get("Date") or r.get("日期") or "")
+            if not d_iso:
+                continue
+            tf = by_txo_date.setdefault(d_iso, {})
             if cp in ("CALL", "買權"):
-                txo_fields["txoForeignCallOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("多空未平倉口數淨額"))))
-                txo_fields["txoForeignCallValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0, 2)
+                tf["txoForeignCallOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("未平倉口數買賣淨額") or r.get("多空未平倉口數淨額"))))
+                tf["txoForeignCallValYi"] = round(
+                    to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("未平倉契約金額買賣淨額(千元)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0,
+                    2,
+                )
             elif cp in ("PUT", "賣權"):
-                txo_fields["txoForeignPutOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("多空未平倉口數淨額"))))
-                txo_fields["txoForeignPutValYi"] = round(to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0, 2)
-        if txo_date and txo_fields:
-            merge_day(txo_date, txo_fields)
-            status["taifex_opt"] = True
-        else:
-            status["taifex_opt"] = False
+                tf["txoForeignPutOiNet"] = int(round(to_float(r.get("OpenInterest(Net)") or r.get("未平倉口數買賣淨額") or r.get("多空未平倉口數淨額"))))
+                tf["txoForeignPutValYi"] = round(
+                    to_float(r.get("ContractValueofOpenInterest(Net)(Thousands)") or r.get("未平倉契約金額買賣淨額(千元)") or r.get("多空未平倉契約金額淨額(千元)")) / 100000.0,
+                    2,
+                )
+        for d_iso, tf in sorted(by_txo_date.items()):
+            if tf:
+                merge_day(d_iso, tf)
+        status["taifex_opt"] = bool(by_txo_date)
     except Exception as exc:
         print(f"[WARN] TAIFEX TXO options failed: {exc}")
         status["taifex_opt"] = False
@@ -3303,7 +3471,7 @@ def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> No
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v7.3 Daily Fetch & Cold Archive")
+    ap = argparse.ArgumentParser(description="TW-Screener v7.4 Daily Fetch & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
@@ -3496,7 +3664,7 @@ def main() -> None:
         dq_warnings.append(f"已排除 {bq['mismatched_branches']} 家日期落後分點")
 
     data_quality = {
-        "schema_version": "7.3",
+        "schema_version": "7.4",
         "overall_status": "ok" if not dq_warnings else "partial",
         "as_of": now_iso,
         "date_aligned": date_aligned,
@@ -3521,8 +3689,8 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": now_iso,
-        "version": "7.3",
-        "schema_version": "7.3",
+        "version": "7.4",
+        "schema_version": "7.4",
         "source": "TWSE RWD/OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "data_quality": data_quality,
@@ -3538,7 +3706,7 @@ def main() -> None:
         "stocks": all_stocks,
     }
     _atomic_write_json(data_dir / "stocks.json", payload)
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.3 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.4 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
     now_tw = datetime.now(TZ_TW)

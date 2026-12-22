@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.3 自動化單元與整合測試（tests/test_fetch_twse.py）
+台股智選 TW-Screener v7.4 自動化單元與整合測試（tests/test_fetch_twse.py）
 執行方式：python3 -m unittest tests/test_fetch_twse.py -v
 """
 
@@ -582,6 +582,139 @@ class TestV73DeepAuditRegressions(unittest.TestCase):
         sox = next((x for x in snap.get("symbols", []) if x.get("short") == "SOX"), None)
         self.assertIsNotNone(sox)
         self.assertEqual(sox["changePct"], 2.0)
+
+
+class TestV74QuantAndTaifexUpgrades(unittest.TestCase):
+    """v7.4 量化口徑對齊（6 級距跌停、MA5 滿 5 日）與期交所雙源免費 CSV 備援測試"""
+
+    def test_limit_down_price_all_tiers_and_ipo_exclusion(self) -> None:
+        # 驗證全部 6 級距升降單位跌停價（無條件進位，確保跌幅不超過 10%）
+        self.assertEqual(ft._tw_limit_down_price(8.00), 7.20)      # <10: 0.01
+        self.assertEqual(ft._tw_limit_down_price(11.15), 10.05)    # 10~50: 0.05 (10.035 -> 10.05)
+        self.assertEqual(ft._tw_limit_down_price(11.10), 9.99)     # 跨10元邊界 (<10: 0.01)
+        self.assertEqual(ft._tw_limit_down_price(55.60), 50.10)    # 50~100: 0.1 (50.04 -> 50.10)
+        self.assertEqual(ft._tw_limit_down_price(111.5), 100.5)    # 100~500: 0.5 (100.35 -> 100.5)
+        self.assertEqual(ft._tw_limit_down_price(556.0), 501.0)    # 500~1000: 1.0 (500.4 -> 501.0)
+        self.assertEqual(ft._tw_limit_down_price(1115.0), 1005.0)  # >=1000: 5.0 (1003.5 -> 1005.0)
+        self.assertEqual(ft._tw_limit_down_price(1110.0), 999.0)   # 跨1000邊界 (<1000: 1.0)
+        self.assertEqual(ft._tw_limit_down_price(1000.0), 900.0)   # 整數邊界不誤進位
+
+        # 千金股跌 -9.5% (1000 -> 905) 未觸跌停價 900，不應誤判跌停；觸 900 才判跌停
+        self.assertFalse(ft._is_tw_limit_down(905.0, 1000.0, -9.5, is_etf=False))
+        self.assertTrue(ft._is_tw_limit_down(900.0, 1000.0, -10.0, is_etf=False))
+        # 新股前 5 日無漲跌幅大跌 -28% 不可誤判跌停
+        self.assertFalse(ft._is_tw_limit_down(72.0, 100.0, -28.0, is_etf=False))
+
+    def test_ma5_requires_min_5_trading_days_and_sets_is_limit_down(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            # 第 1~4 個交易日：ma5 必為 None，aboveMa5 必為 False
+            for idx, day in enumerate(("2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"), start=1):
+                s = [{"code": "7801", "market": "TPEx", "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0 + idx, "change": 1.0, "changePct": 1.0, "volume": 1000}]
+                ft.update_history_and_compute_momentum(day, s, {}, d)
+                self.assertIsNone(s[0]["ma5"], f"Day {idx} should have ma5=None")
+                self.assertFalse(s[0]["aboveMa5"])
+                self.assertEqual(s[0]["maAlign"], "neutral")
+                self.assertFalse(s[0]["isLimitDown"])
+            # 第 5 個交易日（跌停：前收 104.0 -> 跌停 93.60）：ma5 開始生效，isLimitDown 為 True
+            s5 = [{"code": "7801", "market": "TPEx", "open": 95.0, "high": 95.0, "low": 93.6, "close": 93.6, "change": -10.4, "changePct": -10.0, "volume": 2000}]
+            ft.update_history_and_compute_momentum("2026-12-21", s5, {}, d)
+            expected_ma5 = round((101.0 + 102.0 + 103.0 + 104.0 + 93.6) / 5.0, 2)
+            self.assertEqual(s5[0]["ma5"], expected_ma5)
+            self.assertFalse(s5[0]["aboveMa5"])
+            self.assertTrue(s5[0]["isLimitDown"])
+
+    def test_taifex_fut_daily_oi_csv_fallback_parses_general_session_only(self) -> None:
+        # 驗證 futDataDown 僅加總「一般」時段且排除價差月份（含 '/'）
+        csv_body = (
+            "交易日期,契約,到期月份(週別),開盤價,最高價,最低價,收盤價,漲跌價,漲跌%,成交量,結算價,未沖銷契約數,交易時段\n"
+            "2026/12/22,MTX,202701,23000,23100,22900,23050,50,0.2,1000,23050,20000,一般\n"
+            "2026/12/22,MTX,202702,23010,23110,22910,23060,50,0.2,500,23060,7675,一般\n"
+            "2026/12/22,MTX,202701/202702,10,10,10,10,0,0,50,10,9999,一般\n"
+            "2026/12/22,MTX,202701,23000,23000,23000,23000,0,0,200,23000,8888,盤後\n"
+        ).encode("cp950")
+        def fake_post(url, data=None, **kwargs):
+            resp = mock.MagicMock()
+            resp.raise_for_status.return_value = None
+            cid = (data or {}).get("commodity_id", "")
+            resp.content = csv_body.replace(b"MTX", cid.encode("ascii")) if cid in ("TX", "MTX", "TMF") else b""
+            return resp
+        with mock.patch.object(ft.requests, "post", side_effect=fake_post), \
+             mock.patch.object(ft.time, "sleep"):
+            oi_map = ft._fetch_taifex_fut_daily_oi_csv(ft.datetime(2026, 12, 18), ft.datetime(2026, 12, 22))
+        self.assertIn("2026-12-22", oi_map)
+        self.assertEqual(oi_map["2026-12-22"]["MTX"], 27675)
+        self.assertEqual(oi_map["2026-12-22"]["TX"], 27675)
+
+    def test_taifex_opt_cp_csv_fallback_parses_calls_and_puts(self) -> None:
+        csv_body = (
+            "日期,商品名稱,買賣權別,身份別,買方交易口數,買方交易契約金額(千元),賣方交易口數,賣方交易契約金額(千元),交易口數買賣淨額,交易契約金額買賣淨額(千元),買方未平倉口數,買方未平倉契約金額(千元),賣方未平倉口數,賣方未平倉契約金額(千元),未平倉口數買賣淨額,未平倉契約金額買賣淨額(千元)\n"
+            "2026/12/22,臺指選擇權,CALL,外資及陸資,100,1000,50,500,50,500,30000,1400000,15000,400000,15000,1000000\n"
+            "2026/12/22,臺指選擇權,PUT,外資及陸資,100,1000,50,500,50,500,10000,300000,12000,400000,-2000,-100000\n"
+        ).encode("cp950")
+        fake_resp = mock.MagicMock()
+        fake_resp.raise_for_status.return_value = None
+        fake_resp.content = csv_body
+        with mock.patch.object(ft.requests, "post", return_value=fake_resp):
+            rows = ft._fetch_taifex_opt_cp_csv(ft.datetime(2026, 12, 18), ft.datetime(2026, 12, 22))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["CallPut"], "CALL")
+        self.assertEqual(rows[0]["OpenInterest(Net)"], "15000")
+        self.assertEqual(rows[1]["CallPut"], "PUT")
+        self.assertEqual(rows[1]["ContractValueofOpenInterest(Net)(Thousands)"], "-100000")
+
+    def test_fetch_and_update_macro_recovers_mtx_ratio_and_txo_via_csv_fallbacks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            # 先種子一份前一日缺少 mtxTotalOI / mtxRetailRatio 與 txoForeignCallOiNet 的 macro.json
+            seed = {
+                "version": "6.0",
+                "trade_date": "2026-12-21",
+                "history": [
+                    {"date": "2026-12-21", "taiex": 23000.0, "txForeignOiNet": -40000, "mtxRetailNet": 5600, "tmfRetailNet": 14000}
+                ],
+            }
+            (data_dir / "macro.json").write_text(json.dumps(seed), encoding="utf-8")
+
+            fi_csv_rows = [
+                {"Date": "2026/12/22", "ContractCode": "臺股期貨", "Item": "外資及陸資", "OpenInterest(Net)": "-42000", "OpenInterest(Long)": "10000", "OpenInterest(Short)": "52000", "TradingVolume(Net)": "-2000"},
+                {"Date": "2026/12/22", "ContractCode": "小型臺指期貨", "Item": "外資及陸資", "OpenInterest(Net)": "-3000", "OpenInterest(Long)": "0", "OpenInterest(Short)": "3000", "TradingVolume(Net)": "0"},
+                {"Date": "2026/12/22", "ContractCode": "小型臺指期貨", "Item": "投信", "OpenInterest(Net)": "0", "OpenInterest(Long)": "0", "OpenInterest(Short)": "0", "TradingVolume(Net)": "0"},
+                {"Date": "2026/12/22", "ContractCode": "小型臺指期貨", "Item": "自營商", "OpenInterest(Net)": "0", "OpenInterest(Long)": "0", "OpenInterest(Short)": "0", "TradingVolume(Net)": "0"},
+                {"Date": "2026/12/22", "ContractCode": "微型臺指期貨", "Item": "外資及陸資", "OpenInterest(Net)": "-7500", "OpenInterest(Long)": "0", "OpenInterest(Short)": "7500", "TradingVolume(Net)": "0"},
+            ]
+            daily_oi_csv = {
+                "2026-12-21": {"TX": 120000, "MTX": 28000, "TMF": 70000},
+                "2026-12-22": {"TX": 124000, "MTX": 30000, "TMF": 75000},
+            }
+            opt_cp_csv = [
+                {"Date": "2026/12/21", "ContractCode": "臺指選擇權", "CallPut": "CALL", "Item": "外資及陸資", "OpenInterest(Net)": "12000", "ContractValueofOpenInterest(Net)(Thousands)": "800000"},
+                {"Date": "2026/12/22", "ContractCode": "臺指選擇權", "CallPut": "CALL", "Item": "外資及陸資", "OpenInterest(Net)": "16000", "ContractValueofOpenInterest(Net)(Thousands)": "1000000"},
+                {"Date": "2026/12/22", "ContractCode": "臺指選擇權", "CallPut": "PUT", "Item": "外資及陸資", "OpenInterest(Net)": "-1500", "ContractValueofOpenInterest(Net)(Thousands)": "-50000"},
+            ]
+            # 模擬 TAIFEX OpenAPI 全數限流失敗（回傳 []），完全仰賴免費 CSV 備援復原
+            with mock.patch.object(ft, "fetch_us_macro_snapshot", return_value={"updated_at": "2026-12-22T20:00:00+08:00", "symbols": []}), \
+                 mock.patch.object(ft, "safe_get_json", return_value={}), \
+                 mock.patch.object(ft, "_safe_get_taifex_rows", return_value=[]), \
+                 mock.patch.object(ft, "_fetch_taifex_fut_insti_csv", return_value=fi_csv_rows), \
+                 mock.patch.object(ft, "_fetch_taifex_fut_daily_oi_csv", return_value=daily_oi_csv), \
+                 mock.patch.object(ft, "_fetch_taifex_opt_cp_csv", return_value=opt_cp_csv), \
+                 mock.patch.object(ft.time, "sleep"):
+                out = ft.fetch_and_update_macro("2026-12-22", data_dir)
+
+            self.assertTrue(out["source_status"]["taifex_fut"])
+            self.assertTrue(out["source_status"]["taifex_opt"])
+            # 當日 12-22 復原成功（retail_mtx = +3000 / 30000 = +10.0%）
+            self.assertEqual(out["latest"]["mtxRetailRatio"], 10.0)
+            self.assertEqual(out["latest"]["tmfRetailRatio"], 10.0)
+            self.assertEqual(out["latest"]["txoForeignCallOiNet"], 16000)
+            self.assertEqual(out["latest"]["txoForeignPutOiNet"], -1500)
+            self.assertEqual(out["field_dates"]["mtxRetailRatio"], "2026-12-22")
+            self.assertEqual(out["field_dates"]["txoForeignCallOiNet"], "2026-12-22")
+            # 前一日 12-21 缺口亦自動回補（5600 / 28000 = 20.0%）
+            d21 = next(r for r in out["history"] if r["date"] == "2026-12-21")
+            self.assertEqual(d21["mtxRetailRatio"], 20.0)
+            self.assertEqual(d21["txoForeignCallOiNet"], 12000)
 
 
 if __name__ == "__main__":
