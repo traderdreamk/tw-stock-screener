@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.0 自動化單元與整合測試（tests/test_fetch_twse.py）
+台股智選 TW-Screener v7.3 自動化單元與整合測試（tests/test_fetch_twse.py）
 執行方式：python3 -m unittest tests/test_fetch_twse.py -v
 """
 
@@ -312,6 +312,276 @@ class TestV72HeavyMaintenanceRegressions(unittest.TestCase):
         is_neg = bool(re.search(r"[-－▼▽]", diff_raw))
         diff = -abs(bf.to_float(diff_raw)) if is_neg else abs(bf.to_float(diff_raw))
         self.assertEqual(diff, -1.5)
+
+
+class TestV73DeepAuditRegressions(unittest.TestCase):
+    """v7.3 全站深度檢修回歸測試（P0 資料鍵名與跨日隔離 + P1/P2 指標與邊界防禦）"""
+
+    def test_tpex_3insti_parses_official_difference_keys_and_enforces_same_day(self) -> None:
+        # 實測 TPEx OpenAPI 真實鍵名（含空白拼字 "Include Mainland" 與 "-Difference"）
+        rows = [
+            {
+                "Date": "1151222",
+                "SecuritiesCompanyCode": "6488",
+                "ForeignInvestorsInclude MainlandAreaInvestors-Difference": "123000",
+                "SecuritiesInvestmentTrustCompanies-Difference": "-50000",
+                "Dealers-Difference": "27000",
+                "TotalDifference": "100000",
+            },
+            {
+                "Date": "1151221",  # 落後前一日，應被嚴格排除
+                "SecuritiesCompanyCode": "8069",
+                "ForeignInvestorsInclude MainlandAreaInvestors-Difference": "999000",
+                "SecuritiesInvestmentTrustCompanies-Difference": "0",
+                "Dealers-Difference": "0",
+                "TotalDifference": "999000",
+            },
+        ]
+        parsed = ft._parse_tpex_3insti_rows(rows, target_date_iso="2026-12-22")
+        self.assertIn("6488", parsed)
+        self.assertEqual(parsed["6488"], {"foreign": 123, "trust": -50, "dealer": 27, "instTotal": 100})
+        self.assertNotIn("8069", parsed)
+
+    def test_tpex_margin_parses_official_keys_and_enforces_same_day(self) -> None:
+        # 實測 TPEx OpenAPI 融資券真實鍵名（不含 Of）
+        live_rows = [{
+            "Date": "1151222",
+            "SecuritiesCompanyCode": "6488",
+            "MarginPurchaseBalancePreviousDay": "1,000",
+            "MarginPurchaseBalance": "1,250",
+            "ShortSaleBalancePreviousDay": "80",
+            "ShortSaleBalance": "50",
+        }]
+        with mock.patch.object(ft, "safe_get_json", return_value=live_rows):
+            res_ok = ft.fetch_tpex_margin("2026-12-22")
+            res_stale = ft.fetch_tpex_margin("2026-12-23")
+        self.assertEqual(res_ok["6488"], {"marginBalance": 1250, "marginChg": 250, "shortBalance": 50, "shortChg": -30})
+        self.assertEqual(res_stale, {})
+
+    def test_tpex_prepost_exright_date_typo_key(self) -> None:
+        # 實測 TPEx 除權息預告鍵名含雙 r 拼字 "ExRrightsExDividendDate"
+        def fake_get(url, params=None, **kwargs):
+            if "tpex_exright_prepost" in url:
+                return [{
+                    "SecuritiesCompanyCode": "00942B",
+                    "ExRrightsExDividendDate": "1151225",
+                    "CashDividend": "0.10",
+                }]
+            return {}
+        with mock.patch.object(ft, "safe_get_json", side_effect=fake_get):
+            raw_map = ft.fetch_etf_dividends_1y("2026-12-22")
+        self.assertIn("00942B", raw_map)
+        self.assertIn("2026-12-25", raw_map["00942B"])
+        self.assertAlmostEqual(raw_map["00942B"]["2026-12-25"]["div"], 0.1, places=4)
+
+    def test_tpex_stale_date_triggers_rwd_fallback_and_history_not_duplicated(self) -> None:
+        # Part A: OpenAPI 上櫃報價雖有 >=200 筆但日期落後上市主交易日，必須觸發 RWD 備援升級至當日
+        stale_rows = [
+            {
+                "Date": "1151221", "SecuritiesCompanyCode": f"{3000 + i}", "CompanyName": f"測試{i}",
+                "Open": "50", "High": "51", "Low": "49", "Close": "50.5", "Change": "+0.5",
+                "TradingShares": "500000", "TransactionAmount": "25000000",
+            }
+            for i in range(210)
+        ]
+        fresh_rows = [
+            {
+                "Date": "1151222", "SecuritiesCompanyCode": "6488", "CompanyName": "環球晶",
+                "Open": "400", "High": "410", "Low": "398", "Close": "408", "Change": "+8",
+                "TradingShares": "1000000", "TransactionAmount": "408000000",
+            }
+        ]
+        def fake_get(url, params=None, **kwargs):
+            if "tpex_mainboard_daily_close_quotes" in url:
+                return stale_rows
+            return []
+        with mock.patch.object(ft, "safe_get_json", side_effect=fake_get), \
+             mock.patch.object(ft, "_fetch_tpex_rwd_fallback", return_value=("2026-12-22", fresh_rows)) as mock_fb:
+            tpex_date, tpex_stocks, _ = ft.fetch_tpex_stocks({}, ref_trade_date="2026-12-22")
+        mock_fb.assert_called_once_with("2026-12-22")
+        self.assertEqual(tpex_date, "2026-12-22")
+        self.assertEqual(len(tpex_stocks), 1)
+        self.assertEqual(tpex_stocks[0]["code"], "6488")
+
+        # Part B: 若上櫃備援仍落後，history.json 不得將前日上櫃 K 線複製成今日
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            hist_seed = {
+                "v": 2,
+                "dates": ["2026-12-21"],
+                "series": {
+                    "2330": [[0, 1000.0, 1010.0, 995.0, 1005.0, 20000, 0.5, 0]],
+                    "6488": [[0, 400.0, 405.0, 395.0, 402.0, 3000, 0.5, 0]],
+                },
+            }
+            (data_dir / "history.json").write_text(json.dumps(hist_seed), encoding="utf-8")
+            stocks = [
+                {"code": "2330", "market": "TWSE", "open": 1010.0, "high": 1020.0, "low": 1005.0, "close": 1015.0, "change": 10.0, "changePct": 1.0, "volume": 25000},
+                {"code": "6488", "market": "TPEx", "open": 400.0, "high": 405.0, "low": 395.0, "close": 402.0, "change": 2.0, "changePct": 0.5, "volume": 3000},
+            ]
+            _, by_code = ft.update_history_and_compute_momentum(
+                "2026-12-22", stocks, {}, data_dir,
+                market_dates={"TWSE": "2026-12-22", "TPEx": "2026-12-21"},
+            )
+            self.assertIn("2026-12-22", by_code["2330"])
+            self.assertNotIn("2026-12-22", by_code["6488"])
+
+    def test_vip_unaligned_does_not_contaminate_chips_history_or_streak(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            chips_seed = {
+                "dates": ["2026-12-18", "2026-12-21"],
+                "inst": {
+                    "2330": {
+                        "2026-12-18": [500, 100, 600, 200],
+                        "2026-12-21": [800, 200, 1000, 300],
+                    }
+                },
+                "branchBuys": {
+                    "2026-12-21": {
+                        "凱基-台北": [["2330", 800]],
+                        "美林": [["2330", 600]],
+                    }
+                },
+            }
+            (data_dir / "chips_history.json").write_text(json.dumps(chips_seed), encoding="utf-8")
+            stocks = [{
+                "code": "2330", "foreign": 400, "trust": 50, "instTotal": 450,
+                "vipNetLots": 999, "instAvailable": True,
+            }]
+            # 16:30 班次情境：三大法人已更新至 12-22，但 VIP 分點仍停在 12-21 且暫缺一家分點
+            unaligned_brokers = {
+                "trade_date": "2026-12-21",
+                "date_aligned_with_market": False,
+                "branches": [
+                    {"name": "凱基-台北", "status": "ok", "buy": [{"code": "2330", "net": 800}]},
+                ],
+            }
+            ft.update_chips_and_backtest("2026-12-22", stocks, unaligned_brokers, {}, data_dir)
+            # 法人連買升級至 3 日，但 VIP 必須維持前日 2 連買與 5 日淨買 500 張（不可歸零或重複加計 999）
+            self.assertEqual(stocks[0]["instStreak"], 3)
+            self.assertEqual(stocks[0]["vipStreak"], 2)
+            self.assertEqual(stocks[0]["vip5dNet"], 500)
+            saved = json.loads((data_dir / "chips_history.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["inst"]["2330"]["2026-12-22"][3], 0)
+            # 前一日 branchBuys 不可被不完整抓取覆寫縮水
+            self.assertEqual(len(saved["branchBuys"]["2026-12-21"]), 2)
+
+    def test_ipo_no_limit_not_marked_limit_up_and_exdiv_history_streak_preserved(self) -> None:
+        # 新上市櫃前 5 日無漲跌幅限制（例如 7801 +28.69%）不可誤判為漲停
+        self.assertFalse(ft._is_tw_limit_up(91.5, 71.1, 28.69, is_etf=False))
+        # 驗證歷史除息日收漲停 + 今日再收漲停，limitUpStreak 應連續計為 2
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            # Day0 close=100; Day1 除息 10 元 -> 平盤參考 90，漲停價 99.0 (+10.0%)
+            hist_seed = {
+                "v": 2,
+                "dates": ["2026-12-18", "2026-12-21"],
+                "series": {
+                    "2454": [
+                        [0, 100.0, 100.0, 100.0, 100.0, 1000, 0.0, 0],
+                        [1, 95.0, 99.0, 95.0, 99.0, 2000, 10.0, 0],
+                    ]
+                },
+            }
+            (data_dir / "history.json").write_text(json.dumps(hist_seed), encoding="utf-8")
+            # Day2 參考價 99.0 -> 理論漲停價 108.5 (99*1.1=108.9 -> tick 0.5 -> 108.5)
+            stocks = [{
+                "code": "2454", "market": "TWSE",
+                "open": 105.0, "high": 108.5, "low": 104.5, "close": 108.5,
+                "change": 9.5, "changePct": 9.60, "volume": 2500,
+            }]
+            ft.update_history_and_compute_momentum("2026-12-22", stocks, {}, data_dir)
+            self.assertTrue(stocks[0]["isLimitUp"])
+            self.assertEqual(stocks[0]["limitUpStreak"], 2)
+
+    def test_rsi14_flat_prices_returns_50_and_atr14_skips_zero_bars(self) -> None:
+        # 連續平盤無漲跌時，RSI14 應為中性 50.0 而非超買 100.0
+        self.assertEqual(ft._compute_rsi14([100.0] * 20), 50.0)
+        # 停牌零價 K 棒不應製造偽造跳空拉爆 ATR14
+        highs = [102.0] * 10 + [0.0] + [102.0] * 10
+        lows = [100.0] * 10 + [0.0] + [100.0] * 10
+        closes = [101.0] * 10 + [0.0] + [101.0] * 10
+        atr, atr_pct = ft._compute_atr14(highs, lows, closes)
+        self.assertEqual(atr, 2.0)
+        self.assertAlmostEqual(atr_pct, 1.98, places=2)
+
+    def test_backtest_locked_up_requires_exact_limit_up_and_zero_range(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            hist_by_code = {
+                "2330": {  # 真一字漲停鎖死：ref 100 -> 110, H==L==O==110
+                    "2026-12-21": [100.0, 100.0, 100.0, 100.0, 5000, 0.0, 800],
+                    "2026-12-22": [110.0, 110.0, 110.0, 110.0, 6000, 10.0, 0],
+                },
+                "2317": {  # 開在 +9.5% 但未達 110.0 漲停價，即使 H==L 也不算鎖漲停
+                    "2026-12-21": [100.0, 100.0, 100.0, 100.0, 5000, 0.0, 800],
+                    "2026-12-22": [109.5, 109.5, 109.5, 109.5, 6000, 9.5, 0],
+                },
+                "2454": {  # 高價股 500->550 開漲停但盤中曾回落 1 檔至 549，有打開不計一字鎖
+                    "2026-12-21": [500.0, 500.0, 500.0, 500.0, 5000, 0.0, 800],
+                    "2026-12-22": [550.0, 550.0, 549.0, 550.0, 6000, 10.0, 0],
+                },
+            }
+            stocks = [
+                {"code": c, "foreign": 0, "trust": 0, "instTotal": 0, "vipNetLots": 800}
+                for c in ("2330", "2317", "2454")
+            ]
+            brokers_payload = {
+                "trade_date": "2026-12-21",
+                "branches": [
+                    {
+                        "name": "凱基-台北",
+                        "status": "ok",
+                        "buy": [{"code": "2330", "net": 800}, {"code": "2317", "net": 800}, {"code": "2454", "net": 800}],
+                    }
+                ],
+            }
+            ft.update_chips_and_backtest("2026-12-21", stocks, brokers_payload, hist_by_code, d)
+            bt = json.loads((d / "backtest.json").read_text(encoding="utf-8"))
+            kgi = next(b for b in bt["branches"] if b["name"] == "凱基-台北")
+            self.assertEqual(kgi["samples"], 3)
+            self.assertEqual(kgi["lockedUpCount"], 1)
+
+    def test_etf_nav_missing_premium_stays_none_not_zero(self) -> None:
+        fake_resp = mock.MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.json.return_value = {
+            "a1": [{
+                "msgArray": [
+                    {"a": "0050", "f": "195.0", "g": "", "e": ""},
+                    {"a": "0056", "f": "37.0", "g": "0.00", "e": "37.0"},
+                ]
+            }]
+        }
+        with mock.patch.object(ft.HTTP_SESSION, "get", return_value=fake_resp):
+            nav_map = ft.fetch_etf_nav_premium()
+        self.assertEqual(nav_map["0050"]["nav"], 195.0)
+        self.assertIsNone(nav_map["0050"]["premium"])
+        self.assertEqual(nav_map["0056"]["premium"], 0.0)
+
+    def test_us_macro_prefers_previous_close_over_chart_previous_close(self) -> None:
+        fake_resp = mock.MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.json.return_value = {
+            "chart": {
+                "result": [{
+                    "meta": {
+                        "regularMarketPrice": 102.0,
+                        "previousClose": 100.0,
+                        "chartPreviousClose": 90.0,
+                    },
+                    "timestamp": [1734739200],
+                    "indicators": {"quote": [{"close": [102.0]}]},
+                }]
+            }
+        }
+        with mock.patch.object(ft.requests, "get", return_value=fake_resp), \
+             mock.patch.object(ft.time, "sleep"):
+            snap = ft.fetch_us_macro_snapshot()
+        sox = next((x for x in snap.get("symbols", []) if x.get("short") == "SOX"), None)
+        self.assertIsNotNone(sox)
+        self.assertEqual(sox["changePct"], 2.0)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-09（目前上線版本：**v7.1**）  
+> **最後更新**：2026-12-22（目前上線版本：**v7.3**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -26,30 +26,30 @@
    - 右側獨立長線存股區：`ETF 存股`、`現股存股・攤平`（內含 `均價攤平・解套` / `現股存股排行` / `我的持股帳本`）。
 4. **前端安全與相容規範**：
    - **禁止使用 `alert()` / `confirm()` / `prompt()`**（一律改用頁內 Modal 或 2 步按鈕確認）。
-   - 所有 `localStorage` 讀寫必須包在 `try/catch` 內。
-   - 外部資料（新聞標題、網址、公告、股票名稱、分點名稱）進入 `innerHTML` 時須透過全域 `escHtml()` 與 `safeHttpUrl()`（僅放行 `http://`、`https://`）處理。
+   - 所有 `localStorage` 讀寫必須逐鍵包在獨立 `try/catch` 內（`safeWriteStorage` / 逐鍵讀取隔離）。
+   - 外部資料（新聞標題、網址、公告、股票名稱、分點名稱）與使用者自訂字串進入 `innerHTML` 時須透過全域 `escHtml()` 與 `safeHttpUrl()`（僅放行 `http://`、`https://`）處理。
    - 剪貼簿複製須提供 `document.execCommand('copy')` 備援。
    - 所有 Chart.js 畫布容器必須有固定高度（如 `h-52` / `h-56` / `h-64` / `h-72`）並設 `maintainAspectRatio: false`。
-   - **隱私規範**：保留 `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />`、`<meta name="googlebot" content="noindex, nofollow, noarchive" />`、`<meta name="referrer" content="no-referrer" />`、`robots.txt`（`Disallow: /`），且所有 `target="_blank"` 外連皆帶 `rel="noopener noreferrer"`；**不要**在前端介面放置連往 GitHub 後台／Actions 的按鈕。
+   - **隱私規範**：保留 `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />`、`<meta name="googlebot" content="noindex, nofollow, noarchive" />`、`<meta name="referrer" content="no-referrer" />`、`robots.txt`（`Disallow: /`），且所有 `target="_blank"` 外連皆帶 `rel="noopener noreferrer"`；**不要**在前端介面暴露 GitHub Actions／排程參數或後台按鈕。
    - 內建集團／題材分類須明確標註為**編輯參考分類（非交易所官方分類）**；大盤情緒燈號標註為規則式參考指標、VIP T+1 統計標註為隔日價格事件統計（非實盤可成交回測）。
 
 ## 3. 檔案架構與外部 CDN
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.1） | 8,325 行 / 601 KB，含離線示範預覽資料、`data_quality` 警示、`escHtml`/`safeHttpUrl`、`next_open` 預設模擬單 |
-| `scripts/fetch_twse.py` | 每日盤後＋總經＋新聞＋冷備份主抓取腳本（v7.1） | 3,288 行 / 151 KB；27 家 VIP 分點（外資 5／波段 3／隔日沖 19）；內建 `data_quality` 品質中樞、原子寫檔、台股 6 級距跳動檔位漲停判定、2026–2027 台灣休市日曆 |
-| `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具 | 可於 Actions 手動輸入 `backfill_days`（30 / 60 / 90） |
-| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（v7.0 新增） | `python3 -m unittest discover -s tests -v`，驗證缺值/零值、漲停檔位、假日曆、分點日期對齊、量比最小天數、原子寫檔 |
+| `index.html` | 單檔完整前端（v7.3） | 約 8,910 行 / 641 KB；含離線示範預覽資料、`data_quality` 警示、6 級距漲停一致判定、缺值 N/A 隔離、逐鍵 `localStorage` 防護、`escHtml`/`safeHttpUrl`、`next_open` 預設模擬單 |
+| `scripts/fetch_twse.py` | 每日盤後＋總經＋新聞＋冷備份主抓取腳本（v7.3） | 約 3,560 行 / 164 KB；27 家 VIP 分點（外資 5／波段 3／隔日沖 19）；內建 `data_quality` 品質中樞、原子寫檔、台股 6 級距跳動檔位漲停判定、TPEx 新版鍵名解析與嚴格同日對齊、VIP 跨日不汙染隔離、2026–2027 台灣休市日曆 |
+| `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.3） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
+| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（v7.3 擴充至 27 項） | `python3 -m unittest discover -s tests -v`，涵蓋缺值/零值、漲停檔位與新股無漲跌幅排除、假日曆、分點日期對齊與跨日隔離、TPEx 三大法人/融資/除息鍵名、量比/RSI/ATR、原子寫檔 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
-| `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 冷備份） | 平日 5 班；含 `rebase --abort` 衝突快敗與 2 次 push 重試 |
+| `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 冷備份） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗與 2 次 push 重試 |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
 | `robots.txt` | 阻擋搜尋引擎爬蟲收錄 | `User-agent: *` / `Disallow: /` |
-| `README.md` | 專案說明文件（v7.0 同步） | 與實際 5 班排程、27 VIP 分點及測試指令對齊 |
+| `README.md` | 專案說明文件 | 與實際 5 班排程、27 VIP 分點及測試指令對齊 |
 | `PROJECT_MEMORY.md` | 本交接記憶文件 | 每次改版同步更新 |
 
 ### `data/` 自動產生資料檔
-- **前端讀取（6 檔）**：`stocks.json`（含 `data_quality` 品質中樞與 `schema_version: "7.0"`）、`brokers.json`（含每分點 `dataDateIso` / `status` 與 `quality` 摘要）、`history.json`（v2 索引格式，滾動最多 90 日 OHLCV）、`macro.json`（總經／期權／美股隔夜，滾動最多 60 日）、`news.json`（近 7 日 MOPS 官方重訊＋公開財經 RSS）、`backtest.json`（VIP 分點近 20 日隔日價格事件統計，含中位數、鎖漲停次數、`lowSample` 標記）。
+- **前端讀取（6 檔）**：`stocks.json`（含 `data_quality` 品質中樞與 `schema_version: "7.3"`）、`brokers.json`（含每分點 `dataDateIso` / `status` 與 `quality` 摘要）、`history.json`（v2 索引格式，滾動最多 90 日 OHLCV）、`macro.json`（總經／期權／美股隔夜，滾動最多 60 日）、`news.json`（近 7 日 MOPS 官方重訊＋公開財經 RSS）、`backtest.json`（VIP 分點近 20 日隔日價格事件統計，含中位數、鎖漲停次數、`lowSample` 標記）。
 - **後端滾動快取（2 檔）**：`chips_history.json`（20 日法人／VIP 連買統計）、`tdcc_history.json`（近 8 週集保 400／1000 張大戶週變化）。
 - **每日壓縮冷備份（v6.6 新增，`data/archive/`，永久累積不覆寫舊日）**：
   - `data/archive/YYYY-MM/YYYY-MM-DD.json.gz`（`schema_version: "1.0"`，gzip level 9 + 固定 `mtime=0`）：完整保存當日 VIP 分點、注意／處置公告、總經期權、當日 MOPS／RSS 新聞、ETF 折溢價、全市場 35 欄精簡行情與 `tdcc_week`。
@@ -102,12 +102,15 @@
 1. **證交所 OpenAPI `STOCK_DAY_ALL` 偶爾卡前日快取（v6.5.1 已修）**：改優先抓取證交所主站 RWD `MI_INDEX`（自動比對日期取較新者）。
 2. **期交所 `openapi.taifex.com.tw` 連發限流與 BOM CSV（v6.0.1 已修）**：統一 `_safe_get_taifex_rows()`（1.2 秒間隔、3 次退避）＋ `futContractsDateDown` CP950 CSV 備援。
 3. **集保 `smart.tdcc.com.tw` 在 GitHub Actions IPv6 無法連線（v4.0.1 已修）**：改用 `opendata.tdcc.com.tw` ＋強制 IPv4。
-4. **上櫃歷史 K 線假漲停箭頭（v4.0.1 已修，v7.0 再升級為官方 6 級距跳動檔位）**：v7.0 後端改用 `_tw_limit_up_price()` / `_is_tw_limit_up()` 精準核對 6 級距 tick size。
-5. **缺值補零污染（v7.0 已修）**：當沖與 ETF 淨值／折溢價抓取失敗改輸出 `null` 搭配 `dayTradeAvailable` / `etfNavAvailable`，前端顯示 `N/A`（保留真實 `0.0%`）。
-6. **VIP 分點跨日混算（v7.0 已修）**：逐分點解析 `dataDateIso` 並以多數決日期為基準，日期落後分點標記 `date_mismatch` 並排除於當日合買統計與 T+1 事件統計之外。
+4. **上櫃歷史 K 線假漲停箭頭與 IPO 蜜月期誤判（v4.0.1 / v7.0 / v7.3 遞進修正）**：後端與前端均須核對台股 6 級距理論漲停價（精準等於理論價，不可用 `>= lu_px` 導致前 5 日無漲跌幅新股如 `+28.69%` 被誤判為漲停）。
+5. **缺值補零污染（v7.0 / v7.3 深化修正）**：當沖、ETF 折溢價、三大法人、融資券在盤後未公布或抓失敗時，後端以 `null` 或 `instAvailable`/`marginAvailable`/`dayTradeAvailable` 旗標明示；前端列表、排序（缺值置底）、KPI 與大盤情緒須嚴格區分「未公布 N/A」與「真實 0」。
+6. **VIP 分點跨日混算（v7.0 / v7.3 深化修正）**：逐分點解析 `dataDateIso` 並以多數決日期為基準排除落後分點；且當整體 `brokers.json` 尚未更新至當日交易日（`date_aligned_with_market == False`，如 14:30／16:30 班次）時，不得將前日 VIP 淨買寫入當日 `stocks.json`、`history.json` 與 `chips_history.json`，亦不可覆寫縮減前日 `branchBuys` 紀錄。
 7. **盤後模擬單前視偏差（v7.0 已修）**：模擬倉下單視窗改預設 `next_open`（預約明日開盤價），`close` 選項明標「參考・含前視誤差」。
 8. **排隊排程必加 `ref: main`（v7.0.1 已修）**：GitHub Actions 在 `concurrency` 排隊等待期間，`github.sha` 會鎖定在排隊前的舊 commit；`actions/checkout@v4` 必須明確指定 `ref: main`，否則連續兩班寫入 `data/` 時必觸發 rebase 衝突。
 9. **環境測試備忘**：在部分受限沙盒測試 `fetch_twse.py` 時可透過 `TW_SCREENER_UA` 環境變數覆寫 `User-Agent`（GitHub Actions 預設使用標準瀏覽器 UA）。
+10. **櫃買中心 TPEx OpenAPI 鍵名變動與錯字（v7.3 已修）**：`tpex_3insti_daily_trading` 實際鍵名為含空白之 `-Difference`（例如 `ForeignInvestorsInclude MainlandAreaInvestors-Difference`、`TotalDifference`）；`tpex_mainboard_margin_balance` 鍵名無 `Of`（`MarginPurchaseBalancePreviousDay` 等）且盤後可能殘留前日 `Date`；`tpex_exright_prepost` 除息日鍵名含雙 r 拼字（`ExRrightsExDividendDate`）。三者皆須解析實際官方鍵名並嚴格比對當日交易日。
+11. **上櫃報價卡前日快取（v7.3 已修）**：當 `tpex_mainboard_daily_close_quotes` 日期落後上市主交易日時，須自動觸發 RWD 備援取得當日收盤，且若仍落後，不得將上櫃前日價量重複寫入 `history.json[trade_date]`。
+12. **前端 `localStorage` 單鍵失敗防護（v7.3 已修）**：`saveLocalState()` 須逐鍵獨立 `try/catch`（`safeWriteStorage`），避免單一鍵觸發配額或序列化例外時中斷其餘 11 鍵寫入。
 
 ## 7. 版本更新紀錄（Changelog）
 
@@ -128,6 +131,11 @@
 - **v7.0.3**：**我的持股帳本支援同股加碼合併與即時新均價預覽**：每張持股卡片新增「+ 加碼」按鈕（支援 +1 張／+100 股快捷、即時預覽合併後張數與新均價變化、卡片顯示最近一次加碼紀錄）；上方「+ 新增持股」預設勾選「同代號自動加碼合併並重算加權均價」（取消勾選仍可另開分批倉位）。
 - **v7.0.4**：**我的持股帳本補齊「- 減碼」功能**：每張持股卡片新增「- 減碼」按鈕（支援 `-1張`／`-100股`／`全賣` 快捷鍵），即時預覽剩餘張數與本次實現價差，依台灣券商平均成本法維持剩餘均價、累計已實現損益並保留最近減碼紀錄；全賣時自動結清移除持倉。
 - **v7.1**：**CFA／機構級金融工程深度打磨 × 黑白雙主題視覺精修**：修復 `data/archive/tdcc/` 週集保冷備份因 `YYYY-MM-DD` 格式未封存的暗藏 Bug；後端零額外請求新增 Wilder `ATR14`/`ATR%`、20 日布林帶寬擠壓（`bbWidthPct`）、`BIAS20` 乖離率、均線排列結構（`maAlign`）與 VIP 籌碼集中度（`vipConcPct`）；前端抽出全站共用台股稅費核心 `calcTwTradeCost()`（收掉 `SC-D3`）、個股風控試算新增 `1.5×ATR`／`2×ATR` 動態波動停損快捷鍵、個股抽屜新增機構量化體檢條、大盤情緒燈號升級為官方檔位漲停＋白箱權重得分拆解、升級黑／白雙主題終端機質感樣式；`tests/test_fetch_twse.py` 擴增至 11 項單元測試全數通過。
+- **v7.2**：**重度穩定性維護與資料嚴格同日對齊**：修正 `parse_tw_date_iso()` 西元與民國年解析順序；保留除權息日官方漲跌幅同時自動修復歷史正負號反轉汙染；今日除權息個股漲停判定改採官方平盤參考價；法人未公布班次保留前日連買天數不歸零；嚴格限制 `T86` 與當沖只抓當日不回退前日；修正 `backfill_history.py` 上櫃負漲跌雙重取負問題；`tests/test_fetch_twse.py` 擴增至 17 項測試。
+- **v7.3**：**全站 CFA／機構金融工程＋資安稽核深度檢修**：
+  - **修復 5 項 P0 資料擷取與防汙染漏洞**：修正櫃買中心 TPEx 三大法人（`-Difference` 鍵名＋嚴格同日）、TPEx 融資融券（`MarginPurchaseBalancePreviousDay` 鍵名＋嚴格同日）、TPEx 除權息預告（`ExRrightsExDividendDate` 雙 r 鍵名）；隔離未對齊當日之 VIP 分點不汙染 `stocks.json`/`history.json`/`chips_history.json`/`branchBuys`；當上櫃報價卡前日快取時自動觸發 RWD 備援並禁止把前日上櫃 K 線重複寫入當日歷史。
+  - **修復量化指標與算術邊界**：收斂 `_is_tw_limit_up()` 精準核對 6 級距漲停價（排除新上市櫃前 5 日無漲跌幅誤判）並修復歷史除息日連漲停推估；修正平盤 `RSI14` 輸出 `50`（非 `100`）；`ATR14` 略過停牌零價 K 棒；收緊 VIP T+1 `lockedUpCount` 與模擬倉 `lockedWarning` 一字鎖漲停判定；保留 ETF 淨值缺失折溢價為 `null` 不偽造 `0.0%`；修正前端持股攤平負張數、債券 ETF 免稅標籤、減碼／加碼未定義交易日、零股浮點捨入、模擬倉編輯試算參數漏傳與 UTC 跨日日期漂移。
+  - **強化前端缺值顯示、安全與隱私**：全站前端統一 `isStockLimitUp()` 6 級距判斷與 `instAvailable`/`marginAvailable`/`dayTradeAvailable` 缺值顯示 `N/A`（排序置底）；`saveLocalState()` 改為逐鍵 `try/catch`；補齊自訂策略、交易日誌、觀察名單筆記、外連網址等 `escHtml()`／`safeHttpUrl()`／`encodeURIComponent()` 防護；清除前端可見文字中殘留的排程／Actions 內部字眼；同步清理重複備份檔（PR #1）；`tests/test_fetch_twse.py` 擴充至 27 項單元測試全數通過。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
