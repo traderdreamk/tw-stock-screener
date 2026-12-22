@@ -33,11 +33,14 @@ AGENTS.md — 台股智選 TW-Screener 最高開發守則
 ​在提出變更或建立 Pull Request 前，必須在沙盒中執行並確認全部通過：# 1. Python 語法檢查
 python3 -m py_compile scripts/fetch_twse.py scripts/backfill_history.py tests/test_fetch_twse.py
 
-# 2. 執行全部單元測試（目前 17 項；新增後端邏輯須同步補寫測試）
+# 2. 執行全部後端單元測試（目前 32 項；新增後端邏輯須同步補寫測試）
 python3 -m unittest discover -s tests -v
 
 # 3. 驗證 index.html 內嵌 JavaScript 語法（無語法錯誤）
 python3 -c "import re, subprocess, tempfile, os; html=open('index.html',encoding='utf-8').read(); js='\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)); f=tempfile.NamedTemporaryFile('w',suffix='.js',delete=False,encoding='utf-8'); f.write(js); f.close(); r=subprocess.run(['node','--check',f.name],capture_output=True,text=True); os.unlink(f.name); assert r.returncode==0, r.stderr; print('JS OK')"
+
+# 4. 執行零相依前端自動化單元測試（Node 內建 node:test；新增前端核心邏輯須同步補寫測試）
+node --test tests/test_frontend.mjs
 5. Git 與協作工作流
 ​一律開新分支並建立 Pull Request，附上繁體中文（台灣）白話變更摘要與測試結果，等待專案擁有者於手機或網頁審閱後再合併，禁止直接強制推送（force push）至 main。
 ​溝通與註解預設使用繁體中文（台灣），說明技術改動時請用直白易懂的語言講清楚「改了什麼、對使用體驗有什麼好處」。
