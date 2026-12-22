@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.5 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經戰情室 × 90日K線 × 官方重訊＆RSS新聞 × 零股定期定額 × 當沖/集保/營收 × VIP分點回測 × TG/DC推播）
+台股智選 TW-Screener v7.6 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經期權十大特定法人 × 90日K線與 RS 1–99 × 上市櫃當沖＆借券賣出 × 官方重訊＆RSS新聞 × 集保/營收 × VIP分點回測）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -1442,6 +1442,203 @@ def fetch_twse_day_trade(trade_date_iso: str) -> dict[str, dict[str, Any]]:
     return dt_map
 
 
+def fetch_tpex_day_trade(trade_date_iso: str) -> dict[str, dict[str, Any]]:
+    """抓取櫃買中心 (TPEx) 嚴格同日個股現股當沖統計（POST /www/zh-tw/intraday/stat, type=Daily）。
+    實測單位為「股」（與上市 TWTB4U 同口徑），除 1000 轉「張」；日期不符或未公布時回傳空 dict（前端顯示 N/A）。
+    """
+    if not trade_date_iso or len(trade_date_iso) < 10:
+        return {}
+    used_ymd = trade_date_iso.replace("-", "")
+    roc_parts = trade_date_iso.split("-")
+    date_slash = f"{roc_parts[0]}/{roc_parts[1]}/{roc_parts[2]}"
+    try:
+        r = HTTP_SESSION.post(
+            "https://www.tpex.org.tw/www/zh-tw/intraday/stat",
+            data={"type": "Daily", "date": date_slash, "id": "", "response": "json"},
+            headers={
+                **HEADERS,
+                "Referer": "https://www.tpex.org.tw/zh-tw/mainboard/trading/day-trading/statistics/day.html",
+            },
+            timeout=22,
+        )
+        r.raise_for_status()
+        res = r.json()
+    except Exception as exc:
+        print(f"[WARN] TPEx intraday/stat day-trade ({used_ymd}) fetch failed: {exc}")
+        return {}
+
+    if not isinstance(res, dict) or str(res.get("stat", "")).lower() != "ok":
+        print(f"[INFO] TPEx intraday/stat day-trade ({used_ymd}) not ready (stat={res.get('stat') if isinstance(res, dict) else 'invalid'}).")
+        return {}
+
+    resp_iso = parse_tw_date_iso(res.get("date", ""))
+    if resp_iso != trade_date_iso:
+        print(f"[WARN] TPEx intraday/stat date mismatch (want {trade_date_iso}, got {resp_iso or res.get('date')}); skipped.")
+        return {}
+
+    tables = res.get("tables") or []
+    target = None
+    for tb in tables:
+        flds = tb.get("fields") or []
+        if any("代號" in str(f) for f in flds) and any("成交股數" in str(f) for f in flds):
+            target = tb
+            break
+    if target is None and len(tables) >= 2:
+        target = tables[1]
+    if not target or not target.get("data"):
+        print(f"[INFO] TPEx intraday/stat day-trade ({used_ymd}) has no per-stock rows yet.")
+        return {}
+
+    tb_iso = parse_tw_date_iso(target.get("date", ""))
+    if tb_iso and tb_iso != trade_date_iso:
+        print(f"[WARN] TPEx intraday/stat table date mismatch (want {trade_date_iso}, got {tb_iso}); skipped.")
+        return {}
+
+    fields = [str(f) for f in (target.get("fields") or [])]
+    idx_code = next((i for i, f in enumerate(fields) if "代號" in f), 0)
+    idx_shares = next((i for i, f in enumerate(fields) if "成交股數" in f), 3)
+
+    dt_map: dict[str, dict[str, Any]] = {}
+    for row in target.get("data") or []:
+        if len(row) <= max(idx_code, idx_shares):
+            continue
+        code = str(row[idx_code]).strip()
+        if not is_valid_symbol(code):
+            continue
+        shares = to_float(row[idx_shares])
+        if shares > 0:
+            dt_map[code] = {"dayTradeLots": int(round(shares / 1000.0)), "dayTradeDate": used_ymd}
+    print(f"[INFO] TPEx intraday/stat day-trade ({used_ymd}) loaded: {len(dt_map)} symbols")
+    return dt_map
+
+
+def should_fetch_sbl(
+    trade_date_iso: str,
+    now_tw: datetime | None = None,
+    force_full: bool = False,
+) -> bool:
+    """借券賣出餘額時間閘門：官方於每日 ~20:30 首次公布。
+    僅於「隔日／歷史補跑 (trade_date < today_tw)」、「台灣時間 >= 20:00」或「手動 full 模式」時抓取；
+    14:30 / 16:30 / 18:00 盤中／盤後早班自動跳過，避免無效請求與前日混算。
+    """
+    if force_full:
+        return True
+    now = now_tw if now_tw is not None else datetime.now(TZ_TW)
+    today_tw = now.strftime("%Y-%m-%d")
+    if trade_date_iso and trade_date_iso < today_tw:
+        return True
+    return now.hour >= 20
+
+
+def _parse_sbl_table_rows(
+    fields: list[str],
+    data_rows: list[list[Any]],
+    used_ymd: str,
+) -> dict[str, dict[str, Any]]:
+    """解析上市 TWT93U / 上櫃 margin/sbl 共用 15 欄借券賣出明細表（所有原始數值皆為「股」，精準計算後除 1000 轉「張」）。"""
+    flds = [str(f).strip() for f in fields]
+    idx_code = next((i for i, f in enumerate(flds) if "代號" in f), 0)
+    # 欄位 2–7 為融券、欄位 8–12 為借券賣出；以「當日賣出」為唯一錨點避免前日餘額/當日餘額同名衝突
+    idx_sell = next((i for i, f in enumerate(flds) if "當日賣出" in f), 9)
+    idx_prev = idx_sell - 1 if idx_sell > 0 else 8
+    idx_ret = next((i for i, f in enumerate(flds) if i > idx_sell and "還券" in f), idx_sell + 1)
+    idx_bal = next(
+        (i for i, f in enumerate(flds) if i > idx_sell and ("當日餘額" in f or "今日餘額" in f)),
+        idx_sell + 3,
+    )
+    need_len = max(idx_code, idx_prev, idx_sell, idx_ret, idx_bal) + 1
+
+    out: dict[str, dict[str, Any]] = {}
+    for row in data_rows:
+        if len(row) < need_len:
+            continue
+        code = str(row[idx_code]).strip()
+        if not is_valid_symbol(code):
+            continue
+        prev_sh = to_float(row[idx_prev])
+        sell_sh = to_float(row[idx_sell])
+        ret_sh = to_float(row[idx_ret])
+        bal_sh = to_float(row[idx_bal])
+        # 以股數計算「當日餘額 - 前日餘額」（含當日調整）再換算為張，避免先捨入造成差額漂移
+        out[code] = {
+            "sblBalance": int(round(bal_sh / 1000.0)),
+            "sblChg": int(round((bal_sh - prev_sh) / 1000.0)),
+            "sblSell": int(round(sell_sh / 1000.0)),
+            "sblReturn": int(round(ret_sh / 1000.0)),
+            "sblDate": used_ymd,
+        }
+    return out
+
+
+def fetch_twse_sbl(trade_date_iso: str) -> dict[str, dict[str, Any]]:
+    """抓取證交所 (TWSE) 嚴格同日借券賣出餘額表 (TWT93U RWD)；未公布或日期不符回傳空 dict。"""
+    if not trade_date_iso or len(trade_date_iso) < 10:
+        return {}
+    used_ymd = trade_date_iso.replace("-", "")
+    res = safe_get_json(
+        "https://www.twse.com.tw/rwd/zh/marginTrading/TWT93U",
+        params={"response": "json", "date": used_ymd},
+    )
+    if not isinstance(res, dict) or str(res.get("stat", "")).upper() != "OK":
+        print(f"[INFO] TWSE TWT93U SBL ({used_ymd}) not published yet.")
+        return {}
+    resp_iso = parse_tw_date_iso(res.get("date", ""))
+    if resp_iso != trade_date_iso:
+        print(f"[WARN] TWSE TWT93U SBL date mismatch (want {trade_date_iso}, got {resp_iso or res.get('date')}); skipped.")
+        return {}
+    data_rows = res.get("data") or []
+    fields = res.get("fields") or []
+    if not data_rows:
+        return {}
+    sbl_map = _parse_sbl_table_rows(fields, data_rows, used_ymd)
+    print(f"[INFO] TWSE TWT93U SBL ({used_ymd}) loaded: {len(sbl_map)} symbols")
+    return sbl_map
+
+
+def fetch_tpex_sbl(trade_date_iso: str) -> dict[str, dict[str, Any]]:
+    """抓取櫃買中心 (TPEx) 嚴格同日借券賣出餘額表 (POST /www/zh-tw/margin/sbl)；不走易逾時的 OpenAPI。"""
+    if not trade_date_iso or len(trade_date_iso) < 10:
+        return {}
+    used_ymd = trade_date_iso.replace("-", "")
+    parts = trade_date_iso.split("-")
+    date_slash = f"{parts[0]}/{parts[1]}/{parts[2]}"
+    try:
+        r = HTTP_SESSION.post(
+            "https://www.tpex.org.tw/www/zh-tw/margin/sbl",
+            data={"date": date_slash, "id": "", "response": "json"},
+            headers={
+                **HEADERS,
+                "Referer": "https://www.tpex.org.tw/zh-tw/mainboard/trading/margin-transactions/sbl.html",
+            },
+            timeout=20,
+        )
+        r.raise_for_status()
+        res = r.json()
+    except Exception as exc:
+        print(f"[WARN] TPEx margin/sbl ({used_ymd}) fetch failed: {exc}")
+        return {}
+
+    if not isinstance(res, dict) or str(res.get("stat", "")).lower() != "ok":
+        print(f"[INFO] TPEx margin/sbl ({used_ymd}) not published yet.")
+        return {}
+    resp_iso = parse_tw_date_iso(res.get("date", ""))
+    if resp_iso != trade_date_iso:
+        print(f"[WARN] TPEx margin/sbl date mismatch (want {trade_date_iso}, got {resp_iso or res.get('date')}); skipped.")
+        return {}
+
+    tables = res.get("tables") or []
+    if not tables or not tables[0].get("data"):
+        return {}
+    tb = tables[0]
+    tb_iso = parse_tw_date_iso(tb.get("date", ""))
+    if tb_iso and tb_iso != trade_date_iso:
+        print(f"[WARN] TPEx margin/sbl table date mismatch (want {trade_date_iso}, got {tb_iso}); skipped.")
+        return {}
+    sbl_map = _parse_sbl_table_rows(tb.get("fields") or [], tb.get("data") or [], used_ymd)
+    print(f"[INFO] TPEx margin/sbl ({used_ymd}) loaded: {len(sbl_map)} symbols")
+    return sbl_map
+
+
 def fetch_tdcc_big_holders(data_dir: Path) -> dict[str, dict[str, Any]]:
     """抓取集保結算所每週公開 CSV (400張/1000張大戶持股比與股東人數)，滾動存 8 週計算週增減。"""
     tdcc_path = data_dir / "tdcc_history.json"
@@ -1823,6 +2020,108 @@ def update_history_and_compute_momentum(
     _atomic_write_json(hist_path, {"v": 2, "dates": dates, "series": compact_series})
     print(f"[INFO] history.json v2 saved: {len(dates)} trading days, {len(compact_series)} symbols")
     return len(dates), by_code
+
+
+def _lookup_taiex_close(taiex_by_date: dict[str, float], target_iso: str) -> float | None:
+    """依交易日查詢加權指數收盤價；若當日缺值，允許往前找 4 日內最近有效交易日（不前視未來）。"""
+    if not taiex_by_date or not target_iso:
+        return None
+    v = taiex_by_date.get(target_iso)
+    if v is not None and v > 0:
+        return float(v)
+    try:
+        dt = datetime.strptime(target_iso[:10], "%Y-%m-%d")
+    except Exception:
+        return None
+    for delta in range(1, 5):
+        cand = (dt - timedelta(days=delta)).strftime("%Y-%m-%d")
+        cv = taiex_by_date.get(cand)
+        if cv is not None and cv > 0:
+            return float(cv)
+    return None
+
+
+def compute_rs_ratings(
+    stocks: list[dict[str, Any]],
+    hist_by_code: dict[str, dict[str, list[Any]]],
+    taiex_by_date: dict[str, float] | None = None,
+) -> dict[str, int]:
+    """計算 20/60 日相對大盤強弱評分（RS Rating 1–99 與超額報酬 %，未還原股價口徑）。
+    - 排除 ETF（00 開頭）與停牌零價股；需至少 21 根有效收盤 K 棒才給評分（不足為 None）。
+    - 滿 61 根 K 棒採複合加權 0.6×r20 + 0.4×r60（rsDays=60）；21～60 根採 r20（rsDays=20）。
+    - 橫斷面百分位排名（1–99 整數，平手採平均名次）；TAIEX 歷史不足時 rsRating 照常產出，僅對應超額報酬為 None。
+    """
+    tmap = {str(k)[:10]: float(v) for k, v in (taiex_by_date or {}).items() if v is not None and float(v) > 0}
+    eligible: list[tuple[dict[str, Any], float]] = []
+
+    for s in stocks:
+        code = str(s.get("code", "")).strip()
+        s["rsRating"] = None
+        s["rs20Pct"] = None
+        s["rs60Pct"] = None
+        s["rsDays"] = None
+
+        if not code or code.startswith("00") or float(s.get("close") or 0) <= 0:
+            continue
+        dmap = hist_by_code.get(code)
+        if not isinstance(dmap, dict) or len(dmap) < 21:
+            continue
+
+        valid: list[tuple[str, float]] = []
+        for dk in sorted(dmap.keys()):
+            bar = dmap[dk]
+            if isinstance(bar, (list, tuple)) and len(bar) >= 4:
+                c = float(bar[3] or 0)
+                if c > 0:
+                    valid.append((dk, c))
+        if len(valid) < 21:
+            continue
+
+        d_now, c_now = valid[-1]
+        d_20, c_20 = valid[-21]
+        r20 = ((c_now / c_20) - 1.0) * 100.0
+
+        t_now = _lookup_taiex_close(tmap, d_now)
+        t_20 = _lookup_taiex_close(tmap, d_20)
+        if t_now and t_20:
+            taiex_r20 = ((t_now / t_20) - 1.0) * 100.0
+            s["rs20Pct"] = round(r20 - taiex_r20, 2)
+
+        if len(valid) >= 61:
+            d_60, c_60 = valid[-61]
+            r60 = ((c_now / c_60) - 1.0) * 100.0
+            raw_score = 0.6 * r20 + 0.4 * r60
+            s["rsDays"] = 60
+            t_60 = _lookup_taiex_close(tmap, d_60)
+            if t_now and t_60:
+                taiex_r60 = ((t_now / t_60) - 1.0) * 100.0
+                s["rs60Pct"] = round(r60 - taiex_r60, 2)
+        else:
+            raw_score = r20
+            s["rsDays"] = 20
+
+        eligible.append((s, raw_score))
+
+    n = len(eligible)
+    if n == 1:
+        eligible[0][0]["rsRating"] = 50
+    elif n >= 2:
+        eligible.sort(key=lambda pair: pair[1])
+        i = 0
+        while i < n:
+            j = i
+            while j + 1 < n and abs(eligible[j + 1][1] - eligible[i][1]) <= 1e-9:
+                j += 1
+            avg_rank = (i + j) / 2.0
+            rating = max(1, min(99, 1 + int(round(98.0 * avg_rank / (n - 1)))))
+            for k in range(i, j + 1):
+                eligible[k][0]["rsRating"] = rating
+            i = j + 1
+
+    rs60_cnt = sum(1 for s, _ in eligible if s.get("rs60Pct") is not None)
+    rs20_cnt = sum(1 for s, _ in eligible if s.get("rs20Pct") is not None)
+    print(f"[INFO] RS Rating (1-99) computed: {n} common stocks (rs20Pct={rs20_cnt}, rs60Pct={rs60_cnt})")
+    return {"rated": n, "rs20": rs20_cnt, "rs60": rs60_cnt}
 
 
 def _calc_streak(vals: list[int]) -> int:
@@ -2238,7 +2537,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
     )[:5]
 
     lines = [
-        f"📊 台股智選 v7.5 盤後戰報（{trade_date}）",
+        f"📊 台股智選 v7.6 盤後戰報（{trade_date}）",
         f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
     ]
     if vip_multi:
@@ -2467,6 +2766,101 @@ def _fetch_taifex_opt_cp_csv(start_dt: datetime, end_dt: datetime) -> list[dict[
         return []
 
 
+def _parse_taifex_large_traders_rows(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """解析期交所「大額交易人未沖銷部位結構表」（同時相容 CP950 CSV 與 OpenAPI 欄位）。
+    嚴格規則：
+    - 僅保留契約 == 'TX'（臺股期貨）且交易人類別 == '1'（特定法人）。
+    - 排除 '666666'（週契約），不誤當近月。
+    - 近月取所有 6 碼 YYYYMM 中最小者（最近到期月）；全月相容 CSV '999999' 與 OpenAPI '999912'。
+    """
+    by_date_near: dict[str, list[tuple[str, int, int, int, int]]] = {}
+    by_date_all: dict[str, tuple[int, int]] = {}
+
+    for r in rows or []:
+        contract = str(r.get("Contract") or r.get("商品(契約)") or "").strip().upper()
+        if contract != "TX":
+            continue
+        trader_type = str(r.get("TypeOfTraders") or r.get("交易人類別") or "").strip()
+        if trader_type != "1":
+            continue
+        d_iso = _roc_or_ymd_to_iso(str(r.get("Date") or r.get("日期") or ""))
+        if not d_iso:
+            continue
+        month_code = str(r.get("SettlementMonth") or r.get("到期月份(週別)") or "").strip()
+        if not month_code or month_code == "666666":
+            continue
+
+        top5_buy = int(round(to_float(r.get("Top5Buy") if r.get("Top5Buy") is not None else r.get("前五大交易人買方"))))
+        top5_sell = int(round(to_float(r.get("Top5Sell") if r.get("Top5Sell") is not None else r.get("前五大交易人賣方"))))
+        top10_buy = int(round(to_float(r.get("Top10Buy") if r.get("Top10Buy") is not None else r.get("前十大交易人買方"))))
+        top10_sell = int(round(to_float(r.get("Top10Sell") if r.get("Top10Sell") is not None else r.get("前十大交易人賣方"))))
+
+        if month_code in ("999999", "999912"):
+            by_date_all[d_iso] = (top10_buy, top10_sell)
+        elif re.fullmatch(r"20\d{4}", month_code):
+            by_date_near.setdefault(d_iso, []).append((month_code, top5_buy, top5_sell, top10_buy, top10_sell))
+
+    out: dict[str, dict[str, Any]] = {}
+    all_dates = sorted(set(by_date_near.keys()) | set(by_date_all.keys()))
+    for d_iso in all_dates:
+        rec: dict[str, Any] = {}
+        near_list = by_date_near.get(d_iso) or []
+        if near_list:
+            near_list.sort(key=lambda x: x[0])  # 取最小 YYYYMM 作為近月契約
+            _, t5b, t5s, t10b, t10s = near_list[0]
+            rec["top10SpecNearBuy"] = t10b
+            rec["top10SpecNearSell"] = t10s
+            rec["top10SpecNearNet"] = t10b - t10s
+            rec["top5SpecNearNet"] = t5b - t5s
+        if d_iso in by_date_all:
+            a10b, a10s = by_date_all[d_iso]
+            rec["top10SpecAllNet"] = a10b - a10s
+        if rec:
+            out[d_iso] = rec
+    return out
+
+
+def _fetch_taifex_large_traders_csv(ref_dt: datetime) -> list[dict[str, Any]]:
+    """期交所免費官方 CSV 主源（largeTraderFutDown，CP950 編碼，通常較 OpenAPI 早 1 日更新）。"""
+    start_dt = ref_dt - timedelta(days=6)
+    form = {
+        "queryStartDate": start_dt.strftime("%Y/%m/%d"),
+        "queryEndDate": ref_dt.strftime("%Y/%m/%d"),
+    }
+    try:
+        r = requests.post(
+            "https://www.taifex.com.tw/cht/3/largeTraderFutDown",
+            data=form,
+            headers={
+                **HEADERS,
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Referer": "https://www.taifex.com.tw/cht/3/largeTraderFutQry",
+            },
+            timeout=18,
+        )
+        r.raise_for_status()
+        txt = r.content.decode("cp950", errors="replace").strip()
+        if not txt or txt.startswith("<") or "," not in txt.splitlines()[0]:
+            return []
+        return list(csv.DictReader(io.StringIO(txt)))
+    except Exception as exc:
+        print(f"[WARN] TAIFEX largeTraderFutDown CSV failed: {exc}")
+        return []
+
+
+def _taiex_months_to_fetch(hist_map: dict[str, dict[str, Any]], ref_dt: datetime) -> list[datetime]:
+    """決定 FMTQIK 要抓幾個月份：若既有 TAIEX 收盤日不足 62 交易日，自動一次性往前補抓 3 個月以支撐 60 日 RS；達標後日跑僅抓當月。"""
+    taiex_days = sum(1 for r in (hist_map or {}).values() if float(r.get("taiex") or 0) > 0)
+    cur_m = ref_dt.replace(day=1)
+    months = [cur_m]
+    if taiex_days < 62:
+        m = cur_m
+        for _ in range(3):
+            m = (m - timedelta(days=1)).replace(day=1)
+            months.insert(0, m)
+    return months
+
+
 def _parse_bfi82u_payload(res: Any) -> dict[str, Any]:
     if not isinstance(res, dict) or res.get("stat") != "OK" or not res.get("data"):
         return {}
@@ -2626,12 +3020,9 @@ def fetch_and_update_macro(
     status: dict[str, bool] = {}
     ref_dt = datetime.strptime(trade_date_iso, "%Y-%m-%d")
 
-    # 1. TWSE FMTQIK (TAIEX index + total market turnover in 億元; fetch current & previous month for instant multi-day curve)
+    # 1. TWSE FMTQIK (TAIEX index + total market turnover in 億元; auto-backfills 3 prior months when < 62d for 60d RS)
     try:
-        months_to_fetch = [ref_dt.replace(day=1)]
-        if len(hist_map) < 20:
-            prev_m = (ref_dt.replace(day=1) - timedelta(days=1)).replace(day=1)
-            months_to_fetch.insert(0, prev_m)
+        months_to_fetch = _taiex_months_to_fetch(hist_map, ref_dt)
         fmt_ok = False
         for mdt in months_to_fetch:
             res = safe_get_json("https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK", params={"response": "json", "date": mdt.strftime("%Y%m%d")})
@@ -3026,8 +3417,30 @@ def fetch_and_update_macro(
         print(f"[WARN] TAIFEX FX failed: {exc}")
         status["taifex_fx"] = False
 
-    # Keep rolling 60 most recent trading days & compute day-over-day TX Foreign OI delta where prior day exists
-    sorted_dates = sorted(hist_map.keys())[-60:]
+    # 10. TAIFEX Top-10 Specific Institutional Traders Futures OI (CSV primary -> OpenAPI fallback; newer date wins)
+    try:
+        csv_large_rows = _fetch_taifex_large_traders_csv(ref_dt)
+        by_large_date = _parse_taifex_large_traders_rows(csv_large_rows)
+        newest_csv_date = max(by_large_date.keys()) if by_large_date else ""
+        if not by_large_date or newest_csv_date < trade_date_iso:
+            time.sleep(1.2)
+            oa_large_rows = _safe_get_taifex_rows("https://openapi.taifex.com.tw/v1/OpenInterestOfLargeTradersFutures")
+            oa_parsed = _parse_taifex_large_traders_rows(oa_large_rows)
+            for d_iso, rec in oa_parsed.items():
+                if d_iso not in by_large_date:
+                    by_large_date[d_iso] = rec
+            if oa_parsed and not csv_large_rows:
+                print(f"[INFO] TAIFEX Top-10 Specific Traders recovered via OpenAPI fallback ({len(oa_parsed)}d).")
+        for d_iso, rec in sorted(by_large_date.items()):
+            if rec:
+                merge_day(d_iso, rec)
+        status["taifex_large"] = bool(by_large_date)
+    except Exception as exc:
+        print(f"[WARN] TAIFEX Top-10 Specific Traders failed: {exc}")
+        status["taifex_large"] = False
+
+    # Keep rolling 90 most recent trading days (supports 60-day RS excess return vs TAIEX)
+    sorted_dates = sorted(hist_map.keys())[-90:]
     history_list = [hist_map[d] for d in sorted_dates]
     prev_tx_f = None
     prev_fx = None
@@ -3057,7 +3470,8 @@ def fetch_and_update_macro(
     field_dates: dict[str, str] = {}
     for key in [
         "taiex", "otc", "twseInstTotalYi", "otcInstTotalYi", "marginBalYi",
-        "txForeignOiNet", "mtxRetailRatio", "pcOiRatio", "txoForeignCallOiNet", "usdTwd",
+        "txForeignOiNet", "mtxRetailRatio", "pcOiRatio", "txoForeignCallOiNet",
+        "top10SpecNearNet", "usdTwd",
     ]:
         for d in reversed(sorted_dates):
             if hist_map[d].get(key) is not None:
@@ -3074,6 +3488,7 @@ def fetch_and_update_macro(
                         "mtxRetailRatio": ["mtxTotalOI", "mtxRetailNet", "mtxRetailRatio", "tmfTotalOI", "tmfRetailNet", "tmfRetailRatio"],
                         "pcOiRatio": ["pcOiRatio", "pcVolRatio", "putOI", "callOI"],
                         "txoForeignCallOiNet": ["txoForeignCallOiNet", "txoForeignCallValYi", "txoForeignPutOiNet", "txoForeignPutValYi"],
+                        "top10SpecNearNet": ["top10SpecNearNet", "top10SpecAllNet", "top5SpecNearNet", "top10SpecNearBuy", "top10SpecNearSell"],
                         "usdTwd": ["usdTwd", "usdTwdChg"],
                     }
                     for gk in group_map[key]:
@@ -3471,12 +3886,13 @@ def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> No
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v7.5 Daily Fetch & Cold Archive")
+    ap = argparse.ArgumentParser(description="TW-Screener v7.6 Daily Fetch & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
     ap.add_argument("--archive-only", action="store_true", help="Archive current data/*.json snapshot immediately without scraping live APIs")
     ap.add_argument("--force-archive", action="store_true", help="Force rewriting today's .json.gz archive even if content SHA-256 is unchanged")
+    ap.add_argument("--force-sbl", action="store_true", help="Force fetching TWSE/TPEx SBL short-sell balance regardless of TW time gate")
     args = ap.parse_args()
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
@@ -3562,7 +3978,22 @@ def main() -> None:
     etf_div_map = fetch_etf_dividends_1y(trade_date)
     etf_nav_map = fetch_etf_nav_premium()
     rev_map = fetch_monthly_revenue()
-    daytrade_map = fetch_twse_day_trade(trade_date)
+    twse_daytrade_map = fetch_twse_day_trade(trade_date)
+    tpex_daytrade_map = fetch_tpex_day_trade(tpex_date or trade_date)
+    daytrade_map = {**twse_daytrade_map, **tpex_daytrade_map}
+
+    # v7.6 上市／上櫃借券賣出餘額（官方 ~20:30 公布；時間閘門避免早班徒增延遲或混算前日）
+    sbl_force = bool(args.force_sbl or os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch")
+    sbl_due = should_fetch_sbl(trade_date, force_full=sbl_force)
+    twse_sbl_map: dict[str, dict[str, Any]] = {}
+    tpex_sbl_map: dict[str, dict[str, Any]] = {}
+    if sbl_due:
+        twse_sbl_map = fetch_twse_sbl(trade_date)
+        tpex_sbl_map = fetch_tpex_sbl(tpex_date or trade_date)
+    else:
+        print(f"[INFO] SBL fetch deferred until >=20:00 TW (trade_date={trade_date}); sblAvailable=False.")
+    sbl_map = {**twse_sbl_map, **tpex_sbl_map}
+
     tdcc_map = fetch_tdcc_big_holders(data_dir)
 
     for s in all_stocks:
@@ -3584,8 +4015,8 @@ def main() -> None:
         if rv:
             s.update(rv)
 
-        # 當沖比 (%)：區分「尚未公布／來源缺值 (None)」與「已公布但該股真實為 0」
-        dt_feed_ok = bool(daytrade_map) and (s["market"] == "TWSE")
+        # 當沖比 (%)（v7.6 涵蓋上市 TWSE + 上櫃 TPEx）：嚴格區分「未公布 (None)」與「已公布但該股真實為 0」
+        dt_feed_ok = bool(twse_daytrade_map) if s["market"] == "TWSE" else bool(tpex_daytrade_map)
         dt = daytrade_map.get(code)
         if dt and s["volume"] > 0:
             s["dayTradeLots"] = dt["dayTradeLots"]
@@ -3599,6 +4030,28 @@ def main() -> None:
             s["dayTradeLots"] = None
             s["dayTradeRatio"] = None
             s["dayTradeAvailable"] = False
+
+        # v7.6 借券賣出餘額與當日增減／還券（單位：張；嚴格同日，未達 20:00 或未公布時為 None）
+        sbl_feed_ok = bool(twse_sbl_map) if s["market"] == "TWSE" else bool(tpex_sbl_map)
+        sbl = sbl_map.get(code)
+        if sbl:
+            s["sblBalance"] = sbl["sblBalance"]
+            s["sblChg"] = sbl["sblChg"]
+            s["sblSell"] = sbl["sblSell"]
+            s["sblReturn"] = sbl["sblReturn"]
+            s["sblAvailable"] = True
+        elif sbl_feed_ok:
+            s["sblBalance"] = 0
+            s["sblChg"] = 0
+            s["sblSell"] = 0
+            s["sblReturn"] = 0
+            s["sblAvailable"] = True
+        else:
+            s["sblBalance"] = None
+            s["sblChg"] = None
+            s["sblSell"] = None
+            s["sblReturn"] = None
+            s["sblAvailable"] = False
 
         # 集保 400張 / 1000張 大戶持股比與週變化
         td = tdcc_map.get(code)
@@ -3639,11 +4092,22 @@ def main() -> None:
     for s in all_stocks:
         s["newsCount"] = news_counts.get(s["code"], 0)
 
-    # v6.0 總經＆期權未平倉＆美股隔夜戰情室 (data/macro.json，失敗不影響主行情)
+    # v6.0/v7.6 總經＆期權未平倉＆十大特定法人＆美股隔夜戰情室 (data/macro.json，失敗不影響主行情)
+    macro_payload: dict[str, Any] = {}
     try:
-        fetch_and_update_macro(trade_date, data_dir, twse_margin_summary=LAST_TWSE_MARGIN_SUMMARY, us_only=False)
+        macro_payload = fetch_and_update_macro(trade_date, data_dir, twse_margin_summary=LAST_TWSE_MARGIN_SUMMARY, us_only=False)
     except Exception as exc:
         print(f"[WARN] macro.json fetch skipped: {exc}")
+        macro_payload = _load_json_safe(data_dir / "macro.json") or {}
+
+    # v7.6 20/60 日相對大盤強弱評分（RS Rating 1-99 與超額報酬 %，零新日常請求）
+    taiex_by_date: dict[str, float] = {}
+    for mrow in (macro_payload.get("history") or []):
+        md = str(mrow.get("date") or "")[:10]
+        tv = mrow.get("taiex")
+        if md and tv is not None and float(tv) > 0:
+            taiex_by_date[md] = float(tv)
+    compute_rs_ratings(all_stocks, hist_by_code, taiex_by_date)
 
     now_iso = datetime.now(TZ_TW).isoformat(timespec="seconds")
     bq = brokers_payload.get("quality") or {}
@@ -3654,8 +4118,12 @@ def main() -> None:
         dq_warnings.append("部分市場三大法人尚未公布")
     if not twse_meta["margin_count"] or not tpex_meta["margin_count"]:
         dq_warnings.append("部分市場融資融券尚未公布")
-    if not daytrade_map:
-        dq_warnings.append("上市當沖比尚未公布（顯示 N/A）")
+    if not twse_daytrade_map and not tpex_daytrade_map:
+        dq_warnings.append("上市櫃當沖比尚未公布（顯示 N/A）")
+    elif not twse_daytrade_map or not tpex_daytrade_map:
+        dq_warnings.append("部分市場當沖比尚未公布（顯示 N/A）")
+    if sbl_due and (not twse_sbl_map or not tpex_sbl_map):
+        dq_warnings.append("部分市場借券賣出餘額尚未公布（顯示 N/A）")
     if not etf_nav_map:
         dq_warnings.append("ETF 即時淨值暫時無法取得（顯示 N/A）")
     if not brokers_payload.get("date_aligned_with_market", True):
@@ -3664,7 +4132,7 @@ def main() -> None:
         dq_warnings.append(f"已排除 {bq['mismatched_branches']} 家日期落後分點")
 
     data_quality = {
-        "schema_version": "7.5",
+        "schema_version": "7.6",
         "overall_status": "ok" if not dq_warnings else "partial",
         "as_of": now_iso,
         "date_aligned": date_aligned,
@@ -3677,7 +4145,10 @@ def main() -> None:
             "tpex_inst": {"ok": tpex_meta["inst_count"] > 0, "status": "ok" if tpex_meta["inst_count"] > 0 else "unavailable", "count": tpex_meta["inst_count"]},
             "twse_margin": {"ok": twse_meta["margin_count"] > 0, "status": "ok" if twse_meta["margin_count"] > 0 else "unavailable", "count": twse_meta["margin_count"]},
             "tpex_margin": {"ok": tpex_meta["margin_count"] > 0, "status": "ok" if tpex_meta["margin_count"] > 0 else "unavailable", "count": tpex_meta["margin_count"]},
-            "twse_daytrade": {"ok": len(daytrade_map) > 0, "status": "ok" if daytrade_map else "unavailable", "count": len(daytrade_map)},
+            "twse_daytrade": {"ok": len(twse_daytrade_map) > 0, "status": "ok" if twse_daytrade_map else "unavailable", "count": len(twse_daytrade_map)},
+            "tpex_daytrade": {"ok": len(tpex_daytrade_map) > 0, "status": "ok" if tpex_daytrade_map else "unavailable", "count": len(tpex_daytrade_map)},
+            "twse_sbl": {"ok": len(twse_sbl_map) > 0, "status": "ok" if twse_sbl_map else ("deferred" if not sbl_due else "unavailable"), "count": len(twse_sbl_map)},
+            "tpex_sbl": {"ok": len(tpex_sbl_map) > 0, "status": "ok" if tpex_sbl_map else ("deferred" if not sbl_due else "unavailable"), "count": len(tpex_sbl_map)},
             "vip_brokers": {"ok": bq.get("aligned_branches", 0) > 0, "status": "ok" if (bq.get("aligned_branches", 0) > 0 and brokers_payload.get("date_aligned_with_market", True)) else "partial", "trade_date": brokers_payload.get("trade_date", ""), "aligned": bq.get("aligned_branches", 0), "mismatched": bq.get("mismatched_branches", 0)},
             "etf_nav": {"ok": len(etf_nav_map) > 0, "status": "ok" if etf_nav_map else "unavailable", "count": len(etf_nav_map)},
             "monthly_rev": {"ok": len(rev_map) > 0, "status": "ok" if rev_map else "unavailable", "count": len(rev_map)},
@@ -3689,9 +4160,9 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": now_iso,
-        "version": "7.5",
-        "schema_version": "7.5",
-        "source": "TWSE RWD/OpenAPI, TPEx OpenAPI, TDCC, TWTB4U, MIS ETF NAV & VIP Brokers",
+        "version": "7.6",
+        "schema_version": "7.6",
+        "source": "TWSE RWD/OpenAPI, TPEx RWD/OpenAPI, TAIFEX, TDCC, TWTB4U/TWT93U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "data_quality": data_quality,
         "history_days": history_days,
@@ -3701,12 +4172,13 @@ def main() -> None:
         "disposal_count": len(disposal_map),
         "rev_count": len(rev_map),
         "daytrade_count": len(daytrade_map),
+        "sbl_count": len(sbl_map),
         "tdcc_count": len(tdcc_map),
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
     _atomic_write_json(data_dir / "stocks.json", payload)
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.5 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.6 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, sbl={len(sbl_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
 
     # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
     now_tw = datetime.now(TZ_TW)

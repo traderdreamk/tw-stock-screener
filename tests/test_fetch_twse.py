@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.5 自動化單元與整合測試（tests/test_fetch_twse.py）
+台股智選 TW-Screener v7.6 自動化單元與整合測試（tests/test_fetch_twse.py）
 執行方式：python3 -m unittest tests/test_fetch_twse.py -v
 """
 
@@ -13,6 +13,7 @@ import math
 import tempfile
 import re
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -715,6 +716,277 @@ class TestV74QuantAndTaifexUpgrades(unittest.TestCase):
             d21 = next(r for r in out["history"] if r["date"] == "2026-12-21")
             self.assertEqual(d21["mtxRetailRatio"], 20.0)
             self.assertEqual(d21["txoForeignCallOiNet"], 12000)
+
+
+class TestV76PropDeskUpgrades(unittest.TestCase):
+    """v7.6 小型自營交易室盤後決策系統：上櫃當沖、借券與時間閘門、十大特定法人期貨、90 日總經與 RS Rating"""
+
+    def test_fetch_tpex_day_trade_exact_date_and_shares_to_lots(self):
+        class _DummyResp:
+            def __init__(self, payload):
+                self._p = payload
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self._p
+
+        ok_payload = {
+            "stat": "ok",
+            "date": "20261222",
+            "tables": [
+                {"fields": ["市場彙總"], "data": [["合計", "100"]]},
+                {
+                    "date": "115/12/22",
+                    "fields": ["證券代號", "證券名稱", "暫停現股賣出後現股當沖註記", "當日沖銷交易成交股數", "當日沖銷交易買進成交金額", "當日沖銷交易賣出成交金額"],
+                    "data": [
+                        ["4979", "華星光", "", "2,840,000", "550,000,000", "551,000,000"],
+                        ["8299", "群聯", "", "500,600", "250,000,000", "251,000,000"],
+                        ["BAD", "無效代號", "", "1,000,000", "1", "1"],
+                    ],
+                },
+            ],
+        }
+        with mock.patch.object(ft.HTTP_SESSION, "post", return_value=_DummyResp(ok_payload)):
+            dt = ft.fetch_tpex_day_trade("2026-12-22")
+        self.assertEqual(dt["4979"]["dayTradeLots"], 2840)
+        self.assertEqual(dt["8299"]["dayTradeLots"], 501)
+        self.assertEqual(dt["4979"]["dayTradeDate"], "20261222")
+        self.assertNotIn("BAD", dt)
+
+        # 根日期或表內日期不符（前日資料）必須嚴格拒絕回傳 {}
+        stale_root = {**ok_payload, "date": "20261221"}
+        with mock.patch.object(ft.HTTP_SESSION, "post", return_value=_DummyResp(stale_root)):
+            self.assertEqual(ft.fetch_tpex_day_trade("2026-12-22"), {})
+
+        stale_table = {
+            "stat": "ok",
+            "date": "20261222",
+            "tables": [ok_payload["tables"][0], {**ok_payload["tables"][1], "date": "115/12/21"}],
+        }
+        with mock.patch.object(ft.HTTP_SESSION, "post", return_value=_DummyResp(stale_table)):
+            self.assertEqual(ft.fetch_tpex_day_trade("2026-12-22"), {})
+
+    def test_should_fetch_sbl_time_gate(self):
+        tz = timezone(timedelta(hours=8))
+        # 同日早班 14:30 / 18:00 / 19:59 一律跳過
+        self.assertFalse(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 14, 30, tzinfo=tz), force_full=False))
+        self.assertFalse(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 18, 0, tzinfo=tz), force_full=False))
+        self.assertFalse(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 19, 59, tzinfo=tz), force_full=False))
+        # 同日 >= 20:00 放行
+        self.assertTrue(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 20, 0, tzinfo=tz), force_full=False))
+        self.assertTrue(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 21, 30, tzinfo=tz), force_full=False))
+        # 隔日或歷史補跑 (trade_date < today_tw) 即使上午也放行
+        self.assertTrue(ft.should_fetch_sbl("2026-12-21", now_tw=datetime(2026, 12, 22, 9, 0, tzinfo=tz), force_full=False))
+        # 手動 full 模式 (force_full=True) 任何時段皆放行
+        self.assertTrue(ft.should_fetch_sbl("2026-12-22", now_tw=datetime(2026, 12, 22, 14, 30, tzinfo=tz), force_full=True))
+
+    def test_fetch_twse_and_tpex_sbl_shares_to_lots_and_duplicate_headers(self):
+        # 15 欄真實官方表頭（含重複之「前日餘額」與「當日餘額」分別屬於融券與借券）
+        fields15 = [
+            "股票代號", "股票名稱",
+            "前日餘額", "賣出", "買進", "現券", "當日餘額", "限額",
+            "前日餘額", "當日賣出", "當日還券", "當日調整", "當日餘額", "次一營業日可限額", "備註",
+        ]
+        # 測試股數相減（含調整）：前日 5,000,400 股、當日賣出 100,000、當日還券 450,000、調整 -50,000 -> 當日餘額 4,600,400 股 -> 差額 -400,000 股 = -400 張
+        twse_payload = {
+            "stat": "OK",
+            "date": "20261222",
+            "fields": fields15,
+            "data": [
+                ["2330", "台積電", "100", "10", "5", "0", "105", "999", "5,000,400", "100,000", "450,000", "-50,000", "4,600,400", "9,999,000", ""],
+            ],
+        }
+        with mock.patch.object(ft, "safe_get_json", return_value=twse_payload):
+            tw = ft.fetch_twse_sbl("2026-12-22")
+        self.assertEqual(tw["2330"]["sblBalance"], 4600)
+        self.assertEqual(tw["2330"]["sblChg"], -400)
+        self.assertEqual(tw["2330"]["sblSell"], 100)
+        self.assertEqual(tw["2330"]["sblReturn"], 450)
+
+        # 上市日期不符回傳 {}
+        with mock.patch.object(ft, "safe_get_json", return_value={**twse_payload, "date": "20261221"}):
+            self.assertEqual(ft.fetch_twse_sbl("2026-12-22"), {})
+
+        class _DummyResp:
+            def __init__(self, payload):
+                self._p = payload
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self._p
+
+        tpex_payload = {
+            "stat": "ok",
+            "date": "20261222",
+            "tables": [{
+                "date": "115/12/22",
+                "fields": fields15,
+                "data": [
+                    ["4979", "華星光", "50", "1", "2", "0", "49", "500", "2,000,000", "520,000", "120,000", "0", "2,400,000", "5,000,000", ""],
+                ],
+            }],
+        }
+        with mock.patch.object(ft.HTTP_SESSION, "post", return_value=_DummyResp(tpex_payload)):
+            otc = ft.fetch_tpex_sbl("2026-12-22")
+        self.assertEqual(otc["4979"]["sblBalance"], 2400)
+        self.assertEqual(otc["4979"]["sblChg"], 400)
+        self.assertEqual(otc["4979"]["sblSell"], 520)
+        self.assertEqual(otc["4979"]["sblReturn"], 120)
+
+    def test_taifex_large_traders_filters_tx_spec_weekly_and_all_month_codes(self):
+        # 1. CSV 格式（含空白補齊、非 TX、交易人類別 0、週約 666666、近月/次月與全月 999999）
+        csv_rows = [
+            {"日期": "2026/12/22", "商品(契約)": "MTX    ", "到期月份(週別)": "202701  ", "交易人類別": "1", "前五大交易人買方": "999", "前五大交易人賣方": "1", "前十大交易人買方": "999", "前十大交易人賣方": "1"},
+            {"日期": "2026/12/22", "商品(契約)": "TX     ", "到期月份(週別)": "202701  ", "交易人類別": "0", "前五大交易人買方": "888", "前五大交易人賣方": "1", "前十大交易人買方": "888", "前十大交易人賣方": "1"},
+            {"日期": "2026/12/22", "商品(契約)": "TX     ", "到期月份(週別)": "666666  ", "交易人類別": "1", "前五大交易人買方": "777", "前五大交易人賣方": "1", "前十大交易人買方": "777", "前十大交易人賣方": "1"},
+            {"日期": "2026/12/22", "商品(契約)": "TX     ", "到期月份(週別)": "202702  ", "交易人類別": "1", "前五大交易人買方": "100", "前五大交易人賣方": "200", "前十大交易人買方": "300", "前十大交易人賣方": "400"},
+            {"日期": "2026/12/22", "商品(契約)": "TX     ", "到期月份(週別)": "202701  ", "交易人類別": "1", "前五大交易人買方": "50000", "前五大交易人賣方": "40000", "前十大交易人買方": "98000", "前十大交易人賣方": "90000"},
+            {"日期": "2026/12/22", "商品(契約)": "TX     ", "到期月份(週別)": "999999  ", "交易人類別": "1", "前五大交易人買方": "52000", "前五大交易人賣方": "41000", "前十大交易人買方": "105000", "前十大交易人賣方": "99000"},
+        ]
+        parsed_csv = ft._parse_taifex_large_traders_rows(csv_rows)
+        d22 = parsed_csv["2026-12-22"]
+        self.assertEqual(d22["top10SpecNearBuy"], 98000)
+        self.assertEqual(d22["top10SpecNearSell"], 90000)
+        self.assertEqual(d22["top10SpecNearNet"], 8000)
+        self.assertEqual(d22["top5SpecNearNet"], 10000)
+        self.assertEqual(d22["top10SpecAllNet"], 6000)
+
+        # 2. OpenAPI 格式（全月代碼為 999912）
+        api_rows = [
+            {"Date": "20261221", "Contract": "TX", "SettlementMonth": "666666", "TypeOfTraders": "1", "Top5Buy": "50", "Top5Sell": "10", "Top10Buy": "50", "Top10Sell": "10"},
+            {"Date": "20261221", "Contract": "TX", "SettlementMonth": "202701", "TypeOfTraders": "1", "Top5Buy": "30000", "Top5Sell": "35000", "Top10Buy": "70000", "Top10Sell": "74500"},
+            {"Date": "20261221", "Contract": "TX", "SettlementMonth": "999912", "TypeOfTraders": "1", "Top5Buy": "31000", "Top5Sell": "36000", "Top10Buy": "75000", "Top10Sell": "81000"},
+        ]
+        parsed_api = ft._parse_taifex_large_traders_rows(api_rows)
+        d21 = parsed_api["2026-12-21"]
+        self.assertEqual(d21["top10SpecNearNet"], -4500)
+        self.assertEqual(d21["top5SpecNearNet"], -5000)
+        self.assertEqual(d21["top10SpecAllNet"], -6000)
+
+    def test_macro_large_traders_openapi_fallback_90d_retention_and_taiex_months(self):
+        # _taiex_months_to_fetch：<62 日自動補前 3 個月；>=62 日只抓當月
+        ref_dt = datetime(2026, 12, 22, tzinfo=timezone(timedelta(hours=8)))
+        m_short = ft._taiex_months_to_fetch({"2026-12-01": {"taiex": 23000}}, ref_dt)
+        self.assertEqual([m.strftime("%Y-%m") for m in m_short], ["2026-09", "2026-10", "2026-11", "2026-12"])
+        full_hist = {f"2026-09-{i:02d}": {"taiex": 23000 + i} for i in range(1, 31)}
+        full_hist.update({f"2026-10-{i:02d}": {"taiex": 23100 + i} for i in range(1, 32)})
+        full_hist.update({f"2026-11-{i:02d}": {"taiex": 23200 + i} for i in range(1, 5)})
+        m_full = ft._taiex_months_to_fetch(full_hist, ref_dt)
+        self.assertEqual([m.strftime("%Y-%m") for m in m_full], ["2026-12"])
+
+        # macro.json 90 日滾動保留 + 十大特定法人 CSV 失敗時降級至 OpenAPI
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            # 預填 105 筆舊歷史驗證截斷保留最新 90 筆
+            seed_hist = []
+            base_day = datetime(2026, 8, 1)
+            for idx in range(105):
+                d_str = (base_day + timedelta(days=idx)).strftime("%Y-%m-%d")
+                seed_hist.append({"date": d_str, "taiex": 22000.0 + idx})
+            (data_dir / "macro.json").write_text(json.dumps({"history": seed_hist}), encoding="utf-8")
+
+            api_lt_rows = [
+                {"Date": "20261222", "Contract": "TX", "SettlementMonth": "202701", "TypeOfTraders": "1", "Top5Buy": "40000", "Top5Sell": "35000", "Top10Buy": "88000", "Top10Sell": "82000"},
+                {"Date": "20261222", "Contract": "TX", "SettlementMonth": "999912", "TypeOfTraders": "1", "Top5Buy": "41000", "Top5Sell": "36000", "Top10Buy": "91000", "Top10Sell": "84000"},
+            ]
+
+            def fake_taifex(url):
+                if "OpenInterestOfLargeTradersFutures" in url:
+                    return api_lt_rows
+                return []
+
+            with mock.patch.object(ft, "fetch_us_macro_snapshot", return_value={"updated_at": "2026-12-22T20:00:00+08:00", "symbols": []}), \
+                 mock.patch.object(ft, "safe_get_json", return_value={}), \
+                 mock.patch.object(ft, "_safe_get_taifex_rows", side_effect=fake_taifex), \
+                 mock.patch.object(ft, "_fetch_taifex_fut_insti_csv", return_value=[]), \
+                 mock.patch.object(ft, "_fetch_taifex_fut_daily_oi_csv", return_value=[]), \
+                 mock.patch.object(ft, "_fetch_taifex_opt_cp_csv", return_value=[]), \
+                 mock.patch.object(ft, "_fetch_taifex_large_traders_csv", return_value=[]), \
+                 mock.patch.object(ft.time, "sleep"):
+                out = ft.fetch_and_update_macro("2026-12-22", data_dir)
+
+            self.assertEqual(len(out["history"]), 90)
+            self.assertTrue(out["source_status"]["taifex_large"])
+            self.assertEqual(out["latest"]["top10SpecNearNet"], 6000)
+            self.assertEqual(out["latest"]["top10SpecAllNet"], 7000)
+            self.assertEqual(out["latest"]["top5SpecNearNet"], 5000)
+            self.assertEqual(out["field_dates"]["top10SpecNearNet"], "2026-12-22")
+
+    def test_compute_rs_ratings_percentile_etf_exclusion_and_short_history(self):
+        # 建立 65 個日期（對應索引 0..64；valid[-21] 為 20 日前、valid[-61] 為 60 日前）
+        dates = [(datetime(2026, 9, 1) + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(65)]
+        # 大盤：d_60=100 -> d_20=105 -> d_now=110 (taiex r20=+4.7619%, r60=+10.0%)
+        taiex_map = {d: 100.0 for d in dates}
+        taiex_map[dates[-21]] = 105.0
+        taiex_map[dates[-1]] = 110.0
+
+        def mk_bars(c60, c20, cnow, count=65):
+            sub = dates[-count:]
+            out = {}
+            for dk in sub:
+                out[dk] = [100.0, 100.0, 100.0, 100.0, 1000]
+            if count >= 61:
+                out[sub[-61]] = [c60, c60, c60, c60, 1000]
+            if count >= 21:
+                out[sub[-21]] = [c20, c20, c20, c20, 1000]
+            out[sub[-1]] = [cnow, cnow, cnow, cnow, 1000]
+            return out
+
+        stocks = [
+            {"code": "2330", "close": 160.0},  # 最強：r20=+60%, r60=+60% -> RS 99
+            {"code": "2454", "close": 120.0},  # 次強（25根，僅20日 r20=+20%）-> rsDays=20
+            {"code": "2317", "close": 120.0},  # 與 2454 同分平手（25根 r20=+20%）
+            {"code": "3026", "close": 80.0},   # 最弱：r20=-20%, r60=-20% -> RS 1
+            {"code": "0050", "close": 190.0},  # ETF 排除 -> None
+            {"code": "6999", "close": 50.0},   # 新股僅 15 根 (<21) -> None
+            {"code": "9999", "close": 0.0},    # 停牌零價排除 -> None
+        ]
+        hist = {
+            "2330": mk_bars(100.0, 100.0, 160.0, 65),
+            "2454": mk_bars(100.0, 100.0, 120.0, 25),
+            "2317": mk_bars(100.0, 100.0, 120.0, 25),
+            "3026": mk_bars(100.0, 100.0, 80.0, 65),
+            "0050": mk_bars(100.0, 100.0, 190.0, 65),
+            "6999": mk_bars(50.0, 50.0, 50.0, 15),
+            "9999": mk_bars(100.0, 100.0, 100.0, 65),
+        }
+        stats = ft.compute_rs_ratings(stocks, hist, taiex_map)
+        by_code = {s["code"]: s for s in stocks}
+        self.assertEqual(stats["rated"], 4)
+        self.assertEqual(by_code["2330"]["rsRating"], 99)
+        self.assertEqual(by_code["2330"]["rsDays"], 60)
+        self.assertAlmostEqual(by_code["2330"]["rs60Pct"], 50.0, places=2)
+        self.assertEqual(by_code["3026"]["rsRating"], 1)
+        # 2454 與 2317 平手且取平均名次（idx 1 & 2 -> avg 1.5 / 3 -> 50）
+        self.assertEqual(by_code["2454"]["rsRating"], by_code["2317"]["rsRating"])
+        self.assertEqual(by_code["2454"]["rsRating"], 50)
+        self.assertEqual(by_code["2454"]["rsDays"], 20)
+        self.assertIsNone(by_code["2454"]["rs60Pct"])
+        self.assertIsNotNone(by_code["2454"]["rs20Pct"])
+        # 排除項目全部為 None
+        for skip_code in ("0050", "6999", "9999"):
+            self.assertIsNone(by_code[skip_code]["rsRating"])
+            self.assertIsNone(by_code[skip_code]["rsDays"])
+
+    def test_compute_rs_ratings_graceful_degradation_when_taiex_missing_60d(self):
+        dates = [(datetime(2026, 9, 1) + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(65)]
+        # 模擬 FMTQIK 補抓失敗：TAIEX 僅有最近 25 日（缺少 60 日前點位）
+        taiex_partial = {d: 20000.0 for d in dates[-25:]}
+        taiex_partial[dates[-1]] = 21000.0  # taiex r20 = +5.0%
+
+        bars_strong = {d: [100.0, 100.0, 100.0, 100.0, 1000] for d in dates}
+        bars_strong[dates[-1]] = [130.0, 130.0, 130.0, 130.0, 1000]
+        bars_weak = {d: [100.0, 100.0, 100.0, 100.0, 1000] for d in dates}
+        bars_weak[dates[-1]] = [95.0, 95.0, 95.0, 95.0, 1000]
+
+        stocks = [{"code": "2330", "close": 130.0}, {"code": "2303", "close": 95.0}]
+        ft.compute_rs_ratings(stocks, {"2330": bars_strong, "2303": bars_weak}, taiex_partial)
+        self.assertEqual(stocks[0]["rsRating"], 99)
+        self.assertEqual(stocks[1]["rsRating"], 1)
+        self.assertAlmostEqual(stocks[0]["rs20Pct"], 25.0, places=2)
+        # 60 日 TAIEX 缺失時，僅 rs60Pct 優雅降級為 None，不影響 rsRating 與 rs20Pct
+        self.assertIsNone(stocks[0]["rs60Pct"])
+        self.assertEqual(stocks[0]["rsDays"], 60)
 
 
 if __name__ == "__main__":
