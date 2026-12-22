@@ -51,7 +51,7 @@ jobs:
             echo "No news changes detected."
             exit 0
           fi
-          git commit -m "chore(news): auto refresh MOPS & finance news [v7.5]"
+          git commit -m "chore(news): auto refresh MOPS & finance news [v7.6]"
           for attempt in 1 2; do
             if git pull --rebase --autostash origin main; then
               if git push origin main; then

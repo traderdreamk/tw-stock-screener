@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.5｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.6｜動能鎖漲停 × 自營盤後戰情 × RS強弱 × 借券籌碼</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.5</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.6</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -291,10 +291,11 @@
       <!-- Filter Panel -->
       <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 sm:p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-rose-500"></i>
             <h2 class="text-sm font-bold">動能、流動性、三大法人與 VIP 分點篩選</h2>
             <button type="button" id="miniMoodPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-all tabular-nums" title="點擊前往「統計」查看完整大盤情緒儀表板">情緒 --</button>
+            <button type="button" id="openBriefingBtn" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-all whitespace-nowrap" title="盤後 3 分鐘自營室決策戰情摘要（純本機即時彙整）">📋 3分鐘戰情</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="toggleAdvancedBtn" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-500 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
@@ -353,6 +354,8 @@
               <option value="trust_streak">投信連買（≥ 2 日）</option>
               <option value="tdcc_up">集保大戶增＋散戶減</option>
               <option value="big1000_up">千張超級大戶週增</option>
+              <option value="sbl_cover">外資借券大回補（空單回補 ≥300張）</option>
+              <option value="sbl_short">外資借券大增（空方壓盤 ≥300張）</option>
               <option value="rev_boom">月營收年增 ≥ 20%</option>
               <option value="rev_cum_boom">累計營收年增 ≥ 20%</option>
               <option value="daytrade_hot">高當沖過熱（≥ 50%）</option>
@@ -370,6 +373,7 @@
             <label for="ma5Filter" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">均線／量化型態</label>
             <select id="ma5Filter" class="w-full px-2.5 py-1.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
               <option value="ALL">全部型態</option>
+              <option value="rs_leader">強勢領漲股（RS ≥ 85）</option>
               <option value="above_ma5">站上 5 日線</option>
               <option value="ma_bull">多頭排列（5>10>20）</option>
               <option value="bb_squeeze">布林帶寬壓縮（≤ 12%）</option>
@@ -385,8 +389,27 @@
       <!-- Main Table -->
       <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 shadow-sm overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs text-slate-500 dark:text-slate-400"><span id="activeGroupBanner" class="hidden inline-flex items-center gap-1.5 mr-2 px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 font-semibold text-[11px]"><span id="activeGroupBannerText"></span><button type="button" id="clearGroupFilterBtn" class="hover:text-rose-500 font-bold" aria-label="清除族群篩選">✕</button></span>點任一列可檢視「VIP分點＋三大法人＋融資券＋K線籌碼副圖」；點左側 <strong>PK</strong> 可勾選 2～4 檔並排比較。</div>
-          <div id="tableSummaryCount" class="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">顯示 0 筆</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400"><span id="activeGroupBanner" class="hidden inline-flex items-center gap-1.5 mr-2 px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 font-semibold text-[11px]"><span id="activeGroupBannerText"></span><button type="button" id="clearGroupFilterBtn" class="hover:text-rose-500 font-bold" aria-label="清除族群篩選">✕</button></span>點任一列可檢視「VIP分點＋三大法人＋融資借券＋K線籌碼副圖」；點左側 <strong>PK</strong> 可勾選 2～4 檔並排比較。</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="screenerSortSelect" class="sr-only">排序依據</label>
+            <div class="inline-flex items-center gap-1 text-[11px] bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1">
+              <span class="text-slate-400">排序</span>
+              <select id="screenerSortSelect" class="bg-transparent font-semibold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer">
+                <option value="changePct">漲跌幅</option>
+                <option value="rsRating">RS 強弱評分</option>
+                <option value="turnover">成交值(億)</option>
+                <option value="volRatio">量比</option>
+                <option value="vipNetLots">VIP 分點(張)</option>
+                <option value="instTotal">三大法人(張)</option>
+                <option value="marginChg">融資增減</option>
+                <option value="sblChg">外資借券增減</option>
+                <option value="close">收盤價</option>
+                <option value="code">代號</option>
+              </select>
+              <button type="button" id="screenerSortDirBtn" class="px-1 text-rose-500 font-bold hover:opacity-80" title="切換遞減／遞增排序">▼</button>
+            </div>
+            <div id="tableSummaryCount" class="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">顯示 0 筆</div>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse whitespace-nowrap">
@@ -1568,6 +1591,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-sm sm:text-base font-bold">台股大盤動能情緒燈號</h3>
                 <span id="moodBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full border">計算中</span>
+                <button type="button" id="openBriefingBtnOverview" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-all whitespace-nowrap" title="盤後 3 分鐘自營室決策戰情摘要">📋 3分鐘戰情</button>
               </div>
               <p id="moodAdvice" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">依全市場漲跌家數比、漲跌停家數、站上 5MA 比例、法人買賣超與融資變化綜合評分。</p>
             </div>
@@ -1589,7 +1613,7 @@
               <span id="macroDateBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 tabular-nums">--</span>
               <span id="macroSourceBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">載入中</span>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">整合加權／櫃買指數、三大法人買賣金額（億）、期交所大台／小台／微台未平倉、散戶多空比、選擇權 P/C Ratio、融資金額與美股隔夜行情。</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">整合加權／櫃買指數、三大法人買賣金額（億）、期交所大台／十大特定法人／小台／微台未平倉、散戶多空比、選擇權 P/C Ratio、融資金額與美股隔夜行情。</p>
           </div>
           <div class="flex items-center gap-2 text-[11px]">
             <span id="macroUsUpdated" class="text-[10px] text-slate-400 tabular-nums hidden sm:inline"></span>
@@ -1639,7 +1663,7 @@
               <button type="button" data-mtrend="fx" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">加權 vs 美元匯率</button>
               <button type="button" data-mtrend="fut" class="mtrend-btn px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400">外資期貨／散戶比</button>
             </div>
-            <span id="macroTrendMeta" class="text-[10px] text-slate-400 tabular-nums">滾動累積最多 60 個交易日</span>
+            <span id="macroTrendMeta" class="text-[10px] text-slate-400 tabular-nums">滾動累積最多 90 個交易日</span>
           </div>
           <div class="relative h-64"><canvas id="macroTrendChart"></canvas></div>
           <p id="macroTrendNote" class="text-[10px] text-slate-400"></p>
@@ -1899,7 +1923,7 @@
             <div id="dInstSummary" class="space-y-1.5 text-xs"></div>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3.5 space-y-2">
-            <h4 class="text-xs font-bold text-slate-500 dark:text-slate-400">融資融券籌碼（張）</h4>
+            <h4 class="text-xs font-bold text-slate-500 dark:text-slate-400">融資融券＆外資借券（張）</h4>
             <div id="dMarginSummary" class="space-y-1.5 text-xs"></div>
           </div>
         </div>
@@ -2440,10 +2464,27 @@
     </div>
   </div>
 
+  <!-- v7.6: Post-Market 3-Minute Prop-Desk Briefing Modal (Zero Extra Requests) -->
+  <div id="briefingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600/10 via-transparent to-rose-500/10">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold flex items-center gap-2 flex-wrap">
+            <span>📋 盤後 3 分鐘自營室戰情摘要</span>
+            <span id="briefingDateBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 tabular-nums">--</span>
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">依 4 步驟盤後功課順序即時彙整：大盤期權定調 → 主流與 RS≥85 聚集 → 主力／借券異動 → 今晚優先覆盤（點擊任一代號直開 K 線詳情）。</p>
+        </div>
+        <button type="button" id="briefingCloseX" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400" aria-label="關閉">✕</button>
+      </div>
+      <div id="briefingModalBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs"></div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.5・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.6・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx） &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2474,13 +2515,13 @@
     ];
 
     const DEMO_STOCKS = [
-      { code: '4979', name: '華星光', dayTradeRatio: 61.4, big400Pct: 48.2, big400Chg: 1.45, big1000Pct: 31.5, holders: 41200, holderChg: -820, revYm: '2026-11', revMom: 8.4, revYoy: 34.2, foreignStreak: 3, trustStreak: 4, instStreak: 4, vip5dNet: 4120, isNotice: true, noticeInfo: '近6日累積漲幅達32%（第1款注意）', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
-      { code: '6213', name: '聯茂', dayTradeRatio: 44.8, big400Pct: 62.5, big400Chg: 0.92, big1000Pct: 51.0, holders: 36800, holderChg: -450, revYm: '2026-11', revMom: 5.1, revYoy: 26.8, foreignStreak: 4, trustStreak: 3, instStreak: 4, vip5dNet: 3680, market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
-      { code: '8996', name: '高力', isDisposal: true, disposalInfo: '處置期間 12/06~12/10（2分盤）', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '統一-城中', role: '波段主力', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '凱基-永和', role: '波段主力', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
-      { code: '2368', name: '金像電', pe: 14.5, yield: 4.2, pb: 3.1, dayTradeRatio: 39.5, big400Pct: 66.8, big400Chg: 0.65, big1000Pct: 54.2, holders: 48100, holderChg: -310, revYm: '2026-11', revMom: 4.0, revYoy: 22.1, foreignStreak: 2, trustStreak: 5, instStreak: 3, vip5dNet: 1850, market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 615 }, { name: '永豐金-敦北', role: '主力分點', net: 245 }], vipSellBrokers: [] },
-      { code: '2464', name: '盟立', market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '隔日沖', net: 655 }], vipSellBrokers: [] },
-      { code: '2330', name: '台積電', pe: 22.8, yield: 1.66, pb: 6.4, dayTradeRatio: 18.2, big400Pct: 86.4, big400Chg: 0.35, big1000Pct: 84.1, holders: 1420000, holderChg: -12400, revYm: '2026-11', revMom: 3.2, revYoy: 28.5, foreignStreak: 5, trustStreak: 6, instStreak: 5, vip5dNet: 2940, market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 695 }, { name: '富邦', role: '總公司/法人', net: 175 }], vipSellBrokers: [] },
-      { code: '3026', name: '禾伸堂', pe: 13.8, yield: 5.4, pb: 1.15, dayTradeRatio: 22.1, big400Pct: 44.2, big400Chg: -0.4, big1000Pct: 33.0, holders: 32500, holderChg: 280, revYm: '2026-11', revMom: -2.1, revYoy: -4.8, foreignStreak: -3, trustStreak: -1, instStreak: -3, vip5dNet: -4420, market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] },
+      { code: '4979', name: '華星光', dayTradeRatio: 61.4, dayTradeLots: 17438, dayTradeAvailable: true, sblBalance: 4120, sblChg: -480, sblSell: 120, sblReturn: 600, sblAvailable: true, rsRating: 96, rs20Pct: 24.8, rs60Pct: 41.2, rsDays: 60, big400Pct: 48.2, big400Chg: 1.45, big1000Pct: 31.5, holders: 41200, holderChg: -820, revYm: '2026-11', revMom: 8.4, revYoy: 34.2, foreignStreak: 3, trustStreak: 4, instStreak: 4, vip5dNet: 4120, isNotice: true, noticeInfo: '近6日累積漲幅達32%（第1款注意）', market: 'TPEx', sector: '通信網路業', open: 182, high: 199.5, low: 181, close: 199.5, change: 18.0, changePct: 9.92, volume: 28400, turnover: 55.2, volRatio: 3.18, ma5: 179.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170, marginBalance: 11200, marginChg: -420, shortBalance: 1450, shortChg: 210, vipBuyCount: 3, vipNetLots: 2450, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }, { name: '凱基-松山', role: '隔日沖', net: 565 }, { name: '元大-土城永寧', role: '隔日沖', net: 345 }], vipSellBrokers: [] },
+      { code: '6213', name: '聯茂', dayTradeRatio: 44.8, dayTradeLots: 15321, dayTradeAvailable: true, sblBalance: 6840, sblChg: -620, sblSell: 150, sblReturn: 770, sblAvailable: true, rsRating: 91, rs20Pct: 16.5, rs60Pct: 28.4, rsDays: 60, big400Pct: 62.5, big400Chg: 0.92, big1000Pct: 51.0, holders: 36800, holderChg: -450, revYm: '2026-11', revMom: 5.1, revYoy: 26.8, foreignStreak: 4, trustStreak: 3, instStreak: 4, vip5dNet: 3680, market: 'TWSE', sector: '電子零組件業', open: 121, high: 132.5, low: 120.5, close: 132.5, change: 12.0, changePct: 9.96, volume: 34200, turnover: 44.1, volRatio: 2.95, ma5: 119.2, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 4610, trust: 1120, dealer: 380, instTotal: 6110, marginBalance: 14800, marginChg: -510, shortBalance: 980, shortChg: 165, vipBuyCount: 2, vipNetLots: 2180, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1530 }, { name: '富邦-建國', role: '隔日沖', net: 650 }], vipSellBrokers: [] },
+      { code: '8996', name: '高力', dayTradeRatio: 28.6, dayTradeLots: 3546, dayTradeAvailable: true, sblBalance: 2190, sblChg: -340, sblSell: 60, sblReturn: 400, sblAvailable: true, rsRating: 94, rs20Pct: 19.2, rs60Pct: 35.6, rsDays: 60, isDisposal: true, disposalInfo: '處置期間 12/06~12/10（2分盤）', market: 'TWSE', sector: '電機機械', open: 382, high: 418, low: 380, close: 418, change: 38, changePct: 10.0, volume: 12400, turnover: 50.8, volRatio: 2.74, ma5: 378.5, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: false, isJinBaoYin: true, foreign: 2140, trust: 680, dealer: 210, instTotal: 3030, marginBalance: 5420, marginChg: -190, shortBalance: 640, shortChg: 95, vipBuyCount: 3, vipNetLots: 990, vipBuyBrokers: [{ name: '凱基-信義', role: '波段型分點', net: 795 }, { name: '凱基-台北', role: '隔日沖', net: 195 }, { name: '富邦-新店', role: '波段型分點', net: 100 }], vipSellBrokers: [{ name: '國票-安和', role: '隔日沖', net: -100 }] },
+      { code: '2368', name: '金像電', pe: 14.5, yield: 4.2, pb: 3.1, dayTradeRatio: 39.5, dayTradeLots: 8730, dayTradeAvailable: true, sblBalance: 5210, sblChg: -190, sblSell: 110, sblReturn: 300, sblAvailable: true, rsRating: 88, rs20Pct: 12.1, rs60Pct: 22.0, rsDays: 60, big400Pct: 66.8, big400Chg: 0.65, big1000Pct: 54.2, holders: 48100, holderChg: -310, revYm: '2026-11', revMom: 4.0, revYoy: 22.1, foreignStreak: 2, trustStreak: 5, instStreak: 3, vip5dNet: 1850, market: 'TWSE', sector: '電子零組件業', open: 238, high: 256, low: 237, close: 254.5, change: 17.5, changePct: 7.38, volume: 22100, turnover: 55.4, volRatio: 2.34, ma5: 236.1, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690, marginBalance: 9840, marginChg: -320, shortBalance: 720, shortChg: 80, vipBuyCount: 2, vipNetLots: 860, vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 615 }, { name: '凱基-信義', role: '波段型分點', net: 245 }], vipSellBrokers: [] },
+      { code: '2464', name: '盟立', dayTradeRatio: 52.1, dayTradeLots: 21465, dayTradeAvailable: true, sblBalance: 3820, sblChg: 120, sblSell: 260, sblReturn: 140, sblAvailable: true, rsRating: 82, rs20Pct: 10.4, rs60Pct: 14.2, rsDays: 60, market: 'TWSE', sector: '其他電子業', open: 76.2, high: 83.2, low: 76.0, close: 83.2, change: 7.5, changePct: 9.91, volume: 41200, turnover: 33.4, volRatio: 3.41, ma5: 75.4, aboveMa5: true, limitUpStreak: 1, isFirstLimitUp: true, isJinBaoYin: false, foreign: 2840, trust: 420, dealer: 290, instTotal: 3550, marginBalance: 19200, marginChg: 480, shortBalance: 1120, shortChg: 140, vipBuyCount: 2, vipNetLots: 2090, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1435 }, { name: '凱基-三多', role: '波段型分點', net: 655 }], vipSellBrokers: [] },
+      { code: '2330', name: '台積電', pe: 22.8, yield: 1.66, pb: 6.4, dayTradeRatio: 18.2, dayTradeLots: 7498, dayTradeAvailable: true, sblBalance: 18420, sblChg: -310, sblSell: 420, sblReturn: 730, sblAvailable: true, rsRating: 78, rs20Pct: 4.8, rs60Pct: 11.5, rsDays: 60, big400Pct: 86.4, big400Chg: 0.35, big1000Pct: 84.1, holders: 1420000, holderChg: -12400, revYm: '2026-11', revMom: 3.2, revYoy: 28.5, foreignStreak: 5, trustStreak: 6, instStreak: 5, vip5dNet: 2940, market: 'TWSE', sector: '半導體業', open: 1065, high: 1090, low: 1060, close: 1085, change: 25, changePct: 2.36, volume: 41200, turnover: 445.1, volRatio: 1.32, ma5: 1062, aboveMa5: true, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: 13200, trust: 1840, dealer: 720, instTotal: 15760, marginBalance: 29400, marginChg: -680, shortBalance: 1240, shortChg: 45, vipBuyCount: 2, vipNetLots: 870, vipBuyBrokers: [{ name: '高盛', role: '外資券商', net: 695 }, { name: '瑞銀', role: '外資券商', net: 175 }], vipSellBrokers: [] },
+      { code: '3026', name: '禾伸堂', pe: 13.8, yield: 5.4, pb: 1.15, dayTradeRatio: 22.1, dayTradeLots: 4066, dayTradeAvailable: true, sblBalance: 4950, sblChg: 540, sblSell: 610, sblReturn: 70, sblAvailable: true, rsRating: 31, rs20Pct: -8.6, rs60Pct: -14.2, rsDays: 60, big400Pct: 44.2, big400Chg: -0.4, big1000Pct: 33.0, holders: 32500, holderChg: 280, revYm: '2026-11', revMom: -2.1, revYoy: -4.8, foreignStreak: -3, trustStreak: -1, instStreak: -3, vip5dNet: -4420, market: 'TWSE', sector: '電子零組件業', open: 118, high: 119.5, low: 111.0, close: 112.5, change: -5.5, changePct: -4.66, volume: 18400, turnover: 21.1, volRatio: 1.85, ma5: 116.8, aboveMa5: false, limitUpStreak: 0, isFirstLimitUp: false, isJinBaoYin: false, foreign: -2450, trust: -310, dealer: -180, instTotal: -2940, marginBalance: 8420, marginChg: 920, shortBalance: 310, shortChg: -45, vipBuyCount: 0, vipNetLots: -4420, vipBuyBrokers: [], vipSellBrokers: [{ name: '凱基-台北', role: '隔日沖', net: -4420 }] },
       { code: '0056', name: '元大高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [1, 4, 7, 10], etfTypicalDay: 22, etfDivCount1Y: 4, etfDivSum1Y: 4.936, etfLastDiv: 1.72, etfAvgDiv: 1.234, etfLastExDate: '2026-10-22', etfLastPayDate: '2026-11-11', etfNextExDate: '2027-01-22', etfNextLastBuy: '2027-01-21', etfNextDiv: 0, etfNextConfirmed: false, etfDivHistory: [{ ex: '2026-10-22', lb: '2026-10-21', pay: '2026-11-11', d: 1.72 }, { ex: '2026-07-21', lb: '2026-07-20', pay: '2026-08-10', d: 1.35 }, { ex: '2026-04-22', lb: '2026-04-21', pay: '', d: 1.0 }, { ex: '2026-01-22', lb: '2026-01-21', pay: '', d: 0.866 }], etfNav: 37.1, etfPremium: 0.27, open: 37.05, high: 37.35, low: 36.95, close: 37.2, change: 0.2, changePct: 0.54, volume: 36500, turnover: 13.5, volRatio: 1.05, ma5: 37.0, aboveMa5: true, yield: 13.27, etfEstYield: 18.49, foreign: 3120, trust: 0, dealer: 840, instTotal: 3960, marginBalance: 14200, marginChg: -110, shortBalance: 80, shortChg: 0, vipBuyCount: 0, vipNetLots: 0, vipBuyBrokers: [], vipSellBrokers: [] },
       { code: '00878', name: '國泰永續高股息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [2, 5, 8, 11], etfTypicalDay: 17, etfDivCount1Y: 4, etfDivSum1Y: 3.34, etfLastDiv: 1.25, etfAvgDiv: 0.835, etfLastExDate: '2026-11-17', etfLastPayDate: '2026-12-11', etfNextExDate: '2027-02-17', etfNextLastBuy: '2027-02-16', etfNextDiv: 0, etfNextConfirmed: false, etfDivHistory: [{ ex: '2026-11-17', lb: '2026-11-16', pay: '2026-12-11', d: 1.25 }, { ex: '2026-08-18', lb: '2026-08-17', pay: '2026-09-11', d: 1.01 }, { ex: '2026-05-18', lb: '2026-05-15', pay: '', d: 0.66 }, { ex: '2026-02-18', lb: '2026-02-17', pay: '', d: 0.42 }], etfNav: 29.68, etfPremium: 0.34, open: 29.65, high: 29.95, low: 29.55, close: 29.78, change: 0.14, changePct: 0.47, volume: 68500, turnover: 20.4, volRatio: 1.12, ma5: 29.62, aboveMa5: true, yield: 11.22, etfEstYield: 16.79, foreign: 9850, trust: 0, dealer: 3420, instTotal: 13270, marginBalance: 24100, marginChg: 420, shortBalance: 120, shortChg: 0, vipBuyCount: 2, vipNetLots: 1850, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1120 }, { name: '富邦', role: '總公司/法人', net: 730 }], vipSellBrokers: [] },
       { code: '00919', name: '群益台灣精選高息', market: 'TWSE', sector: 'ETF', etfCategory: '高股息', etfFreq: '季配', etfDivTimes: 4, etfDivMonths: [3, 6, 9, 12], etfTypicalDay: 16, etfDivCount1Y: 4, etfDivSum1Y: 3.42, etfLastDiv: 1.1, etfAvgDiv: 0.855, etfLastExDate: '2026-09-16', etfLastPayDate: '2026-10-15', etfNextExDate: '2026-12-16', etfNextLastBuy: '2026-12-15', etfNextDiv: 1.25, etfNextPayDate: '2027-01-13', etfNextConfirmed: true, etfDivHistory: [{ ex: '2026-09-16', lb: '2026-09-15', pay: '2026-10-15', d: 1.1 }, { ex: '2026-06-16', lb: '2026-06-15', pay: '2026-07-13', d: 1.0 }, { ex: '2026-03-17', lb: '2026-03-16', pay: '', d: 0.78 }, { ex: '2025-12-16', lb: '2025-12-15', pay: '', d: 0.54 }], etfNav: 27.95, etfPremium: 0.36, open: 27.9, high: 28.18, low: 27.85, close: 28.05, change: 0.18, changePct: 0.65, volume: 82400, turnover: 23.1, volRatio: 1.24, ma5: 27.88, aboveMa5: true, yield: 12.19, etfEstYield: 17.83, foreign: 6420, trust: 0, dealer: 1850, instTotal: 8270, marginBalance: 31200, marginChg: 680, shortBalance: 90, shortChg: 0, vipBuyCount: 1, vipNetLots: 839, vipBuyBrokers: [{ name: '富邦-建國', role: '隔日沖', net: 839 }], vipSellBrokers: [] },
@@ -2850,7 +2891,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '7.5',
+        version: '7.6',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -3042,6 +3083,252 @@
       return JSON.parse(txt);
     }
 
+    // ==================== v7.6 PROP-DESK PURE HELPERS (SBL, RS RATING & 3-MIN BRIEFING) ====================
+    function isSblCover(s, minLots = 300) {
+      if (!s || s.sblAvailable !== true || s.sblChg == null) return false;
+      const v = Number(s.sblChg);
+      return Number.isFinite(v) && v <= -Math.abs(minLots);
+    }
+
+    function isSblShort(s, minLots = 300) {
+      if (!s || s.sblAvailable !== true || s.sblChg == null) return false;
+      const v = Number(s.sblChg);
+      return Number.isFinite(v) && v >= Math.abs(minLots);
+    }
+
+    function isRsLeader(s, minRs = 85) {
+      if (!s || s.rsRating == null) return false;
+      const v = Number(s.rsRating);
+      return Number.isFinite(v) && v >= minRs;
+    }
+
+    function buildPostMarketBriefing(stocks, macro, watchlist, holdings, priceAlerts, vipThreshold = 500, refDateIso = '') {
+      const all = Array.isArray(stocks) ? stocks : [];
+      const common = all.filter((s) => s && !isEtf(s));
+      const stockMap = new Map(all.map((s) => [s.code, s]));
+      const L = (macro && macro.latest && typeof macro.latest === 'object') ? macro.latest : {};
+
+      // ---- Step 1: Market Breadth, Mood & Derivatives Regime ----
+      let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, ma5Valid = 0, instSum = 0, mgnSum = 0, instAvailCnt = 0, mgnAvailCnt = 0;
+      common.forEach((s) => {
+        const pct = Number(s.changePct) || 0;
+        if (pct > 0) up++; else if (pct < 0) down++; else flat++;
+        if (isStockLimitUp(s)) lu++;
+        if (isStockLimitDown(s)) ld++;
+        if (s.ma5 != null && Number(s.ma5) > 0) {
+          ma5Valid++;
+          if (s.aboveMa5) above5++;
+        }
+        if (s.instAvailable !== false) { instSum += Number(s.instTotal) || 0; instAvailCnt++; }
+        if (s.marginAvailable !== false) { mgnSum += Number(s.marginChg) || 0; mgnAvailCnt++; }
+      });
+      const n = common.length;
+      let score = 50;
+      if (n > 0) {
+        const upRatio = up / n;
+        const above5Ratio = ma5Valid > 0 ? (above5 / ma5Valid) : 0;
+        const luScore = Math.min(1, lu / Math.max(1, lu + ld * 2 + 12));
+        const instScore = instSum >= 30000 ? 1 : instSum <= -30000 ? 0 : (instSum + 30000) / 60000;
+        const mgnScore = mgnSum <= -10000 ? 0.85 : mgnSum >= 30000 ? 0.25 : 0.55;
+        const raw = Number((upRatio * 35).toFixed(1)) + Number((above5Ratio * 25).toFixed(1)) + Number((luScore * 20).toFixed(1)) + Number((instScore * 15).toFixed(1)) + Number((mgnScore * 5).toFixed(1));
+        score = Math.max(0, Math.min(100, Math.round(raw)));
+      }
+      let moodLabel = '震盪分化', moodTone = 'amber';
+      if (score >= 70) { moodLabel = '多頭強勢'; moodTone = 'rose'; }
+      else if (score >= 56) { moodLabel = '偏多震盪'; moodTone = 'rose_soft'; }
+      else if (score <= 32) { moodLabel = '偏空警戒'; moodTone = 'emerald'; }
+      else if (score <= 43) { moodLabel = '保守防守'; moodTone = 'emerald_soft'; }
+
+      // Synthesize crisp 1-sentence prop-desk regime verdict (rule-based)
+      const verdictParts = [];
+      if (score >= 70) verdictParts.push(`大盤情緒 ${score} 分（${moodLabel}），買氣擴散`);
+      else if (score <= 32) verdictParts.push(`大盤情緒 ${score} 分（${moodLabel}），空方主導宜降部位`);
+      else verdictParts.push(`大盤情緒 ${score} 分（${moodLabel}）`);
+
+      if (L.twseForeignYi != null && L.txForeignOiNet != null) {
+        const spotDir = L.twseForeignYi >= 0 ? `現貨買超 ${fmtNum(L.twseForeignYi, 1)} 億` : `現貨賣超 ${fmtNum(Math.abs(L.twseForeignYi), 1)} 億`;
+        const futDir = L.txForeignOiNet >= 0 ? `期貨淨多 ${fmtNum(L.txForeignOiNet)} 口` : `期貨淨空 ${fmtNum(Math.abs(L.txForeignOiNet))} 口`;
+        verdictParts.push(`外資${spotDir}、${futDir}`);
+      } else if (L.twseInstTotalYi != null) {
+        verdictParts.push(`上市三大法人${L.twseInstTotalYi >= 0 ? '買超' : '賣超'} ${fmtNum(Math.abs(L.twseInstTotalYi), 1)} 億`);
+      }
+
+      if (L.top10SpecNearNet != null) {
+        const spDir = L.top10SpecNearNet >= 0 ? `偏多淨留倉 +${fmtNum(L.top10SpecNearNet)} 口` : `偏空淨留倉 ${fmtNum(L.top10SpecNearNet)} 口`;
+        verdictParts.push(`十大特定法人近月${spDir}`);
+      }
+
+      if (L.mtxRetailRatio != null) {
+        if (L.mtxRetailRatio <= -10) verdictParts.push(`小台散戶偏空（${Number(L.mtxRetailRatio).toFixed(1)}%，反指偏多）`);
+        else if (L.mtxRetailRatio >= 10) verdictParts.push(`小台散戶偏多（+${Number(L.mtxRetailRatio).toFixed(1)}%，留意追高震盪）`);
+        else verdictParts.push(`小台散戶中性（${Number(L.mtxRetailRatio).toFixed(1)}%）`);
+      }
+
+      const step1 = {
+        score, moodLabel, moodTone,
+        up, down, flat, lu, ld,
+        above5Pct: ma5Valid > 0 ? Number(((above5 / ma5Valid) * 100).toFixed(1)) : null,
+        taiex: L.taiex ?? null,
+        taiexPct: L.taiexPct ?? null,
+        taiexTurnoverYi: L.taiexTurnoverYi ?? null,
+        otc: L.otc ?? null,
+        otcPct: L.otcPct ?? null,
+        twseInstTotalYi: L.twseInstTotalYi ?? null,
+        twseForeignYi: L.twseForeignYi ?? null,
+        twseTrustYi: L.twseTrustYi ?? null,
+        otcInstTotalYi: L.otcInstTotalYi ?? null,
+        txForeignOiNet: L.txForeignOiNet ?? null,
+        txForeignOiChg: L.txForeignOiChg ?? null,
+        top10SpecNearNet: L.top10SpecNearNet ?? null,
+        top10SpecAllNet: L.top10SpecAllNet ?? null,
+        top5SpecNearNet: L.top5SpecNearNet ?? null,
+        mtxRetailRatio: L.mtxRetailRatio ?? null,
+        tmfRetailRatio: L.tmfRetailRatio ?? null,
+        pcOiRatio: L.pcOiRatio ?? null,
+        verdict: verdictParts.join('；') + '。'
+      };
+
+      // ---- Step 2: Leading Sectors & RS >= 85 Cluster Density ----
+      const secMap = new Map();
+      let rs85Total = 0;
+      common.forEach((s) => {
+        const sec = s.sector || '未分類';
+        if (!secMap.has(sec)) secMap.set(sec, { sector: sec, count: 0, sumPct: 0, turnover: 0, luCount: 0, rs85Count: 0 });
+        const acc = secMap.get(sec);
+        acc.count += 1;
+        acc.sumPct += Number(s.changePct) || 0;
+        acc.turnover += Number(s.turnover) || 0;
+        if (isStockLimitUp(s)) acc.luCount += 1;
+        if (isRsLeader(s, 85)) { acc.rs85Count += 1; rs85Total += 1; }
+      });
+      const allSectors = Array.from(secMap.values()).map((x) => ({
+        ...x,
+        avgPct: x.count > 0 ? Number((x.sumPct / x.count).toFixed(2)) : 0,
+        turnover: Number(x.turnover.toFixed(1)),
+        rs85Ratio: x.count > 0 ? Number(((x.rs85Count / x.count) * 100).toFixed(0)) : 0
+      }));
+      const multiStockSectors = allSectors.filter((x) => x.count >= 2);
+      const sectorPool = multiStockSectors.length ? multiStockSectors : allSectors;
+      const topRsSectors = [...sectorPool]
+        .sort((a, b) => (b.rs85Count - a.rs85Count) || (b.luCount - a.luCount) || (b.avgPct - a.avgPct))
+        .slice(0, 4);
+      const topTurnoverSectors = [...allSectors]
+        .sort((a, b) => b.turnover - a.turnover)
+        .slice(0, 3);
+      const step2 = { rs85Total, topRsSectors, topTurnoverSectors };
+
+      // ---- Step 3: Institutional / VIP / SBL Movers & Risk Radar ----
+      const pureVipTop5 = common
+        .map((s) => {
+          const p = calcVipPurity(s, 0);
+          const qualCnt = (s.vipBuyBrokers || []).filter((b) => (Number(b.net ?? b.netK) || 0) >= vipThreshold).length;
+          const net = Number(s.vipNetLots ?? s.vipNetK ?? p.totalBuyLots) || 0;
+          return { s, p, qualCnt, net };
+        })
+        .filter((x) => x.p.isPureSwingForeign && x.net > 0)
+        .sort((a, b) => ((b.qualCnt > 0 ? 1 : 0) - (a.qualCnt > 0 ? 1 : 0)) || (b.net - a.net))
+        .slice(0, 5)
+        .map((x) => ({
+          code: x.s.code, name: x.s.name, close: x.s.close, changePct: Number(x.s.changePct) || 0,
+          vipNet: x.net, rsRating: x.s.rsRating ?? null,
+          brokers: (x.s.vipBuyBrokers || []).slice(0, 2).map((b) => b.name)
+        }));
+
+      const rsInstTop5 = common
+        .filter((s) => isRsLeader(s, 85) && s.instAvailable !== false && (Number(s.instStreak) || 0) >= 2 && (Number(s.instTotal) || 0) > 0)
+        .sort((a, b) => (Number(b.rsRating) - Number(a.rsRating)) || ((Number(b.instTotal) || 0) - (Number(a.instTotal) || 0)))
+        .slice(0, 5)
+        .map((s) => ({
+          code: s.code, name: s.name, close: s.close, changePct: Number(s.changePct) || 0,
+          rsRating: Number(s.rsRating), instStreak: Number(s.instStreak) || 0, instTotal: Number(s.instTotal) || 0
+        }));
+
+      const sblReady = common.some((s) => s.sblAvailable === true && s.sblChg != null);
+      const sblCoverTop5 = sblReady
+        ? common
+            .filter((s) => s.sblAvailable === true && s.sblChg != null && Number(s.sblChg) < 0)
+            .sort((a, b) => Number(a.sblChg) - Number(b.sblChg))
+            .slice(0, 5)
+            .map((s) => ({
+              code: s.code, name: s.name, close: s.close, changePct: Number(s.changePct) || 0,
+              sblChg: Number(s.sblChg), sblBalance: Number(s.sblBalance) || 0, sblReturn: Number(s.sblReturn) || 0
+            }))
+        : [];
+      const sblShortTop5 = sblReady
+        ? common
+            .filter((s) => s.sblAvailable === true && s.sblChg != null && Number(s.sblChg) > 0)
+            .sort((a, b) => Number(b.sblChg) - Number(a.sblChg))
+            .slice(0, 5)
+            .map((s) => ({
+              code: s.code, name: s.name, close: s.close, changePct: Number(s.changePct) || 0,
+              sblChg: Number(s.sblChg), sblBalance: Number(s.sblBalance) || 0, sblSell: Number(s.sblSell) || 0
+            }))
+        : [];
+
+      const dayTradeHotCount = common.filter((s) => s.dayTradeAvailable !== false && s.dayTradeRatio != null && Number(s.dayTradeRatio) >= 50).length;
+      const vipDayTradeHeavyCount = common.filter((s) => calcVipPurity(s, 0).isDayTradeHeavy).length;
+      const disposalSoonList = common
+        .filter((s) => s.isDisposal)
+        .map((s) => ({
+          code: s.code, name: s.name, close: s.close, changePct: Number(s.changePct) || 0,
+          daysLeft: calcDisposalDaysLeft(s.disposalInfo, refDateIso)
+        }))
+        .filter((x) => x.daysLeft != null && x.daysLeft <= 3)
+        .sort((a, b) => a.daysLeft - b.daysLeft)
+        .slice(0, 6);
+
+      const step3 = {
+        pureVipTop5,
+        rsInstTop5,
+        sblReady,
+        sblCoverTop5,
+        sblShortTop5,
+        riskRadar: { dayTradeHotCount, vipDayTradeHeavyCount, disposalSoonList }
+      };
+
+      // ---- Step 4: Tonight Priority Review (Local Watchlist Alerts + Holdings Anomalies) ----
+      const watchlistAlerts = evaluateWatchlistAlerts(watchlist, all, priceAlerts);
+      const holdingAlerts = [];
+      const seenHolding = new Set();
+      (Array.isArray(holdings) ? holdings : []).forEach((h) => {
+        if (!h || !h.code || seenHolding.has(h.code)) return;
+        const s = stockMap.get(h.code);
+        if (!s || !(Number(s.close) > 0)) return;
+        const triggers = [];
+        const c = Number(s.close);
+        const pct = Number(s.changePct) || 0;
+        const cost = Number(h.cost) || 0;
+        const pnlPct = cost > 0 ? Number((((c - cost) / cost) * 100).toFixed(1)) : null;
+        if (s.ma5 != null && Number(s.ma5) > 0 && !s.aboveMa5) {
+          triggers.push({ kind: 'below_ma5', label: `破5MA (${fmtNum(s.ma5, 2)})`, tone: 'amber' });
+        }
+        if (pct <= -4) {
+          triggers.push({ kind: 'drop', label: `單日重挫 ${pct.toFixed(1)}%`, tone: 'emerald' });
+        }
+        if (s.isDisposal) {
+          triggers.push({ kind: 'disposal', label: '處置中', tone: 'purple' });
+        } else if (s.isNotice) {
+          triggers.push({ kind: 'notice', label: '注意股', tone: 'amber' });
+        }
+        if (Number(s.newsCount) > 0) {
+          triggers.push({ kind: 'news', label: `重訊×${Number(s.newsCount)}`, tone: 'indigo' });
+        }
+        if (triggers.length) {
+          seenHolding.add(h.code);
+          holdingAlerts.push({ code: s.code, name: s.name, close: c, changePct: pct, pnlPct, triggers });
+        }
+      });
+
+      const step4 = {
+        watchlistCount: Array.isArray(watchlist) ? watchlist.length : 0,
+        holdingsCount: Array.isArray(holdings) ? holdings.length : 0,
+        watchlistAlerts,
+        holdingAlerts
+      };
+
+      return { step1, step2, step3, step4 };
+    }
+
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toastContainer');
       const el = document.createElement('div');
@@ -3104,6 +3391,8 @@
         if (f.chip === 'trust_streak' && !((Number(s.trustStreak) || 0) >= 2)) return false;
         if (f.chip === 'tdcc_up' && !((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0)) return false;
         if (f.chip === 'big1000_up' && !(s.big1000Chg != null && Number(s.big1000Chg) > 0)) return false;
+        if (f.chip === 'sbl_cover' && !isSblCover(s, 300)) return false;
+        if (f.chip === 'sbl_short' && !isSblShort(s, 300)) return false;
         if (f.chip === 'rev_boom' && !(s.revYoy != null && Number(s.revYoy) >= 20)) return false;
         if (f.chip === 'rev_cum_boom' && !(s.revCumYoy != null && Number(s.revCumYoy) >= 20)) return false;
         if (f.chip === 'daytrade_hot' && !(s.dayTradeAvailable !== false && s.dayTradeRatio != null && Number(s.dayTradeRatio) >= 50)) return false;
@@ -3114,6 +3403,7 @@
         if (f.minTurnover !== '' && (s.turnover || 0) < Number(f.minTurnover)) return false;
         if (f.minPrice !== '' && s.close < Number(f.minPrice)) return false;
 
+        if (f.ma5 === 'rs_leader' && !isRsLeader(s, 85)) return false;
         if (f.ma5 === 'above_ma5' && !s.aboveMa5) return false;
         if (f.ma5 === 'ma_bull' && s.maAlign !== 'bull') return false;
         if (f.ma5 === 'bb_squeeze' && !(s.bbWidthPct != null && Number(s.bbWidthPct) <= 12)) return false;
@@ -3133,6 +3423,8 @@
         const isMiss = (row, val) => {
           if ((k === 'instTotal' || k === 'foreign' || k === 'trust') && row.instAvailable === false) return true;
           if ((k === 'marginChg' || k === 'marginBalance') && row.marginAvailable === false) return true;
+          if ((k === 'sblChg' || k === 'sblBalance' || k === 'sblSell' || k === 'sblReturn') && row.sblAvailable !== true) return true;
+          if (k === 'dayTradeRatio' && row.dayTradeAvailable === false) return true;
           return val === null || val === undefined || Number.isNaN(Number(val));
         };
         const aMiss = isMiss(a, av), bMiss = isMiss(b, bv);
@@ -3179,6 +3471,8 @@
       if ((Number(s.trustStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-500">投信連${Number(s.trustStreak)}買</span>`);
       else if ((Number(s.instStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-400">法人連${Number(s.instStreak)}買</span>`);
       if ((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-500" title="集保400張大戶週增 +${Number(s.big400Chg)}%、股東人數減少 ${Math.abs(Number(s.holderChg))} 人">大戶集+${Number(s.big400Chg).toFixed(1)}%</span>`);
+      if (isSblCover(s, 500)) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-rose-500/15 text-rose-500 border border-rose-500/25" title="外資借券賣出餘額大減 ${fmtNum(Math.abs(Number(s.sblChg)))} 張（當日還券 ${fmtNum(s.sblReturn || 0)} 張），空單回補力道強">借券回補</span>`);
+      else if (isSblShort(s, 500)) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25" title="外資借券賣出餘額大增 +${fmtNum(Number(s.sblChg))} 張（當日賣出 ${fmtNum(s.sblSell || 0)} 張），留意空方壓盤">借券加空</span>`);
       if ((Number(s.revYoy) || 0) >= 20) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-rose-500/15 text-rose-400" title="${escHtml(s.revYm || '')}月營收年增 +${Number(s.revYoy)}%">營收+${Math.round(s.revYoy)}%</span>`);
       if (s.dayTradeAvailable !== false && s.dayTradeRatio != null && Number(s.dayTradeRatio) >= 50) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-500" title="當日沖銷占比 ${Number(s.dayTradeRatio)}%">當沖${Math.round(s.dayTradeRatio)}%</span>`);
       return pills.join(' ');
@@ -3230,6 +3524,13 @@
       document.querySelectorAll('.sort-ind').forEach((el) => {
         el.textContent = el.dataset.for === state.sortKey ? (state.sortDir === 'asc' ? '▲' : '▼') : '';
       });
+      const sortSel = document.getElementById('screenerSortSelect');
+      if (sortSel && Array.from(sortSel.options).some((opt) => opt.value === state.sortKey)) {
+        sortSel.value = state.sortKey;
+      }
+      const sortDirBtn = document.getElementById('screenerSortDirBtn');
+      if (sortDirBtn) sortDirBtn.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         const on = btn.dataset.preset === state.activePreset;
         btn.className = on
@@ -3255,6 +3556,21 @@
         const newsPill = newsCnt > 0
           ? `<span class="text-[10px] px-1 py-0.5 rounded font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 tabular-nums" title="近 3 日有 ${newsCnt} 則重訊／相關新聞">訊${newsCnt}</span>`
           : '';
+        const rsVal = (s.rsRating != null && Number.isFinite(Number(s.rsRating))) ? Math.round(Number(s.rsRating)) : null;
+        const rsCls = rsVal == null ? '' : (rsVal >= 85
+          ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/40 font-extrabold'
+          : (rsVal >= 70
+            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold'
+            : 'bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold'));
+        const rsTitle = rsVal != null
+          ? `RS 相對大盤強弱評分 ${rsVal}/99（${s.rsDays === 20 ? '近20日' : '20/60日複合'}・未還原股價`
+            + (s.rs20Pct != null ? `｜20D超額 ${fmtSigned(s.rs20Pct, 1)}%` : '')
+            + (s.rs60Pct != null ? `｜60D超額 ${fmtSigned(s.rs60Pct, 1)}%` : '')
+            + '）'
+          : '';
+        const rsPill = rsVal != null
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded tabular-nums ${rsCls}" title="${escHtml(rsTitle)}">RS ${rsVal}</span>`
+          : '';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" data-code="${safeCode}">
             <td class="py-2.5 pl-2.5 pr-1 text-center">
@@ -3270,6 +3586,7 @@
                 <span class="font-mono text-xs font-bold">${safeCode}</span>
                 <span class="font-semibold">${escHtml(s.name)}</span>
                 <span class="text-[10px] px-1 py-0.5 rounded ${s.market === 'TPEx' ? 'bg-violet-500/10 text-violet-500 dark:text-violet-400' : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'}">${s.market === 'TPEx' ? '櫃' : '市'}</span>
+                ${rsPill}
                 ${newsPill}
                 ${buildSignalHtml(s)}
               </div>
@@ -3634,12 +3951,17 @@
 
       const mgnOk = s.marginAvailable !== false;
       const ratio = mgnOk && s.marginBalance > 0 ? ((s.shortBalance / s.marginBalance) * 100).toFixed(1) + '%' : '--';
+      const sblOk = s.sblAvailable === true && s.sblBalance != null;
+      const sblChgVal = sblOk && s.sblChg != null ? Number(s.sblChg) : null;
+      const sblNote = sblChgVal != null ? (sblChgVal <= -300 ? ' 回補' : (sblChgVal >= 300 ? ' 壓盤' : '')) : '';
       document.getElementById('dMarginSummary').innerHTML = [
-        ['融資今日增減', mgnOk ? fmtSigned(s.marginChg) : 'N/A', mgnOk ? colorClass(s.marginChg) : 'text-slate-400'],
-        ['融資餘額', mgnOk ? fmtNum(s.marginBalance) : 'N/A', mgnOk ? '' : 'text-slate-400'],
-        ['融券今日增減', mgnOk ? fmtSigned(s.shortChg) : 'N/A', mgnOk ? colorClass(s.shortChg) : 'text-slate-400'],
-        ['融券餘額 / 券資比', mgnOk ? `${fmtNum(s.shortBalance)} (${ratio})` : 'N/A', mgnOk ? '' : 'text-slate-400']
-      ].map(([l, t, c]) => `<div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">${l}</span><span class="tabular-nums font-semibold ${c}">${t}</span></div>`).join('');
+        ['融資今日增減', mgnOk ? fmtSigned(s.marginChg) : 'N/A', mgnOk ? colorClass(s.marginChg) : 'text-slate-400', false],
+        ['融資餘額', mgnOk ? fmtNum(s.marginBalance) : 'N/A', mgnOk ? '' : 'text-slate-400', false],
+        ['融券今日增減', mgnOk ? fmtSigned(s.shortChg) : 'N/A', mgnOk ? colorClass(s.shortChg) : 'text-slate-400', false],
+        ['融券餘額 / 券資比', mgnOk ? `${fmtNum(s.shortBalance)} (${ratio})` : 'N/A', mgnOk ? '' : 'text-slate-400', false],
+        ['借券賣出餘額', sblOk ? fmtNum(s.sblBalance) : 'N/A（20:30後）', sblOk ? '' : 'text-slate-400', true],
+        ['借券增減 / 還券', sblOk ? `${sblChgVal != null ? fmtSigned(sblChgVal) : '--'}${sblNote} / 還${fmtNum(s.sblReturn || 0)}` : 'N/A', sblOk && sblChgVal != null ? colorClass(sblChgVal) : 'text-slate-400', false]
+      ].map(([l, t, c, sep]) => `<div class="flex justify-between ${sep ? 'pt-1.5 border-t border-slate-200 dark:border-slate-800' : ''}"><span class="text-slate-500 dark:text-slate-400">${l}</span><span class="tabular-nums font-semibold ${c}">${t}</span></div>`).join('');
 
       initDetailRiskCalc(s);
       updateWarrantCalc();
@@ -5966,11 +6288,17 @@
         s.trustStreak ? `投${s.trustStreak > 0 ? '連買' : '連賣'}${Math.abs(s.trustStreak)}` : ''
       ].filter(Boolean).join('・') || '累積中';
 
+      const rsVal = (s.rsRating != null && Number.isFinite(Number(s.rsRating))) ? Math.round(Number(s.rsRating)) : null;
+      const rsSub = [
+        s.rs20Pct != null ? `20D ${fmtSigned(s.rs20Pct, 1)}%` : '',
+        s.rs60Pct != null ? `60D ${fmtSigned(s.rs60Pct, 1)}%` : ''
+      ].filter(Boolean).join(' / ');
+
       el.innerHTML = `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
-          <div class="text-[10px] text-slate-400">當沖比例 (TWTB4U)</div>
-          <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}" title="${dt == null ? '當沖統計尚未公布或該市場未提供' : '證交所 TWTB4U 實測當沖比例'}">${dt == null ? 'N/A' : dt.toFixed(1) + '%'}</div>
-          <div class="text-[9px] text-slate-400 tabular-nums">${dt == null ? (s.market === 'TPEx' ? '僅上市提供' : '待盤後公布') : (s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : '0 張')}</div>
+          <div class="text-[10px] text-slate-400">當沖比例 (上市/櫃)</div>
+          <div class="text-sm font-bold tabular-nums mt-0.5 ${dtCls}" title="${dt == null ? '當沖統計待盤後公布' : (s.market === 'TPEx' ? '櫃買中心每日現股當沖比例' : '證交所 TWTB4U 實測當沖比例')}">${dt == null ? 'N/A' : dt.toFixed(1) + '%'}</div>
+          <div class="text-[9px] text-slate-400 tabular-nums">${dt == null ? '待盤後公布' : (s.dayTradeLots > 0 ? fmtNum(s.dayTradeLots) + ' 張' : '0 張')}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
           <div class="text-[10px] text-slate-400">集保 400 張大戶${tdccTag}</div>
@@ -5988,7 +6316,8 @@
           <div class="text-[9px] text-slate-400 truncate">${stTxt}</div>
         </div>
         <div class="col-span-2 sm:col-span-4 rounded-xl bg-indigo-500/[0.04] dark:bg-indigo-400/[0.06] border border-indigo-500/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300" title="均線、ATR14、布林帶寬與乖離率皆依未還原真實股價計算，除權息或減資跳空日請留意波動放大">機構量化體檢<span class="font-normal text-slate-400 ml-1">（未還原股價）</span></span>
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300" title="均線、RS強弱、ATR14、布林帶寬與乖離率皆依未還原真實股價計算，除權息或減資跳空日請留意波動放大">機構量化體檢<span class="font-normal text-slate-400 ml-1">（未還原股價）</span></span>
+          <span title="${rsVal != null ? `全市場普通股相對強弱百分位 (${s.rsDays === 20 ? '20日' : '20/60日複合'})` : '上市櫃普通股需滿 21 個交易日'}">RS強弱：<strong class="${rsVal != null && rsVal >= 85 ? 'tw-up' : (rsVal != null && rsVal >= 70 ? 'text-amber-500' : '')}">${rsVal != null ? `RS ${rsVal}` : (isEtf(s) ? 'ETF不計' : '累積中')}</strong>${rsSub ? ` <span class="text-[10px] text-slate-400">(${rsSub})</span>` : ''}</span>
           <span>ATR14：<strong>${s.atr14 != null ? `${fmtNum(s.atr14, 2)} (${s.atrPct != null ? s.atrPct.toFixed(1) + '%' : '--'})` : '累積中'}</strong></span>
           <span>布林帶寬：<strong class="${s.bbWidthPct != null && s.bbWidthPct <= 12 ? 'text-amber-500' : ''}">${s.bbWidthPct != null ? `${s.bbWidthPct.toFixed(1)}%${s.bbWidthPct <= 12 ? ' 擠壓' : ''}` : '累積中'}</strong></span>
           <span>20日乖離：<strong class="${s.distMa20Pct != null ? (s.distMa20Pct >= 15 ? 'tw-up' : s.distMa20Pct <= -10 ? 'tw-down' : '') : ''}">${s.distMa20Pct != null ? fmtSigned(s.distMa20Pct, 1) + '%' : '--'}</strong></span>
@@ -6587,7 +6916,7 @@
     }
 
     // ==================== v6.0 MACRO, DERIVATIVES & US OVERNIGHT ENGINE ====================
-    const PREVIEW_MACRO = {"version":"6.0","trade_date":"2026-12-04","updated_at":"2026-12-06T00:54:02+08:00","is_demo":true,"source_status":{"taiex":true,"otc":true,"twse_insti_amt":true,"otc_insti_amt":true,"margin_amt":true,"taifex_fut":true,"taifex_pc":true,"taifex_opt":true,"taifex_fx":true},"field_dates":{"taiex":"2026-12-04","otc":"2026-12-04","twseInstTotalYi":"2026-12-04","otcInstTotalYi":"2026-12-04","marginBalYi":"2026-12-04","txForeignOiNet":"2026-12-04","mtxRetailRatio":"2026-12-04","pcOiRatio":"2026-12-04","txoForeignCallOiNet":"2026-12-04","usdTwd":"2026-12-04"},"latest":{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035},"us_market":{"updated_at":"2026-12-06T00:53:53+08:00","symbols":[{"symbol":"^SOX","short":"SOX","name":"費城半導體","unit":"pts","price":9362.48,"change":-639.81,"changePct":-6.4,"timeTw":"12/05 06:15"},{"symbol":"^IXIC","short":"NASDAQ","name":"那斯達克","unit":"pts","price":24186.78,"change":-586.24,"changePct":-2.37,"timeTw":"12/05 06:15"},{"symbol":"^GSPC","short":"S&P500","name":"標普 500","unit":"pts","price":7297.07,"change":-108.91,"changePct":-1.47,"timeTw":"12/05 05:45"},{"symbol":"^DJI","short":"DOW","name":"道瓊工業","unit":"pts","price":50760.79,"change":-396.08,"changePct":-0.77,"timeTw":"12/05 05:48"},{"symbol":"TSM","short":"TSM","name":"台積電 ADR","unit":"usd","price":358.41,"change":-17.64,"changePct":-4.69,"timeTw":"12/05 05:00"},{"symbol":"NVDA","short":"NVDA","name":"輝達","unit":"usd","price":138.81,"change":-11.76,"changePct":-7.81,"timeTw":"12/05 05:00"},{"symbol":"^VIX","short":"VIX","name":"VIX 恐慌指數","unit":"idx","price":21.67,"change":3.21,"changePct":17.39,"timeTw":"12/05 05:15"},{"symbol":"^TNX","short":"US10Y","name":"美債10Y殖利率","unit":"pct","price":5.02,"change":-0.05,"changePct":-1.06,"timeTw":"12/05 03:59"},{"symbol":"TWD=X","short":"USDTWD","name":"美元／台幣","unit":"fx","price":33.039,"change":0.076,"changePct":0.23,"timeTw":"12/05 06:29"}]},"history":[{"date":"2026-11-02","taiex":44920.14,"taiexChg":-291.69,"taiexPct":-0.65,"taiexTurnoverYi":7996.9,"usdTwd":32.592},{"date":"2026-11-03","taiex":43307.54,"taiexChg":-1612.6,"taiexPct":-3.59,"taiexTurnoverYi":10020.4,"usdTwd":32.76,"usdTwdChg":0.168},{"date":"2026-11-04","taiex":42948.91,"taiexChg":-358.63,"taiexPct":-0.83,"taiexTurnoverYi":11769.3,"pcOiRatio":49.37,"pcVolRatio":85.0,"putOI":49447,"callOI":100151,"usdTwd":32.821,"usdTwdChg":0.061},{"date":"2026-11-05","taiex":41574.72,"taiexChg":-1374.19,"taiexPct":-3.2,"taiexTurnoverYi":9871.0,"pcOiRatio":44.09,"pcVolRatio":72.63,"putOI":71835,"callOI":162941,"usdTwd":32.876,"usdTwdChg":0.055},{"date":"2026-11-06","taiex":39701.64,"taiexChg":-1873.08,"taiexPct":-4.51,"taiexTurnoverYi":13210.7,"pcOiRatio":39.73,"pcVolRatio":75.85,"putOI":42414,"callOI":106751,"usdTwd":32.768,"usdTwdChg":-0.108},{"date":"2026-11-09","taiex":41661.7,"taiexChg":1960.06,"taiexPct":4.94,"taiexTurnoverYi":8770.3,"pcOiRatio":51.19,"pcVolRatio":79.81,"putOI":72387,"callOI":141416,"usdTwd":32.882,"usdTwdChg":0.114},{"date":"2026-11-10","taiex":42711.92,"taiexChg":1050.22,"taiexPct":2.52,"taiexTurnoverYi":10340.1,"pcOiRatio":66.54,"pcVolRatio":118.36,"putOI":102261,"callOI":153672,"usdTwd":32.865,"usdTwdChg":-0.017},{"date":"2026-11-11","taiex":44257.15,"taiexChg":1545.23,"taiexPct":3.62,"taiexTurnoverYi":8763.0,"pcOiRatio":65.17,"pcVolRatio":107.08,"putOI":57877,"callOI":88811,"usdTwd":32.86,"usdTwdChg":-0.005},{"date":"2026-11-12","taiex":43091.87,"taiexChg":-1165.28,"taiexPct":-2.63,"taiexTurnoverYi":10568.4,"pcOiRatio":66.69,"pcVolRatio":98.17,"putOI":85188,"callOI":127738,"usdTwd":32.889,"usdTwdChg":0.029},{"date":"2026-11-13","taiex":43675.12,"taiexChg":583.25,"taiexPct":1.35,"taiexTurnoverYi":9515.8,"pcOiRatio":57.75,"pcVolRatio":98.66,"putOI":61300,"callOI":106148,"usdTwd":32.838,"usdTwdChg":-0.051},{"date":"2026-11-16","taiex":41040.08,"taiexChg":-2635.04,"taiexPct":-6.03,"taiexTurnoverYi":9031.2,"pcOiRatio":53.79,"pcVolRatio":81.01,"putOI":82026,"callOI":152498,"usdTwd":32.886,"usdTwdChg":0.048},{"date":"2026-11-17","taiex":40092.11,"taiexChg":-947.97,"taiexPct":-2.31,"taiexTurnoverYi":10128.7,"pcOiRatio":54.08,"pcVolRatio":78.95,"putOI":104833,"callOI":193859,"usdTwd":32.85,"usdTwdChg":-0.036},{"date":"2026-11-18","taiex":40194.91,"taiexChg":102.8,"taiexPct":0.26,"taiexTurnoverYi":10751.7,"pcOiRatio":39.8,"pcVolRatio":91.97,"putOI":35515,"callOI":89241,"usdTwd":32.947,"usdTwdChg":0.097},{"date":"2026-11-19","taiex":38426.89,"taiexChg":-1768.02,"taiexPct":-4.4,"taiexTurnoverYi":9429.9,"pcOiRatio":41.0,"pcVolRatio":73.38,"putOI":56147,"callOI":136941,"usdTwd":32.942,"usdTwdChg":-0.005},{"date":"2026-11-20","taiex":36033.29,"taiexChg":-2393.6,"taiexPct":-6.23,"taiexTurnoverYi":9353.1,"pcOiRatio":30.05,"pcVolRatio":78.96,"putOI":28549,"callOI":95013,"usdTwd":32.936,"usdTwdChg":-0.006},{"date":"2026-11-23","taiex":36811.89,"taiexChg":778.6,"taiexPct":2.16,"taiexTurnoverYi":11137.4,"pcOiRatio":30.9,"pcVolRatio":54.21,"putOI":43378,"callOI":140388,"usdTwd":32.895,"usdTwdChg":-0.041,"twseDealerSelfYi":-28.99,"twseDealerHedgeYi":-161.02,"twseTrustYi":-41.55,"twseForeignYi":-289.48,"twseInstTotalYi":-521.04,"twseDealerYi":-190.01},{"date":"2026-11-24","taiex":40122.35,"taiexChg":3310.46,"taiexPct":8.99,"taiexTurnoverYi":4325.6,"pcOiRatio":45.96,"pcVolRatio":65.3,"putOI":75094,"callOI":163394,"usdTwd":32.939,"usdTwdChg":0.044,"twseDealerSelfYi":15.86,"twseDealerHedgeYi":-826.11,"twseTrustYi":97.63,"twseForeignYi":-503.9,"twseInstTotalYi":-1216.52,"twseDealerYi":-810.25},{"date":"2026-11-25","taiex":38195.43,"taiexChg":-1926.92,"taiexPct":-4.8,"taiexTurnoverYi":12297.6,"twseDealerSelfYi":-73.63,"twseDealerHedgeYi":-54.7,"twseTrustYi":550.35,"twseForeignYi":-1236.55,"twseInstTotalYi":-814.53,"twseDealerYi":-128.33,"pcOiRatio":39.84,"pcVolRatio":84.13,"putOI":36114,"callOI":90639,"usdTwd":33.126,"usdTwdChg":0.187,"marginLots":9383491,"marginLotsChg":-681476,"shortLots":169365,"shortLotsChg":-17248,"marginBalYi":4341.38,"marginChgYi":-193.67},{"date":"2026-11-26","taiex":39151.81,"taiexChg":956.38,"taiexPct":2.5,"taiexTurnoverYi":8453.4,"twseDealerSelfYi":40.03,"twseDealerHedgeYi":88.62,"twseTrustYi":212.13,"twseForeignYi":-491.81,"twseInstTotalYi":-151.03,"twseDealerYi":128.65,"pcOiRatio":52.53,"pcVolRatio":85.91,"putOI":73367,"callOI":139680,"usdTwd":32.947,"usdTwdChg":-0.179,"marginLots":8826430,"marginLotsChg":-557059,"shortLots":173621,"shortLotsChg":4256,"marginBalYi":4344.84,"marginChgYi":3.46},{"date":"2026-11-27","taiex":39308.08,"taiexChg":156.27,"taiexPct":0.4,"taiexTurnoverYi":6946.6,"twseDealerSelfYi":20.32,"twseDealerHedgeYi":-22.27,"twseTrustYi":85.21,"twseForeignYi":-296.28,"twseInstTotalYi":-213.03,"twseDealerYi":-1.95,"pcOiRatio":46.67,"pcVolRatio":82.07,"putOI":39714,"callOI":85100,"usdTwd":32.935,"usdTwdChg":-0.012,"marginLots":8724920,"marginLotsChg":-101506,"shortLots":184790,"shortLotsChg":11169,"marginBalYi":4301.72,"marginChgYi":-43.12},{"date":"2026-11-30","taiex":41119.55,"taiexChg":1811.47,"taiexPct":4.61,"taiexTurnoverYi":10444.3,"twseDealerSelfYi":4.26,"twseDealerHedgeYi":65.67,"twseTrustYi":124.37,"twseForeignYi":342.55,"twseInstTotalYi":536.85,"twseDealerYi":69.93,"pcOiRatio":60.44,"pcVolRatio":97.56,"putOI":68306,"callOI":113015,"usdTwd":32.946,"usdTwdChg":0.011,"otcForeignYi":72.91,"otcTrustYi":44.16,"otcDealerYi":10.96,"otcDealerSelfYi":3.51,"otcDealerHedgeYi":7.45,"otcInstTotalYi":128.03,"marginLots":8711811,"marginLotsChg":-13105,"shortLots":188175,"shortLotsChg":3385,"marginBalYi":4310.65,"marginChgYi":8.93},{"date":"2026-12-01","taiex":41540.04,"taiexChg":420.49,"taiexPct":1.02,"taiexTurnoverYi":10428.3,"otc":317.46,"otcChg":14.37,"otcPct":4.74,"twseDealerSelfYi":-11.34,"twseDealerHedgeYi":13.34,"twseTrustYi":245.84,"twseForeignYi":17.61,"twseInstTotalYi":265.44,"twseDealerYi":2.0,"otcForeignYi":79.8,"otcTrustYi":40.3,"otcDealerYi":3.9,"otcDealerSelfYi":-3.96,"otcDealerHedgeYi":7.86,"otcInstTotalYi":124.0,"pcOiRatio":72.42,"pcVolRatio":115.84,"putOI":92929,"callOI":128328,"usdTwd":32.943,"usdTwdChg":-0.003,"marginLots":8706209,"marginLotsChg":-5597,"shortLots":190624,"shortLotsChg":2452,"marginBalYi":4340.52,"marginChgYi":29.88},{"date":"2026-12-02","taiex":41252.01,"taiexChg":-288.03,"taiexPct":-0.69,"taiexTurnoverYi":10224.5,"otc":310.92,"otcChg":-6.54,"otcPct":-2.06,"twseDealerSelfYi":-32.13,"twseDealerHedgeYi":-24.81,"twseTrustYi":49.14,"twseForeignYi":-2.67,"twseInstTotalYi":-10.48,"twseDealerYi":-56.94,"otcForeignYi":-27.6,"otcTrustYi":62.48,"otcDealerYi":-19.96,"otcDealerSelfYi":-6.35,"otcDealerHedgeYi":-13.61,"otcInstTotalYi":14.92,"pcOiRatio":57.11,"pcVolRatio":97.32,"putOI":49074,"callOI":85931,"usdTwd":32.991,"usdTwdChg":0.048,"marginLots":8626386,"marginLotsChg":-79821,"shortLots":202320,"shortLotsChg":11696,"marginBalYi":4341.8,"marginChgYi":1.27},{"date":"2026-12-03","taiex":42043.09,"taiexChg":791.08,"taiexPct":1.92,"taiexTurnoverYi":7834.1,"otc":324.92,"otcChg":14.0,"otcPct":4.5,"twseDealerSelfYi":42.22,"twseDealerHedgeYi":30.08,"twseTrustYi":92.32,"twseForeignYi":343.77,"twseInstTotalYi":508.39,"twseDealerYi":72.3,"otcForeignYi":35.71,"otcTrustYi":20.51,"otcDealerYi":23.73,"otcDealerSelfYi":12.37,"otcDealerHedgeYi":11.36,"otcInstTotalYi":79.95,"pcOiRatio":71.83,"pcVolRatio":120.91,"putOI":80475,"callOI":112034,"usdTwd":32.946,"usdTwdChg":-0.045,"marginLots":8595094,"marginLotsChg":-31290,"shortLots":206446,"shortLotsChg":4126,"marginBalYi":4378.92,"marginChgYi":37.12},{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035}]};
+    const PREVIEW_MACRO = {"version":"7.6","trade_date":"2026-12-04","updated_at":"2026-12-06T00:54:02+08:00","is_demo":true,"source_status":{"taiex":true,"otc":true,"twse_insti_amt":true,"otc_insti_amt":true,"margin_amt":true,"taifex_fut":true,"taifex_pc":true,"taifex_opt":true,"taifex_fx":true,"taifex_large":true},"field_dates":{"taiex":"2026-12-04","otc":"2026-12-04","twseInstTotalYi":"2026-12-04","otcInstTotalYi":"2026-12-04","marginBalYi":"2026-12-04","txForeignOiNet":"2026-12-04","mtxRetailRatio":"2026-12-04","pcOiRatio":"2026-12-04","txoForeignCallOiNet":"2026-12-04","usdTwd":"2026-12-04","top10SpecNearNet":"2026-12-04"},"latest":{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035,"top10SpecNearNet":-4820,"top10SpecAllNet":-7350,"top5SpecNearNet":-2140,"top10SpecNearBuy":38240,"top10SpecNearSell":43060},"us_market":{"updated_at":"2026-12-06T00:53:53+08:00","symbols":[{"symbol":"^SOX","short":"SOX","name":"費城半導體","unit":"pts","price":9362.48,"change":-639.81,"changePct":-6.4,"timeTw":"12/05 06:15"},{"symbol":"^IXIC","short":"NASDAQ","name":"那斯達克","unit":"pts","price":24186.78,"change":-586.24,"changePct":-2.37,"timeTw":"12/05 06:15"},{"symbol":"^GSPC","short":"S&P500","name":"標普 500","unit":"pts","price":7297.07,"change":-108.91,"changePct":-1.47,"timeTw":"12/05 05:45"},{"symbol":"^DJI","short":"DOW","name":"道瓊工業","unit":"pts","price":50760.79,"change":-396.08,"changePct":-0.77,"timeTw":"12/05 05:48"},{"symbol":"TSM","short":"TSM","name":"台積電 ADR","unit":"usd","price":358.41,"change":-17.64,"changePct":-4.69,"timeTw":"12/05 05:00"},{"symbol":"NVDA","short":"NVDA","name":"輝達","unit":"usd","price":138.81,"change":-11.76,"changePct":-7.81,"timeTw":"12/05 05:00"},{"symbol":"^VIX","short":"VIX","name":"VIX 恐慌指數","unit":"idx","price":21.67,"change":3.21,"changePct":17.39,"timeTw":"12/05 05:15"},{"symbol":"^TNX","short":"US10Y","name":"美債10Y殖利率","unit":"pct","price":5.02,"change":-0.05,"changePct":-1.06,"timeTw":"12/05 03:59"},{"symbol":"TWD=X","short":"USDTWD","name":"美元／台幣","unit":"fx","price":33.039,"change":0.076,"changePct":0.23,"timeTw":"12/05 06:29"}]},"history":[{"date":"2026-11-02","taiex":44920.14,"taiexChg":-291.69,"taiexPct":-0.65,"taiexTurnoverYi":7996.9,"usdTwd":32.592},{"date":"2026-11-03","taiex":43307.54,"taiexChg":-1612.6,"taiexPct":-3.59,"taiexTurnoverYi":10020.4,"usdTwd":32.76,"usdTwdChg":0.168},{"date":"2026-11-04","taiex":42948.91,"taiexChg":-358.63,"taiexPct":-0.83,"taiexTurnoverYi":11769.3,"pcOiRatio":49.37,"pcVolRatio":85.0,"putOI":49447,"callOI":100151,"usdTwd":32.821,"usdTwdChg":0.061},{"date":"2026-11-05","taiex":41574.72,"taiexChg":-1374.19,"taiexPct":-3.2,"taiexTurnoverYi":9871.0,"pcOiRatio":44.09,"pcVolRatio":72.63,"putOI":71835,"callOI":162941,"usdTwd":32.876,"usdTwdChg":0.055},{"date":"2026-11-06","taiex":39701.64,"taiexChg":-1873.08,"taiexPct":-4.51,"taiexTurnoverYi":13210.7,"pcOiRatio":39.73,"pcVolRatio":75.85,"putOI":42414,"callOI":106751,"usdTwd":32.768,"usdTwdChg":-0.108},{"date":"2026-11-09","taiex":41661.7,"taiexChg":1960.06,"taiexPct":4.94,"taiexTurnoverYi":8770.3,"pcOiRatio":51.19,"pcVolRatio":79.81,"putOI":72387,"callOI":141416,"usdTwd":32.882,"usdTwdChg":0.114},{"date":"2026-11-10","taiex":42711.92,"taiexChg":1050.22,"taiexPct":2.52,"taiexTurnoverYi":10340.1,"pcOiRatio":66.54,"pcVolRatio":118.36,"putOI":102261,"callOI":153672,"usdTwd":32.865,"usdTwdChg":-0.017},{"date":"2026-11-11","taiex":44257.15,"taiexChg":1545.23,"taiexPct":3.62,"taiexTurnoverYi":8763.0,"pcOiRatio":65.17,"pcVolRatio":107.08,"putOI":57877,"callOI":88811,"usdTwd":32.86,"usdTwdChg":-0.005},{"date":"2026-11-12","taiex":43091.87,"taiexChg":-1165.28,"taiexPct":-2.63,"taiexTurnoverYi":10568.4,"pcOiRatio":66.69,"pcVolRatio":98.17,"putOI":85188,"callOI":127738,"usdTwd":32.889,"usdTwdChg":0.029},{"date":"2026-11-13","taiex":43675.12,"taiexChg":583.25,"taiexPct":1.35,"taiexTurnoverYi":9515.8,"pcOiRatio":57.75,"pcVolRatio":98.66,"putOI":61300,"callOI":106148,"usdTwd":32.838,"usdTwdChg":-0.051},{"date":"2026-11-16","taiex":41040.08,"taiexChg":-2635.04,"taiexPct":-6.03,"taiexTurnoverYi":9031.2,"pcOiRatio":53.79,"pcVolRatio":81.01,"putOI":82026,"callOI":152498,"usdTwd":32.886,"usdTwdChg":0.048},{"date":"2026-11-17","taiex":40092.11,"taiexChg":-947.97,"taiexPct":-2.31,"taiexTurnoverYi":10128.7,"pcOiRatio":54.08,"pcVolRatio":78.95,"putOI":104833,"callOI":193859,"usdTwd":32.85,"usdTwdChg":-0.036},{"date":"2026-11-18","taiex":40194.91,"taiexChg":102.8,"taiexPct":0.26,"taiexTurnoverYi":10751.7,"pcOiRatio":39.8,"pcVolRatio":91.97,"putOI":35515,"callOI":89241,"usdTwd":32.947,"usdTwdChg":0.097},{"date":"2026-11-19","taiex":38426.89,"taiexChg":-1768.02,"taiexPct":-4.4,"taiexTurnoverYi":9429.9,"pcOiRatio":41.0,"pcVolRatio":73.38,"putOI":56147,"callOI":136941,"usdTwd":32.942,"usdTwdChg":-0.005},{"date":"2026-11-20","taiex":36033.29,"taiexChg":-2393.6,"taiexPct":-6.23,"taiexTurnoverYi":9353.1,"pcOiRatio":30.05,"pcVolRatio":78.96,"putOI":28549,"callOI":95013,"usdTwd":32.936,"usdTwdChg":-0.006},{"date":"2026-11-23","taiex":36811.89,"taiexChg":778.6,"taiexPct":2.16,"taiexTurnoverYi":11137.4,"pcOiRatio":30.9,"pcVolRatio":54.21,"putOI":43378,"callOI":140388,"usdTwd":32.895,"usdTwdChg":-0.041,"twseDealerSelfYi":-28.99,"twseDealerHedgeYi":-161.02,"twseTrustYi":-41.55,"twseForeignYi":-289.48,"twseInstTotalYi":-521.04,"twseDealerYi":-190.01},{"date":"2026-11-24","taiex":40122.35,"taiexChg":3310.46,"taiexPct":8.99,"taiexTurnoverYi":4325.6,"pcOiRatio":45.96,"pcVolRatio":65.3,"putOI":75094,"callOI":163394,"usdTwd":32.939,"usdTwdChg":0.044,"twseDealerSelfYi":15.86,"twseDealerHedgeYi":-826.11,"twseTrustYi":97.63,"twseForeignYi":-503.9,"twseInstTotalYi":-1216.52,"twseDealerYi":-810.25},{"date":"2026-11-25","taiex":38195.43,"taiexChg":-1926.92,"taiexPct":-4.8,"taiexTurnoverYi":12297.6,"twseDealerSelfYi":-73.63,"twseDealerHedgeYi":-54.7,"twseTrustYi":550.35,"twseForeignYi":-1236.55,"twseInstTotalYi":-814.53,"twseDealerYi":-128.33,"pcOiRatio":39.84,"pcVolRatio":84.13,"putOI":36114,"callOI":90639,"usdTwd":33.126,"usdTwdChg":0.187,"marginLots":9383491,"marginLotsChg":-681476,"shortLots":169365,"shortLotsChg":-17248,"marginBalYi":4341.38,"marginChgYi":-193.67},{"date":"2026-11-26","taiex":39151.81,"taiexChg":956.38,"taiexPct":2.5,"taiexTurnoverYi":8453.4,"twseDealerSelfYi":40.03,"twseDealerHedgeYi":88.62,"twseTrustYi":212.13,"twseForeignYi":-491.81,"twseInstTotalYi":-151.03,"twseDealerYi":128.65,"pcOiRatio":52.53,"pcVolRatio":85.91,"putOI":73367,"callOI":139680,"usdTwd":32.947,"usdTwdChg":-0.179,"marginLots":8826430,"marginLotsChg":-557059,"shortLots":173621,"shortLotsChg":4256,"marginBalYi":4344.84,"marginChgYi":3.46},{"date":"2026-11-27","taiex":39308.08,"taiexChg":156.27,"taiexPct":0.4,"taiexTurnoverYi":6946.6,"twseDealerSelfYi":20.32,"twseDealerHedgeYi":-22.27,"twseTrustYi":85.21,"twseForeignYi":-296.28,"twseInstTotalYi":-213.03,"twseDealerYi":-1.95,"pcOiRatio":46.67,"pcVolRatio":82.07,"putOI":39714,"callOI":85100,"usdTwd":32.935,"usdTwdChg":-0.012,"marginLots":8724920,"marginLotsChg":-101506,"shortLots":184790,"shortLotsChg":11169,"marginBalYi":4301.72,"marginChgYi":-43.12},{"date":"2026-11-30","taiex":41119.55,"taiexChg":1811.47,"taiexPct":4.61,"taiexTurnoverYi":10444.3,"twseDealerSelfYi":4.26,"twseDealerHedgeYi":65.67,"twseTrustYi":124.37,"twseForeignYi":342.55,"twseInstTotalYi":536.85,"twseDealerYi":69.93,"pcOiRatio":60.44,"pcVolRatio":97.56,"putOI":68306,"callOI":113015,"usdTwd":32.946,"usdTwdChg":0.011,"otcForeignYi":72.91,"otcTrustYi":44.16,"otcDealerYi":10.96,"otcDealerSelfYi":3.51,"otcDealerHedgeYi":7.45,"otcInstTotalYi":128.03,"marginLots":8711811,"marginLotsChg":-13105,"shortLots":188175,"shortLotsChg":3385,"marginBalYi":4310.65,"marginChgYi":8.93},{"date":"2026-12-01","taiex":41540.04,"taiexChg":420.49,"taiexPct":1.02,"taiexTurnoverYi":10428.3,"otc":317.46,"otcChg":14.37,"otcPct":4.74,"twseDealerSelfYi":-11.34,"twseDealerHedgeYi":13.34,"twseTrustYi":245.84,"twseForeignYi":17.61,"twseInstTotalYi":265.44,"twseDealerYi":2.0,"otcForeignYi":79.8,"otcTrustYi":40.3,"otcDealerYi":3.9,"otcDealerSelfYi":-3.96,"otcDealerHedgeYi":7.86,"otcInstTotalYi":124.0,"pcOiRatio":72.42,"pcVolRatio":115.84,"putOI":92929,"callOI":128328,"usdTwd":32.943,"usdTwdChg":-0.003,"marginLots":8706209,"marginLotsChg":-5597,"shortLots":190624,"shortLotsChg":2452,"marginBalYi":4340.52,"marginChgYi":29.88},{"date":"2026-12-02","taiex":41252.01,"taiexChg":-288.03,"taiexPct":-0.69,"taiexTurnoverYi":10224.5,"otc":310.92,"otcChg":-6.54,"otcPct":-2.06,"twseDealerSelfYi":-32.13,"twseDealerHedgeYi":-24.81,"twseTrustYi":49.14,"twseForeignYi":-2.67,"twseInstTotalYi":-10.48,"twseDealerYi":-56.94,"otcForeignYi":-27.6,"otcTrustYi":62.48,"otcDealerYi":-19.96,"otcDealerSelfYi":-6.35,"otcDealerHedgeYi":-13.61,"otcInstTotalYi":14.92,"pcOiRatio":57.11,"pcVolRatio":97.32,"putOI":49074,"callOI":85931,"usdTwd":32.991,"usdTwdChg":0.048,"marginLots":8626386,"marginLotsChg":-79821,"shortLots":202320,"shortLotsChg":11696,"marginBalYi":4341.8,"marginChgYi":1.27},{"date":"2026-12-03","taiex":42043.09,"taiexChg":791.08,"taiexPct":1.92,"taiexTurnoverYi":7834.1,"otc":324.92,"otcChg":14.0,"otcPct":4.5,"twseDealerSelfYi":42.22,"twseDealerHedgeYi":30.08,"twseTrustYi":92.32,"twseForeignYi":343.77,"twseInstTotalYi":508.39,"twseDealerYi":72.3,"otcForeignYi":35.71,"otcTrustYi":20.51,"otcDealerYi":23.73,"otcDealerSelfYi":12.37,"otcDealerHedgeYi":11.36,"otcInstTotalYi":79.95,"pcOiRatio":71.83,"pcVolRatio":120.91,"putOI":80475,"callOI":112034,"usdTwd":32.946,"usdTwdChg":-0.045,"marginLots":8595094,"marginLotsChg":-31290,"shortLots":206446,"shortLotsChg":4126,"marginBalYi":4378.92,"marginChgYi":37.12},{"date":"2026-12-04","taiex":40963.46,"taiexChg":-1079.63,"taiexPct":-2.57,"taiexTurnoverYi":8833.7,"otc":317.9,"otcChg":-7.02,"otcPct":-2.16,"twseDealerSelfYi":-27.46,"twseDealerHedgeYi":-21.75,"twseTrustYi":74.05,"twseForeignYi":-412.18,"twseInstTotalYi":-387.34,"twseDealerYi":-49.21,"otcForeignYi":-121.35,"otcTrustYi":22.24,"otcDealerYi":-11.81,"otcDealerSelfYi":-1.75,"otcDealerHedgeYi":-10.06,"otcInstTotalYi":-110.91,"marginLots":8479722,"marginLotsChg":-115374,"shortLots":211508,"shortLotsChg":5062,"marginBalYi":4369.81,"marginChgYi":-9.11,"txTotalOI":129115,"txForeignOiNet":-103586,"txForeignTradeNet":3116,"txTrustOiNet":101523,"txDealerOiNet":-1966,"mtxTotalOI":35879,"tmfTotalOI":87559,"mtxRetailNet":-4138,"mtxRetailRatio":-11.53,"tmfRetailNet":27794,"tmfRetailRatio":31.74,"pcOiRatio":57.9,"pcVolRatio":99.04,"putOI":48919,"callOI":84482,"txoForeignCallOiNet":11902,"txoForeignCallValYi":5.35,"txoForeignPutOiNet":1536,"txoForeignPutValYi":0.46,"usdTwd":32.981,"usdTwdChg":0.035,"top10SpecNearNet":-4820,"top10SpecAllNet":-7350,"top5SpecNearNet":-2140,"top10SpecNearBuy":38240,"top10SpecNearSell":43060}]};
 
     function getActiveMacro() {
       return state.macroData || PREVIEW_MACRO;
@@ -6641,6 +6970,9 @@
       }
       if (L.txForeignOiNet != null) {
         pills.push(`<span><span class="text-slate-400 mr-1">外資期貨</span><strong class="${colorClass(L.txForeignOiNet)}">${fmtSigned(L.txForeignOiNet)}口</strong></span>`);
+      }
+      if (L.top10SpecNearNet != null) {
+        pills.push(`<span><span class="text-slate-400 mr-1">十大特法</span><strong class="${colorClass(L.top10SpecNearNet)}">${fmtSigned(L.top10SpecNearNet)}口</strong></span>`);
       }
       if (L.mtxRetailRatio != null) {
         pills.push(`<span><span class="text-slate-400 mr-1">小台散戶</span><strong class="${colorClass(L.mtxRetailRatio)}">${fmtSigned(L.mtxRetailRatio, 1)}%</strong></span>`);
@@ -6828,6 +7160,20 @@
               <span class="${L.usdTwdChg > 0 ? 'tw-down' : L.usdTwdChg < 0 ? 'tw-up' : ''}">${L.usdTwdChg != null ? `${fmtSigned(L.usdTwdChg, 3)}（${L.usdTwdChg > 0 ? '台幣貶' : L.usdTwdChg < 0 ? '台幣升' : '平'}）` : ''}</span>
             </div>
           </div>
+
+          <div class="sm:col-span-2 lg:col-span-3 rounded-xl border border-indigo-500/25 bg-indigo-500/[0.04] dark:bg-indigo-400/[0.05] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-indigo-700 dark:text-indigo-300">十大特定法人臺股期貨（TX）未平倉</span>
+              ${stBadge('top10SpecNearNet')}
+              <span class="text-[10px] text-slate-400">（期交所特定法人・不含週約）</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+              <span>近月淨額：<strong class="text-sm ${L.top10SpecNearNet != null ? colorClass(L.top10SpecNearNet) : 'text-slate-400'}">${L.top10SpecNearNet != null ? fmtSigned(L.top10SpecNearNet) + ' 口' : 'N/A'}</strong></span>
+              <span>全月淨額：<strong class="${L.top10SpecAllNet != null ? colorClass(L.top10SpecAllNet) : 'text-slate-400'}">${L.top10SpecAllNet != null ? fmtSigned(L.top10SpecAllNet) + ' 口' : 'N/A'}</strong></span>
+              <span>前五大近月：<strong class="${L.top5SpecNearNet != null ? colorClass(L.top5SpecNearNet) : 'text-slate-400'}">${L.top5SpecNearNet != null ? fmtSigned(L.top5SpecNearNet) + ' 口' : 'N/A'}</strong></span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">近月買/賣：<strong>${L.top10SpecNearBuy != null ? fmtNum(L.top10SpecNearBuy) : '--'}</strong> / <strong>${L.top10SpecNearSell != null ? fmtNum(L.top10SpecNearSell) : '--'}</strong> 口</span>
+            </div>
+          </div>
         `;
       }
 
@@ -6883,6 +7229,11 @@
           else if (fSpot < 0 && fFutDelta < 0) notes.push(['偏空同步', 'bg-emerald-500/15 text-emerald-500', `外資現貨賣超 ${fmtSigned(fSpot, 1)} 億，且期貨同步偏空 ${fmtSigned(fFutDelta)} 口。`]);
           else if (fSpot < 0 && fFutDelta > 0) notes.push(['賣現補期', 'bg-amber-500/15 text-amber-500', `外資現貨賣超 ${fmtSigned(fSpot, 1)} 億，但期貨淨買回 ${fmtSigned(fFutDelta)} 口（留意空單獲利了結或對鎖）。`]);
           else notes.push(['買現避險', 'bg-sky-500/15 text-sky-400', `外資現貨買超 ${fmtSigned(fSpot, 1)} 億，但期貨偏空避險 ${fmtSigned(fFutDelta)} 口。`]);
+        }
+        if (L.top10SpecNearNet != null) {
+          const allTxt = L.top10SpecAllNet != null ? `（全月 ${fmtSigned(L.top10SpecAllNet)} 口）` : '';
+          const spCls = L.top10SpecNearNet > 0 ? 'bg-rose-500/15 text-rose-500' : (L.top10SpecNearNet < 0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-200 dark:bg-slate-800 text-slate-500');
+          notes.push(['十大特法', spCls, `期交所十大特定法人臺股期貨近月淨留倉 ${fmtSigned(L.top10SpecNearNet)} 口${allTxt}，反映大額特定機構中短線部位方向。`]);
         }
         if (L.twseForeignYi != null && L.twseTrustYi != null) {
           if (L.twseForeignYi < 0 && L.twseTrustYi > 0) notes.push(['土洋對作', 'bg-indigo-500/15 text-indigo-400', `外資調節 ${fmtSigned(L.twseForeignYi, 1)} 億，投信逆勢買超 ${fmtSigned(L.twseTrustYi, 1)} 億承接。`]);
@@ -6973,11 +7324,11 @@
           { type: 'line', label: '小台散戶多空比(%)', data: slice.map((r) => r.mtxRetailRatio ?? null), borderColor: '#f59e0b', borderWidth: 2.5, pointRadius: 4, tension: 0.25, yAxisID: 'y1' }
         ];
         note = slice.length <= 1
-          ? '※ 期交所 OpenAPI 僅提供最新單日三大法人期貨未平倉；每日排程執行後會自動滾動累積最多 60 日趨勢曲線。'
+          ? '※ 期交所 OpenAPI 僅提供最新單日三大法人期貨未平倉；每日排程執行後會自動滾動累積最多 90 日趨勢曲線。'
           : '左軸為外資大台（TX）淨未平倉口數（紅多綠空），右軸為小台（MTX）散戶多空比（%）。';
       }
 
-      if (metaEl) metaEl.textContent = `目前顯示 ${slice.length} 個交易日（上限滾動 60 日）`;
+      if (metaEl) metaEl.textContent = `目前顯示 ${slice.length} 個交易日（上限滾動 90 日）`;
       if (noteEl) noteEl.textContent = note;
 
       state.charts.macroTrend = new Chart(canvas, {
@@ -8562,6 +8913,18 @@
           cell: (s) => `<div class="font-bold tabular-nums">${fmtNum(s.turnover, 1)} 億</div><div class="text-[11px] tabular-nums ${(s.volRatio || 0) >= 2 ? 'text-rose-500 font-semibold' : 'text-slate-400'}">量比 ${s.volRatio ? Number(s.volRatio).toFixed(2) + 'x' : '--'}</div>`
         },
         {
+          label: 'RS 強弱 / 相對大盤',
+          cell: (s) => {
+            if (s.rsRating == null) return `<span class="text-slate-400">${isEtf(s) ? 'ETF 不計' : 'N/A'}</span>`;
+            const rv = Math.round(Number(s.rsRating));
+            const rCls = rv >= 85 ? 'tw-up font-extrabold' : (rv >= 70 ? 'text-amber-500 font-bold' : 'text-slate-600 dark:text-slate-300 font-semibold');
+            const ex20 = s.rs20Pct != null ? `20D ${fmtSigned(s.rs20Pct, 1)}%` : '';
+            const ex60 = s.rs60Pct != null ? `60D ${fmtSigned(s.rs60Pct, 1)}%` : '';
+            const sub = [ex20, ex60].filter(Boolean).join('・') || '未還原股價';
+            return `<div class="text-sm tabular-nums ${rCls}">RS ${rv}</div><div class="text-[10px] text-slate-400 tabular-nums">${sub}</div>`;
+          }
+        },
+        {
           label: '均線結構 / 5MA',
           cell: (s) => `<div>${maLbl(s.maAlign)}</div><div class="text-[11px] tabular-nums ${s.ma5 != null ? (s.aboveMa5 ? 'tw-up' : 'tw-down') : 'text-slate-400'}">${s.ma5 != null ? `${s.aboveMa5 ? '站上' : '跌破'} 5MA (${fmtNum(s.ma5, 2)})` : '5MA 累積中'}</div>`
         },
@@ -8603,6 +8966,15 @@
             const smr = calcShortMarginRatio(s);
             const dt = (s.dayTradeAvailable !== false && s.dayTradeRatio != null) ? `${Number(s.dayTradeRatio).toFixed(1)}%` : 'N/A';
             return `<div class="tabular-nums ${s.marginAvailable === false ? 'text-slate-400' : colorClass(s.marginChg)}">資 ${mTxt}</div><div class="text-[10px] text-slate-400 tabular-nums">券資比 ${smr != null ? `<strong class="${smr >= 30 ? 'text-rose-500' : ''}">${smr}%</strong>` : 'N/A'}・當沖 ${dt}</div>`;
+          }
+        },
+        {
+          label: '外資借券餘額 / 增減',
+          cell: (s) => {
+            if (s.sblAvailable !== true || s.sblBalance == null) return '<span class="text-slate-400">N/A（20:30後）</span>';
+            const chg = s.sblChg != null ? Number(s.sblChg) : null;
+            const tag = chg != null ? (chg <= -300 ? ' 回補' : (chg >= 300 ? ' 壓盤' : '')) : '';
+            return `<div class="font-bold tabular-nums">${fmtNum(s.sblBalance)} 張</div><div class="text-[10px] tabular-nums ${chg != null ? colorClass(chg) : 'text-slate-400'}">增減 ${chg != null ? fmtSigned(chg) : '--'}${tag}・還 ${fmtNum(s.sblReturn || 0)}</div>`;
           }
         },
         {
@@ -8991,16 +9363,263 @@
       } catch (e) {}
     }
 
+    // ==================== v7.6 POST-MARKET 3-MINUTE BRIEFING MODAL ====================
+    function openBriefingModal() {
+      const m = document.getElementById('briefingModal');
+      if (!m) return;
+      renderBriefingModal();
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeBriefingModal() {
+      const m = document.getElementById('briefingModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function renderBriefingModal() {
+      const body = document.getElementById('briefingModalBody');
+      const badge = document.getElementById('briefingDateBadge');
+      if (!body) return;
+      const refIso = getCurrentTradeDateIso();
+      if (badge) badge.textContent = (state.meta && state.meta.trade_date) ? `交易日 ${state.meta.trade_date}` : refIso;
+
+      const b = buildPostMarketBriefing(
+        state.stocks,
+        getActiveMacro(),
+        state.watchlist,
+        state.holdings,
+        state.priceAlerts,
+        state.vipThreshold,
+        refIso
+      );
+      const { step1, step2, step3, step4 } = b;
+      const toneClsMap = {
+        rose: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35',
+        rose_soft: 'bg-rose-500/10 text-rose-500 border-rose-500/25',
+        amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
+        emerald_soft: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/25',
+        emerald: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/35'
+      };
+      const moodCls = toneClsMap[step1.moodTone] || toneClsMap.amber;
+      const trigTone = (t) => ({
+        stop: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300',
+        buy: 'bg-sky-500/20 text-sky-600 dark:text-sky-300',
+        target: 'bg-rose-500/20 text-rose-600 dark:text-rose-300',
+        below_ma5: 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+        drop: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300',
+        disposal: 'bg-purple-500/20 text-purple-600 dark:text-purple-300',
+        notice: 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+        news: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+      }[t] || 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300');
+
+      const renderStockList = (items, subFn, emptyMsg) => {
+        if (!items.length) return `<div class="text-[11px] text-slate-400 py-2">${escHtml(emptyMsg)}</div>`;
+        return `<div class="divide-y divide-slate-100 dark:divide-slate-800/70">${items.map((x) => {
+          const sc = escHtml(x.code);
+          return `
+            <button type="button" data-open="${sc}" class="w-full py-1.5 px-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between gap-2 text-left transition-colors">
+              <div class="min-w-0 truncate">
+                <span class="font-mono font-bold text-slate-800 dark:text-slate-100 mr-1">${sc}</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-200">${escHtml(x.name)}</span>
+                <span class="ml-1.5 text-[10px] font-bold tabular-nums ${colorClass(x.changePct)}">${fmtSigned(x.changePct, 1)}%</span>
+              </div>
+              <div class="shrink-0 text-[11px] tabular-nums text-right">${subFn(x)}</div>
+            </button>
+          `;
+        }).join('')}</div>`;
+      };
+
+      body.innerHTML = `
+        <!-- Step 1: Market & Derivatives Regime -->
+        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-bold inline-flex items-center justify-center">1</span>
+              <h4 class="text-sm font-bold">大盤＆期權結構定調</h4>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums ${moodCls}">情緒 ${step1.score}・${escHtml(step1.moodLabel)}（${step1.lu}漲停／${step1.ld}跌停）</span>
+          </div>
+          <div class="rounded-lg bg-white dark:bg-slate-900 border border-indigo-500/20 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+            <strong class="text-indigo-600 dark:text-indigo-300">一句話定調：</strong>${escHtml(step1.verdict)}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 tabular-nums">
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
+              <div class="text-[10px] text-slate-400">加權／櫃買</div>
+              <div class="font-bold mt-0.5 ${step1.taiexPct != null ? colorClass(step1.taiexPct) : 'text-slate-400'}">${step1.taiex != null ? fmtNum(step1.taiex, 0) : 'N/A'} <span class="text-[10px]">${step1.taiexPct != null ? fmtSigned(step1.taiexPct, 2) + '%' : ''}</span></div>
+              <div class="text-[10px] text-slate-400">櫃 ${step1.otcPct != null ? fmtSigned(step1.otcPct, 2) + '%' : 'N/A'}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
+              <div class="text-[10px] text-slate-400">上市現貨法人</div>
+              <div class="font-bold mt-0.5 ${step1.twseInstTotalYi != null ? colorClass(step1.twseInstTotalYi) : 'text-slate-400'}">${step1.twseInstTotalYi != null ? fmtSigned(step1.twseInstTotalYi, 1) + '億' : 'N/A'}</div>
+              <div class="text-[10px] text-slate-400">外 ${step1.twseForeignYi != null ? fmtSigned(step1.twseForeignYi, 0) : '--'}・投 ${step1.twseTrustYi != null ? fmtSigned(step1.twseTrustYi, 0) : '--'}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
+              <div class="text-[10px] text-slate-400">外資大台未平倉</div>
+              <div class="font-bold mt-0.5 ${step1.txForeignOiNet != null ? colorClass(step1.txForeignOiNet) : 'text-slate-400'}">${step1.txForeignOiNet != null ? fmtSigned(step1.txForeignOiNet) + '口' : 'N/A'}</div>
+              <div class="text-[10px] text-slate-400">日增減 ${step1.txForeignOiChg != null ? fmtSigned(step1.txForeignOiChg) : '--'}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-indigo-500/30 p-2">
+              <div class="text-[10px] text-indigo-500 dark:text-indigo-300 font-semibold">十大特定法人</div>
+              <div class="font-bold mt-0.5 ${step1.top10SpecNearNet != null ? colorClass(step1.top10SpecNearNet) : 'text-slate-400'}">${step1.top10SpecNearNet != null ? fmtSigned(step1.top10SpecNearNet) + '口' : 'N/A'}</div>
+              <div class="text-[10px] text-slate-400">全月 ${step1.top10SpecAllNet != null ? fmtSigned(step1.top10SpecAllNet) + '口' : 'N/A'}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
+              <div class="text-[10px] text-slate-400">散戶小台／微台</div>
+              <div class="font-bold mt-0.5 ${step1.mtxRetailRatio != null ? colorClass(step1.mtxRetailRatio) : 'text-slate-400'}">${step1.mtxRetailRatio != null ? fmtSigned(step1.mtxRetailRatio, 1) + '%' : 'N/A'}</div>
+              <div class="text-[10px] text-slate-400">微台 ${step1.tmfRetailRatio != null ? fmtSigned(step1.tmfRetailRatio, 1) + '%' : 'N/A'}</div>
+            </div>
+            <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
+              <div class="text-[10px] text-slate-400">廣度／P/C比</div>
+              <div class="font-bold mt-0.5">${step1.above5Pct != null ? step1.above5Pct.toFixed(0) + '% >5MA' : 'N/A'}</div>
+              <div class="text-[10px] text-slate-400">P/C ${step1.pcOiRatio != null ? Number(step1.pcOiRatio).toFixed(1) + '%' : 'N/A'}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Leading Sectors & RS >= 85 Cluster Density -->
+        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-bold inline-flex items-center justify-center">2</span>
+              <h4 class="text-sm font-bold">盤面主流與 RS ≥ 85 強勢族群聚集度</h4>
+            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">全市場 RS ≥ 85 領漲股：<strong class="text-rose-500">${fmtNum(step2.rs85Total)}</strong> 檔（未還原股價）</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            ${step2.topRsSectors.length ? step2.topRsSectors.map((sec) => `
+              <button type="button" data-brief-sector="${escHtml(sec.sector)}" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500/50 p-3 text-left transition-all">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold truncate">${escHtml(sec.sector)}</span>
+                  <span class="text-[10px] font-bold tabular-nums ${colorClass(sec.avgPct)}">${fmtSigned(sec.avgPct, 2)}%</span>
+                </div>
+                <div class="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span>RS≥85：<strong class="text-rose-500">${sec.rs85Count}</strong>/${sec.count}</span>
+                  <span>漲停 <strong>${sec.luCount}</strong>・${fmtNum(sec.turnover, 0)}億</span>
+                </div>
+              </button>
+            `).join('') : '<div class="col-span-full text-slate-400">尚無足夠族群資料。</div>'}
+          </div>
+          ${step2.topTurnoverSectors.length ? `
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="font-semibold">成交值焦點：</span>
+              ${step2.topTurnoverSectors.map((sec) => `<button type="button" data-brief-sector="${escHtml(sec.sector)}" class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 tabular-nums">${escHtml(sec.sector)} <strong>${fmtNum(sec.turnover, 0)}億</strong> (${fmtSigned(sec.avgPct, 1)}%)</button>`).join('')}
+            </div>` : ''}
+        </div>
+
+        <!-- Step 3: Institutional / VIP / SBL Movers & Risk Radar -->
+        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-600 text-white text-[11px] font-bold inline-flex items-center justify-center">3</span>
+              <h4 class="text-sm font-bold">主力＆借券異動精選・風險雷達</h4>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-semibold">⚠ VIP隔日沖≥70%：${step3.riskRadar.vipDayTradeHeavyCount} 檔</span>
+              <span class="px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 border border-orange-500/30 font-semibold">當沖≥50%：${step3.riskRadar.dayTradeHotCount} 檔</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3">
+              <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 mb-1.5">純波段／外資 VIP 鎖碼 Top 5</div>
+              ${renderStockList(
+                step3.pureVipTop5,
+                (x) => `<span class="font-bold tw-up">+${fmtNum(x.vipNet)}張</span>${x.rsRating != null ? ` <span class="text-[10px] text-slate-400">RS${Math.round(x.rsRating)}</span>` : ''}`,
+                '今日無純波段／外資 VIP 鎖碼標的'
+              )}
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3">
+              <div class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mb-1.5">RS ≥ 85 ＋ 法人連買 Top 5</div>
+              ${renderStockList(
+                step3.rsInstTop5,
+                (x) => `<span class="font-bold text-rose-500">RS ${Math.round(x.rsRating)}</span> <span class="text-slate-500 dark:text-slate-400">連${x.instStreak}買・+${fmtNum(x.instTotal)}張</span>`,
+                '目前無符合 RS ≥ 85 且法人連買 ≥2 日標的'
+              )}
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3">
+              <div class="text-[11px] font-bold text-rose-500 mb-1.5">外資借券大回補 Top 5（空單回補）</div>
+              ${step3.sblReady
+                ? renderStockList(
+                    step3.sblCoverTop5,
+                    (x) => `<span class="font-bold tw-down">${fmtSigned(x.sblChg)}張</span> <span class="text-[10px] text-slate-400">還${fmtNum(x.sblReturn)}</span>`,
+                    '今日無借券餘額顯著減少標的'
+                  )
+                : '<div class="text-[11px] text-slate-400 py-2">借券明細於每日 20:30 後更新，目前尚未公布（顯示 N/A）。</div>'}
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3">
+              <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-1.5">外資借券大賣出 Top 5（空方壓盤）</div>
+              ${step3.sblReady
+                ? renderStockList(
+                    step3.sblShortTop5,
+                    (x) => `<span class="font-bold tw-up">${fmtSigned(x.sblChg)}張</span> <span class="text-[10px] text-slate-400">餘${fmtNum(x.sblBalance)}</span>`,
+                    '今日無借券餘額顯著增加標的'
+                  )
+                : '<div class="text-[11px] text-slate-400 py-2">借券明細於每日 20:30 後更新，目前尚未公布（顯示 N/A）。</div>'}
+            </div>
+          </div>
+          ${step3.riskRadar.disposalSoonList.length ? `
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="font-semibold text-purple-600 dark:text-purple-400">近期出關處置股：</span>
+              ${step3.riskRadar.disposalSoonList.map((d) => `<button type="button" data-open="${escHtml(d.code)}" class="px-2 py-0.5 rounded-full bg-purple-500/15 hover:bg-purple-500/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 font-semibold tabular-nums">${escHtml(d.code)} ${escHtml(d.name)}・${d.daysLeft === 0 ? '次日出關' : `剩${d.daysLeft}日`}</button>`).join('')}
+            </div>` : ''}
+        </div>
+
+        <!-- Step 4: Tonight Priority Review (Local Watchlist Alerts + Holdings Anomalies) -->
+        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center justify-center">4</span>
+              <h4 class="text-sm font-bold">今晚優先覆盤清單（本機自選警示 ＋ 持股異動）</h4>
+            </div>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">自選 ${step4.watchlistCount} 檔・持股 ${step4.holdingsCount} 筆</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3 space-y-1.5">
+              <div class="text-[11px] font-bold text-amber-600 dark:text-amber-300">自選觸價／破 5MA／重訊警示 (${step4.watchlistAlerts.length})</div>
+              ${step4.watchlistAlerts.length ? step4.watchlistAlerts.map((item) => `
+                <button type="button" data-open="${escHtml(item.code)}" class="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-slate-200/60 dark:border-slate-800 text-left space-y-1 transition-colors">
+                  <div class="flex items-center justify-between tabular-nums">
+                    <span class="font-bold"><span class="font-mono mr-1">${escHtml(item.code)}</span>${escHtml(item.name)}</span>
+                    <span class="font-bold ${colorClass(item.changePct)}">${fmtNum(item.close, 2)} (${fmtSigned(item.changePct, 1)}%)</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1">${item.triggers.map((t) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${trigTone(t.kind)}">${escHtml(t.label)}</span>`).join('')}</div>
+                </button>
+              `).join('') : `<div class="text-[11px] text-slate-400 py-2">${step4.watchlistCount ? '自選股目前無觸價、破 5MA 或重訊警示。' : '尚未加入自選股，可點選股表左側星號追蹤。'}</div>`}
+            </div>
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3 space-y-1.5">
+              <div class="text-[11px] font-bold text-sky-600 dark:text-sky-300">持股帳本異動檢查 (${step4.holdingAlerts.length})</div>
+              ${step4.holdingAlerts.length ? step4.holdingAlerts.map((item) => `
+                <button type="button" data-open="${escHtml(item.code)}" class="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-slate-200/60 dark:border-slate-800 text-left space-y-1 transition-colors">
+                  <div class="flex items-center justify-between tabular-nums">
+                    <span class="font-bold"><span class="font-mono mr-1">${escHtml(item.code)}</span>${escHtml(item.name)}</span>
+                    <span class="font-bold ${colorClass(item.changePct)}">${fmtNum(item.close, 2)}${item.pnlPct != null ? ` <span class="text-[10px] ${colorClass(item.pnlPct)}">(損益 ${fmtSigned(item.pnlPct, 1)}%)</span>` : ''}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1">${item.triggers.map((t) => `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${trigTone(t.kind)}">${escHtml(t.label)}</span>`).join('')}</div>
+                </button>
+              `).join('') : `<div class="text-[11px] text-slate-400 py-2">${step4.holdingsCount ? '目前持股無破 5MA、單日重挫或處置／重訊異動。' : '尚未登錄持股帳本，可於「現股存股・攤平」分頁管理。'}</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function exportCsv(rows, filename) {
       if (!rows.length) { showToast('無可匯出資料', 'error'); return; }
-      const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', '成交值(億)', '量比', 'VIP分點數', 'VIP淨買賣(張)', '三大法人(張)', '融資增減(張)', '融資餘額(張)'];
+      const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', 'RS評分', '成交值(億)', '量比', 'VIP分點數', 'VIP淨買賣(張)', '三大法人(張)', '融資增減(張)', '融資餘額(張)', '借券餘額(張)', '借券增減(張)'];
       const csvStr = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const lines = [headers.join(',')].concat(rows.map((s) => [
-        s.code, csvStr(s.name), s.market, csvStr(s.sector), s.close, s.changePct, s.turnover, s.volRatio || '',
+        s.code, csvStr(s.name), s.market, csvStr(s.sector), s.close, s.changePct,
+        s.rsRating == null ? '' : Math.round(Number(s.rsRating)),
+        s.turnover, s.volRatio || '',
         s.vipBuyCount || 0, Math.round(Number(s.vipNetLots ?? s.vipNetK ?? 0) || 0),
         s.instAvailable === false ? '' : s.instTotal,
         s.marginAvailable === false ? '' : s.marginChg,
-        s.marginAvailable === false ? '' : s.marginBalance
+        s.marginAvailable === false ? '' : s.marginBalance,
+        s.sblAvailable === true && s.sblBalance != null ? s.sblBalance : '',
+        s.sblAvailable === true && s.sblChg != null ? s.sblChg : ''
       ].join(',')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -9147,6 +9766,15 @@
         if (state.sortKey === k) state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc'; else { state.sortKey = k; state.sortDir = 'desc'; }
         renderScreener();
       }));
+      document.getElementById('screenerSortSelect')?.addEventListener('change', (e) => {
+        state.sortKey = e.target.value || 'changePct';
+        state.sortDir = state.sortKey === 'code' ? 'asc' : 'desc';
+        renderScreener();
+      });
+      document.getElementById('screenerSortDirBtn')?.addEventListener('click', () => {
+        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        renderScreener();
+      });
 
       document.getElementById('stockTableBody').addEventListener('click', (e) => {
         if (e.target.closest('.broker-quick-link')) return;
@@ -10497,7 +11125,29 @@
         if (o) openDetail(o.dataset.open);
       });
 
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBackupModal(); closePkCompareModal(); closePaperOrderModal(); closePaperSellModal(); closeExportListModal(); closeCustomGroupModal(); if (state.selectedCode) closeDetail(); closeNewsHub(); } });
+      // v7.6: Post-Market 3-Minute Briefing Modal Events
+      document.getElementById('openBriefingBtn')?.addEventListener('click', openBriefingModal);
+      document.getElementById('openBriefingBtnOverview')?.addEventListener('click', openBriefingModal);
+      document.getElementById('briefingCloseX')?.addEventListener('click', closeBriefingModal);
+      document.getElementById('briefingModal')?.addEventListener('click', (e) => { if (e.target.id === 'briefingModal') closeBriefingModal(); });
+      document.getElementById('briefingModalBody')?.addEventListener('click', (e) => {
+        const o = e.target.closest('[data-open]');
+        if (o) { closeBriefingModal(); openDetail(o.dataset.open); return; }
+        const sec = e.target.closest('[data-brief-sector]');
+        if (sec) {
+          const targetSector = sec.dataset.briefSector;
+          closeBriefingModal();
+          resetFilters(true);
+          state.filters.sector = targetSector;
+          const sel = document.getElementById('sectorSelect');
+          if (sel) sel.value = targetSector;
+          document.getElementById('kpiPresetLabel').textContent = `產業：${targetSector}`;
+          switchTab('screener');
+          renderScreener();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBriefingModal(); closeBackupModal(); closePkCompareModal(); closePaperOrderModal(); closePaperSellModal(); closeExportListModal(); closeCustomGroupModal(); if (state.selectedCode) closeDetail(); closeNewsHub(); } });
 
       document.getElementById('fileImportInput').addEventListener('change', (e) => {
         const file = e.target.files[0]; if (!file) return;

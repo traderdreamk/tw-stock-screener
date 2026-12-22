@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.5 — 一次性免費歷史日 K 回補腳本
+台股智選 TW-Screener v7.6 — 一次性免費歷史日 K 回補腳本
 使用證交所全市場每日收盤表 (MI_INDEX) 與櫃買中心每日收盤表 (afterTrading/otc)，
 「每天只發 2 個請求」（不是逐股爬 2,314 次！），約 2~4 分鐘即可補齊近 60~90 個交易日完整 OHLCV 日 K，
 寫入 data/history.json (v2 精簡索引格式)，供前端 TradingView Lightweight Charts 秒開畫圖。

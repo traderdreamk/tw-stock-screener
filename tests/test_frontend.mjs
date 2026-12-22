@@ -164,6 +164,10 @@ function buildSandbox(initialState = {}) {
     ['function', 'getForwardBarsForOrder'],
     ['function', 'evaluatePaperOrder'],
     ['function', 'diagnoseStrategy'],
+    ['function', 'isSblCover'],
+    ['function', 'isSblShort'],
+    ['function', 'isRsLeader'],
+    ['function', 'buildPostMarketBriefing'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -581,15 +585,15 @@ test('Full-site 12-key backup/restore & sync encode/decode round-trip (merge & o
 });
 
 // ==================== 10. STATIC RED-LINE CONTRACT AUDIT ====================
-test('index.html adheres to AGENTS.md red lines (12 keys, no alert/confirm/prompt, privacy meta, 6 desktop tabs, v7.5)', () => {
+test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.6)', () => {
   const immutable12 = [
     'tw_v25_watchlist', 'tw_v25_notes', 'tw_v25_theme',
     'tw_v30_vip_threshold', 'tw_v36_etf_combo', 'tw_v37_holdings',
     'tw_v45_custom_presets', 'tw_v45_journal', 'tw_v45_risk_cap',
     'tw_v45_risk_pct', 'tw_v55_custom_groups', 'tw_v65_paper',
   ];
-  for (const key of immutable12) {
-    assert.ok(SCRIPT_SRC.includes(`'${key}'`), `Immutable localStorage key missing from index.html: ${key}`);
+  for (const key of [...immutable12, 'tw_v75_alerts']) {
+    assert.ok(SCRIPT_SRC.includes(`'${key}'`), `Protected localStorage key missing from index.html: ${key}`);
   }
 
   // Zero native alert / confirm / prompt calls in script
@@ -605,6 +609,15 @@ test('index.html adheres to AGENTS.md red lines (12 keys, no alert/confirm/promp
   assert.equal(desktopTabs.length, 6, `Expected exactly 6 desktop nav tabs, found ${desktopTabs.length}`);
   assert.equal(mobileTabs.length, 6, `Expected exactly 6 mobile nav tabs, found ${mobileTabs.length}`);
 
+  // Screener main table locked strictly at 12 columns (v7.6 RS badge embedded without adding 13th column)
+  const scrTableMatch = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.ok(scrTableMatch, 'Could not locate screener table thead');
+  const thCount = (scrTableMatch[1].match(/<th\b/g) || []).length;
+  assert.equal(thCount, 12, `Expected exactly 12 screener table columns, found ${thCount}`);
+
+  // Old TPEx day-trade restriction wording removed
+  assert.equal(HTML.includes('僅上市提供'), false, 'Legacy 僅上市提供 day-trade text should be removed');
+
   // Zero duplicate top-level function declarations (prevents accidental shadowing)
   const fnNames = [...SCRIPT_SRC.matchAll(/^[ \t]{4}(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(/gm)].map((m) => m[1]);
   const counts = new Map();
@@ -612,8 +625,127 @@ test('index.html adheres to AGENTS.md red lines (12 keys, no alert/confirm/promp
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.5 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.5[^<]*<\/title>/.test(HTML), 'Missing v7.5 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.5[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.5 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.5[\s\S]*<\/footer>/.test(HTML), 'Missing v7.5 in <footer>');
+  // Version v7.6 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.6[^<]*<\/title>/.test(HTML), 'Missing v7.6 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.6[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.6 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.6[\s\S]*<\/footer>/.test(HTML), 'Missing v7.6 in <footer>');
+});
+
+// ==================== 11. v7.6 SBL & RS RATING FILTERS ====================
+test('isSblCover and isSblShort enforce sblAvailable === true and distinguish missing from zero', () => {
+  assert.equal(fn.isSblCover({ sblAvailable: true, sblChg: -300 }), true);
+  assert.equal(fn.isSblCover({ sblAvailable: true, sblChg: -299 }), false);
+  assert.equal(fn.isSblCover({ sblAvailable: false, sblChg: -900 }), false);
+  assert.equal(fn.isSblCover({ sblAvailable: true, sblChg: null }), false);
+
+  assert.equal(fn.isSblShort({ sblAvailable: true, sblChg: 300 }), true);
+  assert.equal(fn.isSblShort({ sblAvailable: true, sblChg: 299 }), false);
+  assert.equal(fn.isSblShort({ sblAvailable: false, sblChg: 900 }), false);
+  assert.equal(fn.isSblShort({ sblAvailable: true, sblChg: 0 }), false);
+});
+
+test('isRsLeader enforces RS >= 85 threshold and handles null/ETF cleanly', () => {
+  assert.equal(fn.isRsLeader({ rsRating: 85 }), true);
+  assert.equal(fn.isRsLeader({ rsRating: 99 }), true);
+  assert.equal(fn.isRsLeader({ rsRating: 84 }), false);
+  assert.equal(fn.isRsLeader({ rsRating: null }), false);
+  assert.equal(fn.isRsLeader({}), false);
+});
+
+// ==================== 12. v7.6 POST-MARKET 3-MINUTE BRIEFING AGGREGATOR ====================
+test('buildPostMarketBriefing aggregates all 4 prop-desk steps accurately', () => {
+  const stocks = [
+    {
+      code: '4979', name: '華星光', market: 'TPEx', sector: '通信網路業',
+      close: 199.5, change: 18.0, changePct: 9.92, turnover: 55.2, ma5: 180, aboveMa5: true,
+      instAvailable: true, instTotal: 5170, instStreak: 4, marginAvailable: true, marginChg: -420,
+      dayTradeAvailable: true, dayTradeRatio: 61.4,
+      sblAvailable: true, sblBalance: 4120, sblChg: -480, sblSell: 120, sblReturn: 600,
+      rsRating: 96, isDisposal: true, disposalInfo: '處置期間 115/12/15~115/12/23', newsCount: 2,
+      vipNetLots: 1200, vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1200 }],
+    },
+    {
+      code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業',
+      close: 254.5, change: 17.5, changePct: 7.38, turnover: 55.4, ma5: 236, aboveMa5: true,
+      instAvailable: true, instTotal: 5690, instStreak: 3, marginAvailable: true, marginChg: -320,
+      dayTradeAvailable: true, dayTradeRatio: 39.5,
+      sblAvailable: true, sblBalance: 5210, sblChg: -190, sblSell: 110, sblReturn: 300,
+      rsRating: 88, newsCount: 0,
+      vipNetLots: 860, vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 615 }, { name: '凱基-信義', role: '波段型分點', net: 245 }],
+    },
+    {
+      code: '3026', name: '禾伸堂', market: 'TWSE', sector: '電子零組件業',
+      close: 112.5, change: -5.5, changePct: -4.66, turnover: 21.1, ma5: 116.8, aboveMa5: false,
+      instAvailable: true, instTotal: -2940, instStreak: -3, marginAvailable: true, marginChg: 920,
+      dayTradeAvailable: true, dayTradeRatio: 22.1,
+      sblAvailable: true, sblBalance: 4950, sblChg: 540, sblSell: 610, sblReturn: 70,
+      rsRating: 31, newsCount: 1,
+      vipNetLots: -4420, vipBuyBrokers: [],
+    },
+    {
+      code: '0050', name: '元大台灣50', market: 'TWSE', sector: 'ETF',
+      close: 96.4, change: 0.85, changePct: 0.89, turnover: 41.0, ma5: 95.7, aboveMa5: true,
+      instAvailable: true, instTotal: 5370, marginAvailable: true, marginChg: -180,
+      sblAvailable: false, rsRating: null, vipBuyBrokers: [],
+    },
+  ];
+  const macro = {
+    latest: {
+      taiex: 23500, taiexPct: 1.25, otc: 268.5, otcPct: 1.82,
+      twseInstTotalYi: 240.5, twseForeignYi: 195.2, twseTrustYi: 45.3,
+      txForeignOiNet: -28500, txForeignOiChg: 3200,
+      top10SpecNearNet: 9250, top10SpecAllNet: 8872, top5SpecNearNet: 4100,
+      mtxRetailRatio: -12.4, tmfRetailRatio: -8.1, pcOiRatio: 118.5,
+    },
+  };
+  const watchlist = ['4979', '3026'];
+  const holdings = [{ id: 'h1', code: '3026', cost: 120, shares: 1000 }];
+  const priceAlerts = { '4979': { buy: null, stop: null, target: 195 } };
+
+  const b = fn.buildPostMarketBriefing(stocks, macro, watchlist, holdings, priceAlerts, 500, '2026-12-22');
+
+  // Step 1: includes Top-10 Specific Traders & retail contrarian signal in verdict
+  assert.equal(b.step1.top10SpecNearNet, 9250);
+  assert.equal(b.step1.top10SpecAllNet, 8872);
+  assert.ok(b.step1.verdict.includes('十大特定法人近月偏多淨留倉 +9,250 口'));
+  assert.ok(b.step1.verdict.includes('小台散戶偏空'));
+
+  // Step 2: excludes ETF 0050; counts RS >= 85 (4979 + 2368 = 2)
+  assert.equal(b.step2.rs85Total, 2);
+  assert.ok(b.step2.topRsSectors.length >= 1);
+
+  // Step 3: pure VIP picks 2368 (not 4979 which is 100% day-trade); SBL cover/short ranked properly; risk radar counts accurate
+  assert.deepEqual(Array.from(b.step3.pureVipTop5, (x) => x.code), ['2368']);
+  assert.deepEqual(Array.from(b.step3.rsInstTop5, (x) => x.code), ['4979', '2368']);
+  assert.equal(b.step3.sblReady, true);
+  assert.deepEqual(Array.from(b.step3.sblCoverTop5, (x) => x.code), ['4979', '2368']);
+  assert.deepEqual(Array.from(b.step3.sblShortTop5, (x) => x.code), ['3026']);
+  assert.equal(b.step3.riskRadar.dayTradeHotCount, 1);
+  assert.equal(b.step3.riskRadar.vipDayTradeHeavyCount, 1);
+  assert.equal(b.step3.riskRadar.disposalSoonList.length, 1);
+  assert.equal(b.step3.riskRadar.disposalSoonList[0].daysLeft, 1);
+
+  // Step 4: watchlist alerts (4979 target+news, 3026 below_ma5+news) & holding anomaly (3026 below_ma5+drop+news)
+  assert.equal(b.step4.watchlistAlerts.length, 2);
+  assert.equal(b.step4.holdingAlerts.length, 1);
+  assert.equal(b.step4.holdingAlerts[0].code, '3026');
+  assert.ok(b.step4.holdingAlerts[0].triggers.some((t) => t.kind === 'drop'));
+});
+
+test('buildPostMarketBriefing degrades gracefully when SBL is deferred or macro is empty', () => {
+  const stocks = [
+    {
+      code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業',
+      close: 1085, change: 10, changePct: 0.93, turnover: 320, ma5: 1070, aboveMa5: true,
+      instAvailable: false, marginAvailable: false, dayTradeAvailable: false,
+      sblAvailable: false, sblBalance: null, sblChg: null, rsRating: null, vipBuyBrokers: [],
+    },
+  ];
+  const b = fn.buildPostMarketBriefing(stocks, {}, [], [], {}, 500, '2026-12-22');
+  assert.equal(b.step3.sblReady, false);
+  assert.equal(b.step3.sblCoverTop5.length, 0);
+  assert.equal(b.step3.sblShortTop5.length, 0);
+  assert.equal(b.step1.top10SpecNearNet, null);
+  assert.ok(typeof b.step1.verdict === 'string' && b.step1.verdict.length > 0);
+  assert.equal(b.step2.rs85Total, 0);
 });
