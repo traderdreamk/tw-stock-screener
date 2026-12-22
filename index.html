@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.2｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
+  <title>台股智選 TW-Screener v7.3｜動能鎖漲停 × 模擬倉驗證 × 總經期權 × 集團題材</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.2</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.3</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -387,7 +387,7 @@
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="changePct">漲跌幅 <span class="sort-ind" data-for="changePct"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="turnover">成交值(億) <span class="sort-ind" data-for="turnover"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="volRatio">量比 <span class="sort-ind" data-for="volRatio"></span></th>
-                <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="vipNetLots">VIP分點(張) <span class="sort-ind" data-for="vipNetK"></span></th>
+                <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="vipNetLots">VIP分點(張) <span class="sort-ind" data-for="vipNetLots"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="instTotal">三大法人(張) <span class="sort-ind" data-for="instTotal"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="marginChg">融資增減 <span class="sort-ind" data-for="marginChg"></span></th>
                 <th class="py-3 px-2.5 text-right cursor-pointer hover:text-rose-500" data-sort="marginBalance">融資餘額 <span class="sort-ind" data-for="marginBalance"></span></th>
@@ -1965,7 +1965,7 @@
           <p id="newsHubUpdated" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">來源：TWSE / TPEx 官方每日重訊 ＋ 公開財經 RSS 標題（點標題直達原文）</p>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" id="newsHubRefreshBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap" title="重新讀取 GitHub 上最新的排程新聞檔">重新整理</button>
+          <button type="button" id="newsHubRefreshBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 whitespace-nowrap" title="重新載入最新重訊與財經新聞">重新整理</button>
           <button type="button" id="closeNewsHubBtn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="關閉">✕</button>
         </div>
       </div>
@@ -2293,7 +2293,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.2・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.3・資料源：TWSE / TPEx / 期交所 TAIFEX OpenAPI、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保戶股權分散表、TWTB4U 當沖 &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2420,13 +2420,24 @@
       const theme = safeReadStorageRaw('tw_v25_theme');
       if (theme === 'light') document.documentElement.classList.remove('dark');
     }
-    function saveLocalState() {
+    function safeWriteStorage(key, val) {
       try {
-        localStorage.setItem('tw_v25_watchlist', JSON.stringify(state.watchlist)); localStorage.setItem('tw_v36_etf_combo', JSON.stringify(state.etfCombo)); localStorage.setItem('tw_v37_holdings', JSON.stringify(state.holdings)); localStorage.setItem('tw_v45_custom_presets', JSON.stringify(state.customPresets)); localStorage.setItem('tw_v55_custom_groups', JSON.stringify(state.customGroups)); localStorage.setItem('tw_v45_journal', JSON.stringify(state.journal)); localStorage.setItem('tw_v65_paper', JSON.stringify(state.paper)); localStorage.setItem('tw_v45_risk_cap', String(state.riskCapWan)); localStorage.setItem('tw_v45_risk_pct', String(state.riskPct));
-        localStorage.setItem('tw_v25_notes', JSON.stringify(state.notes));
-        localStorage.setItem('tw_v30_vip_threshold', String(state.vipThreshold));
-        localStorage.setItem('tw_v25_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        localStorage.setItem(key, val);
       } catch (e) {}
+    }
+    function saveLocalState() {
+      safeWriteStorage('tw_v25_watchlist', JSON.stringify(state.watchlist));
+      safeWriteStorage('tw_v36_etf_combo', JSON.stringify(state.etfCombo));
+      safeWriteStorage('tw_v37_holdings', JSON.stringify(state.holdings));
+      safeWriteStorage('tw_v45_custom_presets', JSON.stringify(state.customPresets));
+      safeWriteStorage('tw_v55_custom_groups', JSON.stringify(state.customGroups));
+      safeWriteStorage('tw_v45_journal', JSON.stringify(state.journal));
+      safeWriteStorage('tw_v65_paper', JSON.stringify(state.paper));
+      safeWriteStorage('tw_v45_risk_cap', String(state.riskCapWan));
+      safeWriteStorage('tw_v45_risk_pct', String(state.riskPct));
+      safeWriteStorage('tw_v25_notes', JSON.stringify(state.notes));
+      safeWriteStorage('tw_v30_vip_threshold', String(state.vipThreshold));
+      safeWriteStorage('tw_v25_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     }
 
     function fmtNum(n, dec = 0) {
@@ -2442,8 +2453,40 @@
       return fmtSigned(Math.round(Number(n) || 0)) + '張';
     }
     function colorClass(v) { return v > 0 ? 'tw-up' : v < 0 ? 'tw-down' : 'tw-flat'; }
-    function badgeClass(v) { return v >= 9.5 ? 'limit-up-pill' : v > 0 ? 'tw-up-bg' : v < 0 ? 'tw-down-bg' : 'tw-flat-bg'; }
-        function isEtf(s) { return s.sector === 'ETF' || String(s.code).startsWith('00'); }
+    function twTickSize(price) {
+      if (price < 10) return 0.01;
+      if (price < 50) return 0.05;
+      if (price < 100) return 0.1;
+      if (price < 500) return 0.5;
+      if (price < 1000) return 1.0;
+      return 5.0;
+    }
+    function twLimitUpPrice(prevClose) {
+      if (!(prevClose > 0)) return 0;
+      const raw = prevClose * 1.10;
+      const tick = twTickSize(raw);
+      return Number((Math.floor((raw + 1e-9) / tick) * tick).toFixed(2));
+    }
+    function isTwLimitUpPrice(close, prevClose, pct, isEtfFlag = false) {
+      if (!(close > 0)) return false;
+      if (!isEtfFlag && prevClose > 0) {
+        const luPx = twLimitUpPrice(prevClose);
+        return luPx > 0 && Math.abs(close - luPx) <= 1e-6 && pct >= 9.0;
+      }
+      return pct >= 9.5 && pct <= 10.5;
+    }
+    function isStockLimitUp(s) {
+      if (!s) return false;
+      if (s.isLimitUp === true) return true;
+      if (s.isLimitUp === false) return false;
+      const pct = Number(s.changePct) || 0;
+      return pct >= 9.5 && pct <= 10.5;
+    }
+    function badgeClass(v, isLu = null) {
+      const luHit = isLu !== null ? Boolean(isLu) : (v >= 9.5 && v <= 10.5);
+      return luHit ? 'limit-up-pill' : v > 0 ? 'tw-up-bg' : v < 0 ? 'tw-down-bg' : 'tw-flat-bg';
+    }
+    function isEtf(s) { return s.sector === 'ETF' || String(s.code).startsWith('00'); }
     function getQualBuy(s) { return (s.vipBuyBrokers || []).filter((b) => (Number(b.net ?? b.netK) || 0) >= state.vipThreshold); }
     function getQualSell(s) { return (s.vipSellBrokers || []).filter((b) => Math.abs(Number(b.net ?? b.netK) || 0) >= state.vipThreshold); }
     function getQualVipNet(s) {
@@ -2496,15 +2539,15 @@
         if (f.chip === 'vip_multi' && !(getQualBuy(s).length >= 2)) return false;
         if (f.chip === 'risk_notice' && !(s.isNotice || s.isDisposal)) return false;
         if (f.chip === 'vip_buy' && !((s.vipBuyCount || 0) >= 1 && ((s.vipNetLots ?? s.vipNetK ?? 0) || 0) > 0)) return false;
-        if (f.chip === 'both_buy' && !(s.foreign > 0 && s.trust > 0)) return false;
-        if (f.chip === 'trust_buy' && !(s.trust > 0)) return false;
-        if (f.chip === 'clean_chips' && !(s.marginChg < 0 && s.instTotal > 0)) return false;
-        if (f.chip === 'margin_up' && !(s.marginChg >= 300)) return false;
+        if (f.chip === 'both_buy' && !(s.instAvailable !== false && s.foreign > 0 && s.trust > 0)) return false;
+        if (f.chip === 'trust_buy' && !(s.instAvailable !== false && s.trust > 0)) return false;
+        if (f.chip === 'clean_chips' && !(s.marginAvailable !== false && s.instAvailable !== false && s.marginChg < 0 && s.instTotal > 0)) return false;
+        if (f.chip === 'margin_up' && !(s.marginAvailable !== false && s.marginChg >= 300)) return false;
         if (f.chip === 'inst_streak' && !((Number(s.instStreak) || 0) >= 3)) return false;
         if (f.chip === 'trust_streak' && !((Number(s.trustStreak) || 0) >= 2)) return false;
         if (f.chip === 'tdcc_up' && !((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0)) return false;
         if (f.chip === 'rev_boom' && !((Number(s.revYoy) || 0) >= 20)) return false;
-        if (f.chip === 'daytrade_hot' && !((Number(s.dayTradeRatio) || 0) >= 50)) return false;
+        if (f.chip === 'daytrade_hot' && !(s.dayTradeAvailable !== false && s.dayTradeRatio != null && Number(s.dayTradeRatio) >= 50)) return false;
 
         if (f.minChangePct !== '' && s.changePct < Number(f.minChangePct)) return false;
         if (f.minVolRatio !== '' && (s.volRatio || 0) < Number(f.minVolRatio)) return false;
@@ -2513,14 +2556,27 @@
         if (f.minPrice !== '' && s.close < Number(f.minPrice)) return false;
 
         if (f.ma5 === 'above_ma5' && !s.aboveMa5) return false;
-        if (f.ma5 === 'first_limit' && !(s.isFirstLimitUp || (s.changePct >= 9.5 && (s.limitUpStreak || 1) <= 1))) return false;
+        if (f.ma5 === 'first_limit' && !(s.isFirstLimitUp || (isStockLimitUp(s) && (s.limitUpStreak || 1) <= 1))) return false;
         if (f.ma5 === 'jin_bao_yin' && !s.isJinBaoYin) return false;
         return true;
       }).sort((a, b) => {
         const k = state.sortKey;
-        let av = k === 'vipNetLots' ? getQualVipNet(a) : a[k], bv = k === 'vipNetLots' ? getQualVipNet(b) : b[k];
-        if (typeof av === 'string') return state.sortDir === 'asc' ? av.localeCompare(bv, 'zh-Hant') : bv.localeCompare(av, 'zh-Hant');
-        return state.sortDir === 'asc' ? (Number(av) || 0) - (Number(bv) || 0) : (Number(bv) || 0) - (Number(av) || 0);
+        const av = k === 'vipNetLots' ? getQualVipNet(a) : a[k];
+        const bv = k === 'vipNetLots' ? getQualVipNet(b) : b[k];
+        if (typeof av === 'string' || typeof bv === 'string') {
+          const sa = String(av ?? ''), sb = String(bv ?? '');
+          return state.sortDir === 'asc' ? sa.localeCompare(sb, 'zh-Hant') : sb.localeCompare(sa, 'zh-Hant');
+        }
+        const isMiss = (row, val) => {
+          if ((k === 'instTotal' || k === 'foreign' || k === 'trust') && row.instAvailable === false) return true;
+          if ((k === 'marginChg' || k === 'marginBalance') && row.marginAvailable === false) return true;
+          return val === null || val === undefined || Number.isNaN(Number(val));
+        };
+        const aMiss = isMiss(a, av), bMiss = isMiss(b, bv);
+        if (aMiss && bMiss) return 0;
+        if (aMiss) return 1;
+        if (bMiss) return -1;
+        return state.sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av);
       });
     }
 
@@ -2528,30 +2584,30 @@
       const sel = document.getElementById('sectorSelect');
       const cur = sel.value;
       const secs = Array.from(new Set(getBaseStocks().map((s) => s.sector).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-      sel.innerHTML = '<option value="ALL">全部產業</option>' + secs.map((sec) => `<option value="${sec}">${sec}</option>`).join('');
+      sel.innerHTML = '<option value="ALL">全部產業</option>' + secs.map((sec) => `<option value="${escHtml(sec)}">${escHtml(sec)}</option>`).join('');
       if (secs.includes(cur)) sel.value = cur;
     }
 
     function buildSignalHtml(s) {
       const pills = [];
       if (s.isFirstLimitUp) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-bold limit-up-pill">首根漲停</span>');
-      else if ((s.limitUpStreak || 0) >= 2) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-rose-600/20 text-rose-500">連${s.limitUpStreak}漲停</span>`);
-      else if (s.changePct >= 9.5) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-bold limit-up-pill">漲停</span>');
+      else if ((s.limitUpStreak || 0) >= 2 && isStockLimitUp(s)) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-rose-600/20 text-rose-500">連${Number(s.limitUpStreak)}漲停</span>`);
+      else if (isStockLimitUp(s)) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-bold limit-up-pill">漲停</span>');
 
       if (s.isJinBaoYin) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-500">金包銀</span>');
       if ((s.volRatio || 0) >= 2.0 && s.changePct > 0) pills.push('<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-orange-500/15 text-orange-500">爆量</span>');
-      if (s.isDisposal) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-purple-500/20 text-purple-400 border border-purple-500/35" title="${(s.disposalInfo || '處置中').replace(/"/g, '')}">處置</span>`);
-      else if (s.isNotice) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35" title="${(s.noticeInfo || '注意股').replace(/"/g, '')}">注意</span>`);
+      if (s.isDisposal) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-purple-500/20 text-purple-400 border border-purple-500/35" title="${escHtml(s.disposalInfo || '處置中')}">處置</span>`);
+      else if (s.isNotice) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35" title="${escHtml(s.noticeInfo || '注意股')}">注意</span>`);
       const qBuy = getQualBuy(s);
       if (qBuy.length >= 1) {
         const names = qBuy.map((b) => `${b.name}(+${b.net ?? b.netK}張)`).join('、');
-        pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30" title="達門檻(≥${state.vipThreshold}張)買超：${names}">VIP×${qBuy.length}</span>`);
+        pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30" title="達門檻(≥${state.vipThreshold}張)買超：${escHtml(names)}">VIP×${qBuy.length}</span>`);
       }
-      if ((Number(s.trustStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-500">投信連${s.trustStreak}買</span>`);
-      else if ((Number(s.instStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-400">法人連${s.instStreak}買</span>`);
-      if ((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-500" title="集保400張大戶週增 +${s.big400Chg}%、股東人數減少 ${Math.abs(s.holderChg)} 人">大戶集+${Number(s.big400Chg).toFixed(1)}%</span>`);
-      if ((Number(s.revYoy) || 0) >= 20) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-rose-500/15 text-rose-400" title="${s.revYm || ''}月營收年增 +${s.revYoy}%">營收+${Math.round(s.revYoy)}%</span>`);
-      if ((Number(s.dayTradeRatio) || 0) >= 50) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-500" title="當日沖銷占比 ${s.dayTradeRatio}%">當沖${Math.round(s.dayTradeRatio)}%</span>`);
+      if ((Number(s.trustStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-500">投信連${Number(s.trustStreak)}買</span>`);
+      else if ((Number(s.instStreak) || 0) >= 3) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-sky-500/15 text-sky-400">法人連${Number(s.instStreak)}買</span>`);
+      if ((Number(s.big400Chg) || 0) > 0 && (Number(s.holderChg) || 0) < 0) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-emerald-500/15 text-emerald-500" title="集保400張大戶週增 +${Number(s.big400Chg)}%、股東人數減少 ${Math.abs(Number(s.holderChg))} 人">大戶集+${Number(s.big400Chg).toFixed(1)}%</span>`);
+      if ((Number(s.revYoy) || 0) >= 20) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-rose-500/15 text-rose-400" title="${escHtml(s.revYm || '')}月營收年增 +${Number(s.revYoy)}%">營收+${Math.round(s.revYoy)}%</span>`);
+      if (s.dayTradeAvailable !== false && s.dayTradeRatio != null && Number(s.dayTradeRatio) >= 50) pills.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-amber-500/15 text-amber-500" title="當日沖銷占比 ${Number(s.dayTradeRatio)}%">當沖${Math.round(s.dayTradeRatio)}%</span>`);
       return pills.join(' ');
     }
 
@@ -2559,7 +2615,7 @@
       const rows = getFilteredStocks();
       syncActiveGroupBanner();
       document.getElementById('kpiMatched').textContent = fmtNum(rows.length);
-      document.getElementById('kpiLimitUp').textContent = `${rows.filter((r) => r.changePct >= 9.5).length} 漲停`;
+      document.getElementById('kpiLimitUp').textContent = `${rows.filter((r) => isStockLimitUp(r)).length} 漲停`;
       document.getElementById('tableSummaryCount').textContent = `顯示 ${fmtNum(rows.length)} 筆`;
 
       const up = rows.filter((r) => r.changePct > 0).length;
@@ -2570,19 +2626,32 @@
       document.getElementById('kpiUpBar').style.width = `${(up / d) * 100}%`;
       document.getElementById('kpiDownBar').style.width = `${(dn / d) * 100}%`;
 
-      const sumInst = rows.reduce((a, r) => a + (Number(r.instTotal) || 0), 0);
-      const sumF = rows.reduce((a, r) => a + (Number(r.foreign) || 0), 0);
-      const sumT = rows.reduce((a, r) => a + (Number(r.trust) || 0), 0);
+      const instAvailRows = rows.filter((r) => r.instAvailable !== false);
+      const sumInst = instAvailRows.reduce((a, r) => a + (Number(r.instTotal) || 0), 0);
+      const sumF = instAvailRows.reduce((a, r) => a + (Number(r.foreign) || 0), 0);
+      const sumT = instAvailRows.reduce((a, r) => a + (Number(r.trust) || 0), 0);
       const instEl = document.getElementById('kpiInstNet');
-      instEl.textContent = fmtSigned(sumInst);
-      instEl.className = `text-2xl font-bold tabular-nums ${colorClass(sumInst)}`;
-      document.getElementById('kpiInstSub').textContent = `外資 ${fmtSigned(sumF)} / 投信 ${fmtSigned(sumT)}`;
+      if (rows.length > 0 && instAvailRows.length === 0) {
+        instEl.textContent = 'N/A';
+        instEl.className = 'text-2xl font-bold tabular-nums text-slate-400';
+        document.getElementById('kpiInstSub').textContent = '三大法人尚未公布';
+      } else {
+        instEl.textContent = fmtSigned(sumInst);
+        instEl.className = `text-2xl font-bold tabular-nums ${colorClass(sumInst)}`;
+        document.getElementById('kpiInstSub').textContent = `外資 ${fmtSigned(sumF)} / 投信 ${fmtSigned(sumT)}`;
+      }
 
-      const sumM = rows.reduce((a, r) => a + (Number(r.marginChg) || 0), 0);
+      const mgnAvailRows = rows.filter((r) => r.marginAvailable !== false);
+      const sumM = mgnAvailRows.reduce((a, r) => a + (Number(r.marginChg) || 0), 0);
       const sumTurn = rows.reduce((a, r) => a + (Number(r.turnover) || 0), 0);
       const mEl = document.getElementById('kpiMarginChg');
-      mEl.textContent = fmtSigned(sumM);
-      mEl.className = `text-2xl font-bold tabular-nums ${colorClass(sumM)}`;
+      if (rows.length > 0 && mgnAvailRows.length === 0) {
+        mEl.textContent = 'N/A';
+        mEl.className = 'text-2xl font-bold tabular-nums text-slate-400';
+      } else {
+        mEl.textContent = fmtSigned(sumM);
+        mEl.className = `text-2xl font-bold tabular-nums ${colorClass(sumM)}`;
+      }
       document.getElementById('kpiLiquiditySub').textContent = `總成交值 ${fmtNum(sumTurn, 1)} 億元`;
 
       document.querySelectorAll('.sort-ind').forEach((el) => {
@@ -2604,17 +2673,20 @@
         const starred = state.watchlist.includes(s.code);
         const vr = Number(s.volRatio) || 0;
         const vipK = getQualVipNet(s);
-        const wantgooUrl = `https://www.wantgoo.com/stock/${s.code}/major-investors/main-trend`;
+        const safeCode = escHtml(s.code);
+        const wantgooUrl = safeHttpUrl(`https://www.wantgoo.com/stock/${encodeURIComponent(s.code)}/major-investors/main-trend`);
+        const instOk = s.instAvailable !== false;
+        const mgnOk = s.marginAvailable !== false;
         return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" data-code="${s.code}">
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer" data-code="${safeCode}">
             <td class="py-2.5 pl-3 pr-1 text-center">
-              <button type="button" class="p-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700/70" data-star="${s.code}">
+              <button type="button" class="p-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700/70" data-star="${safeCode}">
                 <svg class="w-4 h-4 ${starred ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
               </button>
             </td>
             <td class="py-2.5 px-2.5">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-mono text-xs font-bold">${s.code}</span>
+                <span class="font-mono text-xs font-bold">${safeCode}</span>
                 <span class="font-semibold">${escHtml(s.name)}</span>
                 <span class="text-[10px] px-1 py-0.5 rounded ${s.market === 'TPEx' ? 'bg-violet-500/10 text-violet-400' : 'bg-sky-500/10 text-sky-400'}">${s.market === 'TPEx' ? '櫃' : '市'}</span>
                 ${buildSignalHtml(s)}
@@ -2625,13 +2697,13 @@
               ${fmtNum(s.close, 2)}
               ${s.ma5 > 0 ? `<span class="block text-[10px] font-normal ${s.aboveMa5 ? 'text-rose-400/80' : 'text-emerald-400/80'}">${s.aboveMa5 ? '▲5MA' : '▼5MA'}</span>` : ''}
             </td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums"><span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span></td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums"><span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${badgeClass(s.changePct, isStockLimitUp(s))}">${fmtSigned(s.changePct, 2)}%</span></td>
             <td class="py-2.5 px-2.5 text-right tabular-nums ${(s.turnover || 0) >= 10 ? 'font-bold text-amber-500' : 'text-slate-600 dark:text-slate-300'}">${fmtNum(s.turnover, 1)}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums ${vr >= 2 ? 'font-bold text-rose-500' : 'text-slate-500 dark:text-slate-400'}">${vr > 0 ? vr.toFixed(2) + 'x' : '--'}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${colorClass(vipK)}">${vipK !== 0 ? fmtLots(vipK) : '--'}</td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${colorClass(s.instTotal)}">${fmtSigned(s.instTotal)}</td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums font-semibold ${colorClass(s.marginChg)}">${fmtSigned(s.marginChg)}</td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum(s.marginBalance)}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-bold ${instOk ? colorClass(s.instTotal) : 'text-slate-400'}">${instOk ? fmtSigned(s.instTotal) : 'N/A'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums font-semibold ${mgnOk ? colorClass(s.marginChg) : 'text-slate-400'}">${mgnOk ? fmtSigned(s.marginChg) : 'N/A'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-slate-500 dark:text-slate-400">${mgnOk ? fmtNum(s.marginBalance) : 'N/A'}</td>
             <td class="py-2.5 pl-2 pr-3 text-center">
               <a href="${wantgooUrl}" target="_blank" rel="noopener noreferrer" class="broker-quick-link inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25">查分點↗</a>
             </td>
@@ -2687,17 +2759,17 @@
             hasSwing ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 font-semibold">含波段</span>' : '',
           ].filter(Boolean).join('');
           return `
-          <div class="cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 p-3.5 transition-all space-y-2" data-open="${s.code}">
+          <div class="cursor-pointer rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 p-3.5 transition-all space-y-2" data-open="${escHtml(s.code)}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-mono text-xs font-bold text-slate-200">${s.code}</span>
+                  <span class="font-mono text-xs font-bold text-slate-200">${escHtml(s.code)}</span>
                   <span class="font-bold text-sm text-white">${escHtml(s.name)}</span>
                   ${mixBadges}
                 </div>
                 <div class="text-[11px] text-slate-300 mt-0.5">${escHtml(s.sector)}・值 ${fmtNum(s.turnover, 1)} 億</div>
               </div>
-              <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct, isStockLimitUp(s))}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
             <div class="flex items-center justify-between text-xs pt-1 border-t border-white/10">
               <span class="text-amber-300 font-bold">${qb.length} 家合買 (≥${state.vipThreshold}張)</span>
@@ -2764,7 +2836,8 @@
 
       // 3. Active Broker Buy / Sell Tables
       const cur = state.brokers.find((b) => b.name === state.activeBrokerName) || { name: '--', url: '#', buy: [], sell: [] };
-      document.getElementById('activeBrokerExtLink').href = cur.url || 'https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a=9200&b=9268';
+      const curUrl = /^https?:\/\//i.test(String(cur.url || '').trim()) ? String(cur.url).trim() : 'https://fubon-ebrokerdj.fbs.com.tw/z/zg/zgb/zgb0.djhtm?a=9200&b=9268';
+      document.getElementById('activeBrokerExtLink').href = curUrl;
       document.getElementById('brokerBuyTitle').textContent = `${cur.name}・今日買超排行`;
       document.getElementById('brokerSellTitle').textContent = `${cur.name}・今日賣超排行`;
 
@@ -2775,10 +2848,11 @@
         return filtered.slice(0, 25).map((it) => {
           const st = stockMap[it.code];
           const pct = st ? st.changePct : null;
+          const sc = escHtml(it.code);
           return `
-            <tr class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer" data-open="${it.code}">
-              <td class="py-2 px-3"><span class="font-mono font-bold mr-1">${it.code}</span><span class="font-semibold">${escHtml(it.name)}</span></td>
-              <td class="py-2 px-2 text-right tabular-nums">${pct !== null ? `<span class="px-1.5 py-0.5 rounded font-bold ${badgeClass(pct)}">${fmtSigned(pct, 2)}%</span>` : '--'}</td>
+            <tr class="hover:bg-slate-100/80 dark:hover:bg-slate-800/60 cursor-pointer" data-open="${sc}">
+              <td class="py-2 px-3"><span class="font-mono font-bold mr-1">${sc}</span><span class="font-semibold">${escHtml(it.name)}</span></td>
+              <td class="py-2 px-2 text-right tabular-nums">${pct !== null ? `<span class="px-1.5 py-0.5 rounded font-bold ${badgeClass(pct, st ? isStockLimitUp(st) : null)}">${fmtSigned(pct, 2)}%</span>` : '--'}</td>
               <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.buy ?? it.buyK ?? 0))}</td>
               <td class="py-2 px-2 text-right tabular-nums text-slate-500 dark:text-slate-400">${fmtNum((it.sell ?? it.sellK ?? 0))}</td>
               <td class="py-2 px-3 text-right tabular-nums font-bold ${isBuy ? 'tw-up' : 'tw-down'}">${fmtSigned((it.net ?? it.netK ?? 0))}</td>
@@ -2800,26 +2874,31 @@
       const items = state.stocks.filter((s) => state.watchlist.includes(s.code));
       if (!items.length) { grid.innerHTML = ''; emptyEl.classList.remove('hidden'); return; }
       emptyEl.classList.add('hidden');
-      grid.innerHTML = items.map((s) => `
+      grid.innerHTML = items.map((s) => {
+        const sc = escHtml(s.code);
+        const instOk = s.instAvailable !== false;
+        const mgnOk = s.marginAvailable !== false;
+        return `
         <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 shadow-sm flex flex-col justify-between gap-3">
           <div>
             <div class="flex items-start justify-between gap-2">
-              <div><span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${escHtml(s.code)}</span> <span class="text-xs text-slate-400">${escHtml(s.sector)}</span><h3 class="text-base font-bold mt-1">${escHtml(s.name)}</h3></div>
-              <div class="text-right"><div class="text-lg font-bold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</div><span class="inline-flex px-2 py-0.5 rounded text-xs font-bold tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span></div>
+              <div><span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${sc}</span> <span class="text-xs text-slate-400">${escHtml(s.sector)}</span><h3 class="text-base font-bold mt-1">${escHtml(s.name)}</h3></div>
+              <div class="text-right"><div class="text-lg font-bold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</div><span class="inline-flex px-2 py-0.5 rounded text-xs font-bold tabular-nums ${badgeClass(s.changePct, isStockLimitUp(s))}">${fmtSigned(s.changePct, 2)}%</span></div>
             </div>
             <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
               <div><div class="text-[10px] text-slate-400">VIP分點</div><div class="font-bold tabular-nums mt-0.5 ${colorClass((s.vipNetLots ?? s.vipNetK ?? 0))}">${(s.vipNetLots ?? s.vipNetK ?? 0) ? fmtLots((s.vipNetLots ?? s.vipNetK ?? 0)) : '--'}</div></div>
-              <div><div class="text-[10px] text-slate-400">三大法人</div><div class="font-bold tabular-nums mt-0.5 ${colorClass(s.instTotal)}">${fmtSigned(s.instTotal)}</div></div>
-              <div><div class="text-[10px] text-slate-400">融資增減</div><div class="font-bold tabular-nums mt-0.5 ${colorClass(s.marginChg)}">${fmtSigned(s.marginChg)}</div></div>
+              <div><div class="text-[10px] text-slate-400">三大法人</div><div class="font-bold tabular-nums mt-0.5 ${instOk ? colorClass(s.instTotal) : 'text-slate-400'}">${instOk ? fmtSigned(s.instTotal) : 'N/A'}</div></div>
+              <div><div class="text-[10px] text-slate-400">融資增減</div><div class="font-bold tabular-nums mt-0.5 ${mgnOk ? colorClass(s.marginChg) : 'text-slate-400'}">${mgnOk ? fmtSigned(s.marginChg) : 'N/A'}</div></div>
             </div>
-            ${(state.notes[s.code] || '').trim() ? `<p class="mt-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 rounded-lg px-2.5 py-1.5 line-clamp-2">${state.notes[s.code].replace(/</g, '&lt;')}</p>` : ''}
+            ${(state.notes[s.code] || '').trim() ? `<p class="mt-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 rounded-lg px-2.5 py-1.5 line-clamp-2">${escHtml(state.notes[s.code])}</p>` : ''}
           </div>
           <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-            <button type="button" class="font-semibold text-rose-500 hover:underline" data-open="${s.code}">檢視詳情與分點</button>
-            <button type="button" class="text-slate-400 hover:text-rose-500" data-remove="${s.code}">移除</button>
+            <button type="button" class="font-semibold text-rose-500 hover:underline" data-open="${sc}">檢視詳情與分點</button>
+            <button type="button" class="text-slate-400 hover:text-rose-500" data-remove="${sc}">移除</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function openDetail(code) {
@@ -2840,7 +2919,7 @@
 
       const badge = document.getElementById('dChangeBadge');
       badge.textContent = `${fmtSigned(s.change, 2)} (${fmtSigned(s.changePct, 2)}%)`;
-      badge.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold tabular-nums ${badgeClass(s.changePct)}`;
+      badge.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold tabular-nums ${badgeClass(s.changePct, isStockLimitUp(s))}`;
       document.getElementById('dVolumeText').textContent = `量 ${fmtNum(s.volume)} 張・值 ${fmtNum(s.turnover, 1)} 億` + (s.volRatio ? `・量比 ${s.volRatio.toFixed(2)}x` : '');
 
       // v4.0 Advanced Chips/Fundamental Strip + K-Line Chart
@@ -2886,25 +2965,29 @@
       }
 
       const yahooSuffix = s.market === 'TPEx' ? 'TWO' : 'TW';
+      const encCode = encodeURIComponent(s.code);
+      const encMkt = encodeURIComponent(s.market || 'TWSE');
       document.getElementById('dBrokerLinks').innerHTML = [
-        ['玩股網・主力券商進出', `https://www.wantgoo.com/stock/${s.code}/major-investors/main-trend`],
-        ['玩股網・大戶籌碼集中', `https://www.wantgoo.com/stock/${s.code}/major-investors/concentration`],
-        ['Yahoo・分點買賣明細', `https://tw.stock.yahoo.com/quote/${s.code}.${yahooSuffix}/broker-trading`],
-        ['處置大師・處置風險預測', `https://attstock.tw/risk/${s.code}?market=${s.market}`],
-        ['Goodinfo・K線與籌碼', `https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID=${s.code}`],
-        ...(isEtf(s) ? [['Goodinfo・ETF歷年配息', `https://goodinfo.tw/tw/StockDividendPolicy.asp?STOCK_ID=${s.code}`]] : [])
-      ].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-rose-500"><span>${t}</span><span class="text-rose-500">↗</span></a>`).join('');
+        ['玩股網・主力券商進出', `https://www.wantgoo.com/stock/${encCode}/major-investors/main-trend`],
+        ['玩股網・大戶籌碼集中', `https://www.wantgoo.com/stock/${encCode}/major-investors/concentration`],
+        ['Yahoo・分點買賣明細', `https://tw.stock.yahoo.com/quote/${encCode}.${yahooSuffix}/broker-trading`],
+        ['處置大師・處置風險預測', `https://attstock.tw/risk/${encCode}?market=${encMkt}`],
+        ['Goodinfo・K線與籌碼', `https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID=${encCode}`],
+        ...(isEtf(s) ? [['Goodinfo・ETF歷年配息', `https://goodinfo.tw/tw/StockDividendPolicy.asp?STOCK_ID=${encCode}`]] : [])
+      ].map(([t, u]) => `<a href="${safeHttpUrl(u)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-rose-500"><span>${escHtml(t)}</span><span class="text-rose-500">↗</span></a>`).join('');
 
+      const instOk = s.instAvailable !== false;
       document.getElementById('dInstSummary').innerHTML = [
         ['外資及陸資', s.foreign], ['投信', s.trust], ['自營商', s.dealer], ['三大法人合計', s.instTotal, true]
-      ].map(([l, v, b]) => `<div class="flex justify-between ${b ? 'font-bold pt-1.5 border-t border-slate-200 dark:border-slate-800' : ''}"><span class="text-slate-500 dark:text-slate-400">${l}</span><span class="tabular-nums font-semibold ${colorClass(v)}">${fmtSigned(v)}</span></div>`).join('');
+      ].map(([l, v, b]) => `<div class="flex justify-between ${b ? 'font-bold pt-1.5 border-t border-slate-200 dark:border-slate-800' : ''}"><span class="text-slate-500 dark:text-slate-400">${l}</span><span class="tabular-nums font-semibold ${instOk ? colorClass(v) : 'text-slate-400'}">${instOk ? fmtSigned(v) : 'N/A'}</span></div>`).join('');
 
-      const ratio = s.marginBalance > 0 ? ((s.shortBalance / s.marginBalance) * 100).toFixed(1) + '%' : '--';
+      const mgnOk = s.marginAvailable !== false;
+      const ratio = mgnOk && s.marginBalance > 0 ? ((s.shortBalance / s.marginBalance) * 100).toFixed(1) + '%' : '--';
       document.getElementById('dMarginSummary').innerHTML = [
-        ['融資今日增減', fmtSigned(s.marginChg), colorClass(s.marginChg)],
-        ['融資餘額', fmtNum(s.marginBalance), ''],
-        ['融券今日增減', fmtSigned(s.shortChg), colorClass(s.shortChg)],
-        ['融券餘額 / 券資比', `${fmtNum(s.shortBalance)} (${ratio})`, '']
+        ['融資今日增減', mgnOk ? fmtSigned(s.marginChg) : 'N/A', mgnOk ? colorClass(s.marginChg) : 'text-slate-400'],
+        ['融資餘額', mgnOk ? fmtNum(s.marginBalance) : 'N/A', mgnOk ? '' : 'text-slate-400'],
+        ['融券今日增減', mgnOk ? fmtSigned(s.shortChg) : 'N/A', mgnOk ? colorClass(s.shortChg) : 'text-slate-400'],
+        ['融券餘額 / 券資比', mgnOk ? `${fmtNum(s.shortBalance)} (${ratio})` : 'N/A', mgnOk ? '' : 'text-slate-400']
       ].map(([l, t, c]) => `<div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">${l}</span><span class="tabular-nums font-semibold ${c}">${t}</span></div>`).join('');
 
       initDetailRiskCalc(s);
@@ -3264,9 +3347,9 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <input type="number" min="1" step="5" value="${wan}" data-combo-wan="${s.code}" class="w-16 px-2 py-1 rounded-lg text-right font-bold tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+              <input type="number" min="1" step="5" value="${wan}" data-combo-wan="${escHtml(s.code)}" class="w-16 px-2 py-1 rounded-lg text-right font-bold tabular-nums bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
               <span class="text-[10px] text-slate-400">萬</span>
-              <button type="button" data-combo-rm="${s.code}" class="p-1 text-slate-400 hover:text-rose-500" aria-label="移除">✕</button>
+              <button type="button" data-combo-rm="${escHtml(s.code)}" class="p-1 text-slate-400 hover:text-rose-500" aria-label="移除">✕</button>
             </div>
           </div>
         `;
@@ -3423,7 +3506,7 @@
       const yList = rows.filter((r) => r.info.activeYield > 0);
       const avgY = yList.length ? yList.reduce((a, r) => a + r.info.activeYield, 0) / yList.length : 0;
       document.getElementById('etfKpiAvgYield').textContent = `${avgY.toFixed(2)}%`;
-      document.getElementById('etfKpiPremWarn').textContent = `${rows.filter((r) => (Number(r.e.etfPremium) || 0) >= 1.5).length} 檔`;
+      document.getElementById('etfKpiPremWarn').textContent = `${rows.filter((r) => r.e.etfPremium != null && Number(r.e.etfPremium) >= 1.5).length} 檔`;
 
       const mfLabelMap = {
         ALL: '全部月份', UPCOMING: '官方預告／35日內即將除息',
@@ -3464,8 +3547,9 @@
       tbody.innerHTML = rows.slice(0, 180).map(({ e, info, lots }) => {
         const yPct = info.activeYield;
         const yRate = yPct / 100;
-        const prem = Number(e.etfPremium) || 0;
-        const premCls = prem >= 1.5 ? 'text-rose-500 font-bold' : prem <= -1.0 ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400';
+        const premAvail = e.etfNav != null && Number(e.etfNav) > 0 && e.etfPremium != null;
+        const prem = premAvail ? Number(e.etfPremium) : null;
+        const premCls = prem == null ? 'text-slate-400' : (prem >= 1.5 ? 'text-rose-500 font-bold' : prem <= -1.0 ? 'text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400');
         const freqBadge = info.freq === '月配'
           ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400'
           : info.freq === '雙月配'
@@ -3546,25 +3630,26 @@
         }
 
         const inCombo = comboSet.has(e.code);
+        const safeCode = escHtml(e.code);
         const altYieldTxt = useLast
           ? (info.trailingYield > 0 && Math.abs(info.trailingYield - yPct) >= 0.05 ? `年實 ${info.trailingYield.toFixed(1)}%` : '')
           : (info.estYield > 0 && Math.abs(info.estYield - yPct) >= 0.05 ? `估年 ${info.estYield.toFixed(1)}%` : '');
 
         return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${e.code}">
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${safeCode}">
             <td class="py-2.5 pl-3 pr-1 text-center">
-              <button type="button" data-combo-toggle="${e.code}" title="${inCombo ? '移出 12 個月現金流組合' : '加入 12 個月現金流組合'}" class="w-6 h-6 rounded-lg text-xs font-bold transition-all ${inCombo ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-indigo-500/20 hover:text-indigo-500'}">${inCombo ? '✓' : '+'}</button>
+              <button type="button" data-combo-toggle="${safeCode}" title="${inCombo ? '移出 12 個月現金流組合' : '加入 12 個月現金流組合'}" class="w-6 h-6 rounded-lg text-xs font-bold transition-all ${inCombo ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-indigo-500/20 hover:text-indigo-500'}">${inCombo ? '✓' : '+'}</button>
             </td>
             <td class="py-2.5 px-2">
               <div class="flex items-center gap-1.5">
-                <span class="font-mono text-xs font-bold">${e.code}</span>
+                <span class="font-mono text-xs font-bold">${safeCode}</span>
                 <span class="font-semibold">${escHtml(e.name)}</span>
               </div>
               <div class="text-[10px] text-slate-400">${e.market === 'TPEx' ? '上櫃' : '上市'}・量 ${fmtNum(e.volume)} 張</div>
             </td>
             <td class="py-2.5 px-2.5">
               <div class="flex items-center gap-1">
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${e.etfCategory || 'ETF'}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escHtml(e.etfCategory || 'ETF')}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${freqBadge}">${info.freq}${timesTxt}</span>
               </div>
               <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${monthsHtml}</div>
@@ -3572,7 +3657,7 @@
             <td class="py-2.5 px-2.5 text-right">${divColHtml}</td>
             <td class="py-2.5 px-2.5">${nextColHtml}</td>
             <td class="py-2.5 px-2.5 text-right font-semibold tabular-nums ${colorClass(e.changePct)}">${fmtNum(e.close, 2)}</td>
-            <td class="py-2.5 px-2.5 text-right tabular-nums text-xs ${premCls}">${e.etfNav > 0 ? fmtSigned(prem, 2) + '%' : '--'}</td>
+            <td class="py-2.5 px-2.5 text-right tabular-nums text-xs ${premCls}">${premAvail ? fmtSigned(prem, 2) + '%' : 'N/A'}</td>
             <td class="py-2.5 px-2.5 text-right tabular-nums">
               <div class="font-bold ${yPct >= 6 ? 'text-amber-500' : ''}">${yPct > 0 ? yPct.toFixed(2) + '%' : '--'}</div>
               ${altYieldTxt ? `<div class="text-[10px] text-slate-400">${altYieldTxt}</div>` : ''}
@@ -3612,10 +3697,11 @@
         `${s.etfCategory || 'ETF'}・${info.freq}${info.times > 0 ? `（一年 ${info.times} 次：${monthsStr}）` : ''}`;
 
       const navBadge = document.getElementById('dEtfNavBadge');
-      if (s.etfNav > 0) {
-        const prem = Number(s.etfPremium) || 0;
-        navBadge.textContent = `淨值 ${fmtNum(s.etfNav, 2)}｜折溢價 ${fmtSigned(prem, 2)}%`;
-        navBadge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${prem >= 1.5 ? 'bg-rose-500/20 text-rose-400' : prem <= -1 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`;
+      if (s.etfNav != null && Number(s.etfNav) > 0) {
+        const premAvail = s.etfPremium != null;
+        const prem = premAvail ? Number(s.etfPremium) : null;
+        navBadge.textContent = `淨值 ${fmtNum(s.etfNav, 2)}｜折溢價 ${premAvail ? fmtSigned(prem, 2) + '%' : 'N/A'}`;
+        navBadge.className = `text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums ${prem != null && prem >= 1.5 ? 'bg-rose-500/20 text-rose-400' : prem != null && prem <= -1 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`;
       } else {
         navBadge.textContent = '淨值 N/A';
         navBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-md tabular-nums bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
@@ -3781,7 +3867,7 @@
       if (sdSec) {
         const cur = sdSec.value || 'ALL';
         const secs = [...new Set(state.stocks.filter((s) => !isEtf(s) && s.sector).map((s) => s.sector))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-        sdSec.innerHTML = '<option value="ALL">全部產業</option>' + secs.map((sec) => `<option value="${sec}">${sec}</option>`).join('');
+        sdSec.innerHTML = '<option value="ALL">全部產業</option>' + secs.map((sec) => `<option value="${escHtml(sec)}">${escHtml(sec)}</option>`).join('');
         if ([...sdSec.options].some((o) => o.value === cur)) sdSec.value = cur;
       }
       updateHoldingCountBadges();
@@ -3844,7 +3930,10 @@
       const tag = document.getElementById('hAvgStockTag');
       if (s) {
         tag.classList.remove('hidden');
-        tag.textContent = `${s.code} ${s.name}・${isEtf(s) ? 'ETF (稅0.1%)' : '現股 (稅0.3%)'}・收盤 ${fmtNum(s.close, 2)}`;
+        const cUpper = String(s.code || '').trim().toUpperCase();
+        const isBondEtf = cUpper.startsWith('00') && cUpper.endsWith('B');
+        const taxTag = isBondEtf ? '債券ETF (免稅0%)' : (isEtf(s) ? 'ETF (稅0.1%)' : '現股 (稅0.3%)');
+        tag.textContent = `${s.code} ${s.name}・${taxTag}・收盤 ${fmtNum(s.close, 2)}`;
         if (autoUpdatePrice) {
           document.getElementById('hNowPrice').value = s.close;
           if (!document.getElementById('hCustomBuyToggle').checked) {
@@ -4022,14 +4111,15 @@
           tBox.innerHTML = `<div class="text-emerald-600 dark:text-emerald-400 font-semibold">✅ 你目前沒有套牢（現價 ${fmtNum(nowPrice, 2)} ≥ 成本 ${fmtNum(costPrice, 2)}），不需攤平！若想試算「加碼拉高均價」，請使用右側順向試算。</div>`;
         }
       } else if (targetAvg <= effBuyPrice) {
-        const near1 = effBuyPrice * 1.01;
+        const near1 = Math.min(effBuyPrice * 1.01, (effBuyPrice + effCostPrice) / 2);
+        const nearPct = ((near1 / effBuyPrice) - 1) * 100;
         const qNear1 = shares * (effCostPrice - near1) / (near1 - effBuyPrice);
         const cNear1 = qNear1 * buyPrice * (1 + fees.buyFee);
         tBox.innerHTML = `
           <div class="space-y-1.5 text-sky-700 dark:text-sky-300">
             <div class="font-bold">💡 數學小提醒：無法用有限資金把均價剛好攤到 ${fmtNum(effBuyPrice, 2)} 元</div>
             <p class="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">因為你原本已持有 <strong>${(shares / 1000).toFixed(2)} 張（成本 ${fmtNum(costPrice, 2)} 元）</strong>，用 ${fmtNum(buyPrice, 2)} 元加碼時，均價只會<strong>無限接近 ${fmtNum(effBuyPrice, 2)} 元</strong>。</p>
-            <p class="text-[11px] text-amber-600 dark:text-amber-300">舉例：若只壓到貼近現價 <strong>+1%（${fmtNum(near1, 2)} 元）</strong>，就需要再投入約 <strong>${(cNear1 / 10000).toFixed(1)} 萬元（${(qNear1 / 1000).toFixed(1)} 張）</strong>。建議點上方 <strong>+2%～+5%</strong> 或 <strong>虧損減半</strong> 設定務實目標。</p>
+            <p class="text-[11px] text-amber-600 dark:text-amber-300">舉例：若只壓到貼近現價 <strong>+${nearPct.toFixed(nearPct < 1 ? 2 : 1)}%（${fmtNum(near1, 2)} 元）</strong>，就需要再投入約 <strong>${(cNear1 / 10000).toFixed(1)} 萬元（${(qNear1 / 1000).toFixed(1)} 張）</strong>。建議點上方 <strong>+2%～+5%</strong> 或 <strong>虧損減半</strong> 設定務實目標。</p>
           </div>`;
       } else if (targetAvg >= effCostPrice) {
         tBox.innerHTML = `<div class="text-slate-500 dark:text-slate-400">目標均價（${fmtNum(targetAvg, 2)} 元）已高於或等於目前成本（${fmtNum(effCostPrice, 2)} 元），請調低目標均價或點上方快速按鈕。</div>`;
@@ -4279,10 +4369,11 @@
           colC = `$${fmtNum(tMo)}`;
           colDrip = `${Math.round((needCap * Math.pow(1 + yRate, 10)) / 10000).toLocaleString('zh-TW')} 萬`;
         }
+        const safeCode = escHtml(s.code);
         return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${s.code}">
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${safeCode}">
             <td class="py-2.5 pl-4 pr-2">
-              <span class="font-mono text-xs font-bold mr-1">${s.code}</span>
+              <span class="font-mono text-xs font-bold mr-1">${safeCode}</span>
               <span class="font-semibold">${escHtml(s.name)}</span>
             </td>
             <td class="py-2.5 px-2 text-xs text-slate-500 dark:text-slate-400">${escHtml(s.sector || '--')}</td>
@@ -4297,7 +4388,7 @@
             <td class="py-2.5 px-2 text-right tabular-nums font-bold text-amber-500">${colC}</td>
             <td class="py-2.5 px-2 text-right tabular-nums font-semibold text-emerald-500">${colDrip}</td>
             <td class="py-2.5 pl-2 pr-4 text-right">
-              <button type="button" data-sd-avg="${s.code}" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">攤平</button>
+              <button type="button" data-sd-avg="${safeCode}" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">攤平</button>
             </td>
           </tr>
         `;
@@ -4327,10 +4418,10 @@
       grid.innerHTML = state.holdings.map((h) => {
         const s = state.stocks.find((x) => x.code === h.code);
         const name = s ? s.name : (h.name || '未在今日清單');
-        const nowPx = s ? Number(s.close) : (Number(h.lastKnownPrice) || Number(h.cost));
         const yPct = s ? (Number(s.yield) || 0) : 0;
         const shares = Math.max(1, Number(h.shares) || 0);
         const costPx = Math.max(0.01, Number(h.cost) || 0);
+        const nowPx = Math.max(0.01, s ? Number(s.close) : (Number(h.lastKnownPrice) || costPx));
         const divRcv = Math.max(0, Number(h.divRcv) || 0);
 
         const cSum = shares * costPx;
@@ -4615,7 +4706,13 @@
           for (let i = 1; i < rows.length - 1; i++) {
             const pc = Number(rows[i - 1].close);
             const cc = Number(rows[i].close);
-            if (pc > 0 && cc > 0) rows[i].pct = Number((((cc - pc) / pc) * 100).toFixed(2));
+            if (pc > 0 && cc > 0) {
+              const rawPct = Number((((cc - pc) / pc) * 100).toFixed(2));
+              const storedPct = Number(rows[i].pct);
+              if (storedPct > 0.5 && rawPct < -0.5 && Math.abs(storedPct + rawPct) <= 0.35) {
+                rows[i].pct = rawPct;
+              }
+            }
           }
           return { bars: rows, isDemo: false };
         }
@@ -4710,12 +4807,12 @@
         if (diff > 0) avgG += diff; else avgL -= diff;
       }
       avgG /= period; avgL /= period;
-      out.push({ time: bars[period].time, value: avgL === 0 ? 100 : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
+      out.push({ time: bars[period].time, value: avgL === 0 ? (avgG === 0 ? 50 : 100) : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
       for (let i = period + 1; i < bars.length; i++) {
         const diff = bars[i].close - bars[i - 1].close;
         avgG = (avgG * (period - 1) + Math.max(diff, 0)) / period;
         avgL = (avgL * (period - 1) + Math.max(-diff, 0)) / period;
-        out.push({ time: bars[i].time, value: avgL === 0 ? 100 : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
+        out.push({ time: bars[i].time, value: avgL === 0 ? (avgG === 0 ? 50 : 100) : Number((100 - 100 / (1 + avgG / avgL)).toFixed(1)) });
       }
       return out;
     }
@@ -4760,7 +4857,7 @@
 
       syncKlineButtons();
       const tvMarket = s.market === 'TPEx' ? 'TPEX' : 'TWSE';
-      if (tvLink) tvLink.href = `https://tw.tradingview.com/symbols/${tvMarket}-${s.code}/`;
+      if (tvLink) tvLink.href = `https://tw.tradingview.com/symbols/${tvMarket}-${encodeURIComponent(s.code)}/`;
 
       if (!state.historyCache && isHostedEnv()) {
         statusEl.textContent = '載入歷史日K中...';
@@ -4777,7 +4874,7 @@
         statusEl.textContent = `示範 ${bars.length} 日K（上線回補後顯示真實日K）`;
         statusEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 font-semibold';
       } else if (bars.length < 5) {
-        statusEl.textContent = `真實累積 ${bars.length} 日（可到 Actions 選 backfill_days=60 一鍵補滿）`;
+        statusEl.textContent = `真實累積 ${bars.length} 日（隨交易日自動累積完整日K）`;
         statusEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 font-semibold';
       } else {
         statusEl.textContent = `真實 ${bars.length} 日K（${bars[0].time.slice(5)}～${bars[bars.length - 1].time.slice(5)}）`;
@@ -4811,7 +4908,7 @@
       if (lastVal(kd.ks) != null) indItems.push(`<span>K9: <strong>${lastVal(kd.ks)}</strong> / D9: <strong>${lastVal(kd.ds)}</strong></span>`);
       if (lastVal(rsi) != null) indItems.push(`<span>RSI14: <strong>${lastVal(rsi)}</strong></span>`);
       if (lastVal(macd.hist) != null) indItems.push(`<span>MACD柱: <strong class="${colorClass(lastVal(macd.hist))}">${fmtSigned(lastVal(macd.hist), 2)}</strong></span>`);
-      stripEl.innerHTML = indItems.length ? indItems.join('') : '<span>累積更多交易日（或執行 Actions 回補 60 日）後自動顯示完整均線、KD、MACD、RSI。</span>';
+      stripEl.innerHTML = indItems.length ? indItems.join('') : '<span>累積更多交易日後自動顯示完整均線、KD、MACD、RSI。</span>';
 
       if (!window.LightweightCharts || bars.length === 0) {
         mainBox.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 px-4 text-center">K 線圖庫載入中或網路離線，請點右上角「TradingView 完整圖 ↗」檢視。</div>';
@@ -4855,10 +4952,22 @@
 
       if (state.kOverlays.flags) {
         const markers = [];
+        const etfFlag = isEtf(s);
         bars.forEach((b, idx) => {
           const prevC = idx > 0 ? Number(bars[idx - 1].close) : 0;
-          const effPct = (idx === bars.length - 1) ? Number(b.pct) : (prevC > 0 ? ((b.close - prevC) / prevC) * 100 : Number(b.pct));
-          if (effPct >= 9.45 && effPct <= 11.5 && b.close >= b.open * 0.999) {
+          const bPct = Number(b.pct);
+          let refC = prevC;
+          if (idx === bars.length - 1 && Number(s.close) > 0 && Number(s.close) - Number(s.change || 0) > 0) {
+            refC = Number(s.close) - Number(s.change || 0);
+          } else if (prevC > 0 && b.close > 0 && !Number.isNaN(bPct) && bPct > -99) {
+            const rawPct = ((b.close - prevC) / prevC) * 100;
+            if (Math.abs(bPct - rawPct) > 1.0) refC = Number((b.close / (1 + bPct / 100)).toFixed(2));
+          }
+          const effPct = !Number.isNaN(bPct) ? bPct : (refC > 0 ? ((b.close - refC) / refC) * 100 : 0);
+          const hitLu = (idx === bars.length - 1 && s.isLimitUp != null)
+            ? Boolean(s.isLimitUp)
+            : isTwLimitUpPrice(Number(b.close), refC, effPct, etfFlag);
+          if (hitLu) {
             markers.push({ time: b.time, position: 'aboveBar', color: '#e11d48', shape: 'arrowDown', text: '漲停' });
           }
           if (b.vip >= state.vipThreshold) {
@@ -4957,7 +5066,7 @@
           <div class="text-[9px] text-slate-400 tabular-nums">${s.holders ? `股東 ${fmtNum(s.holders)} (${hChg ? fmtSigned(hChg) : '首週'})` : '每週六自動更新'}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-2.5">
-          <div class="text-[10px] text-slate-400">月營收年增 ${s.revYm ? `(${s.revYm.slice(5)}月)` : ''}</div>
+          <div class="text-[10px] text-slate-400">月營收年增 ${s.revYm ? `(${escHtml(String(s.revYm).slice(5))}月)` : ''}</div>
           <div class="text-sm font-bold tabular-nums mt-0.5 ${s.revYoy != null && s.revYm ? colorClass(s.revYoy) : ''}">${revYoy}</div>
           <div class="text-[9px] text-slate-400 tabular-nums">${revMom}</div>
         </div>
@@ -4985,10 +5094,10 @@
           .slice(0, 8);
         document.getElementById('vip5dBadge').textContent = `${top5d.length} 檔`;
         grid.innerHTML = top5d.length ? top5d.map((s) => `
-          <div data-open="${s.code}" class="cursor-pointer rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500/50 p-3 transition-all">
+          <div data-open="${escHtml(s.code)}" class="cursor-pointer rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500/50 p-3 transition-all">
             <div class="flex items-center justify-between gap-1">
               <div class="font-bold text-xs truncate"><span class="font-mono mr-1">${escHtml(s.code)}</span>${escHtml(s.name)}</div>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${badgeClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${badgeClass(s.changePct, isStockLimitUp(s))}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
             <div class="mt-2 flex items-baseline justify-between text-xs tabular-nums">
               <span class="text-[10px] text-slate-400">${s.vipStreak >= 2 ? `連買 ${s.vipStreak} 日` : '近5日累計'}</span>
@@ -5032,7 +5141,7 @@
     function getCurrentTradeDateIso() {
       const td = state.meta && state.meta.trade_date;
       if (td && /^\d{4}-\d{2}-\d{2}$/.test(td)) return td;
-      return new Date().toISOString().slice(0, 10);
+      return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     }
 
     function getCurrentStrategyLabel() {
@@ -5042,7 +5151,7 @@
 
     // v7.1 Unified Taiwan Trade Cost Engine (SC-D3: shared by Paper Trading & Journal)
     function calcTwTradeCost({ buyVal = 0, sellVal = 0, code = '', isEtfFlag = null, isDayTrade = false, discount = 0.28, minFee = 1 } = {}) {
-      const cStr = String(code || '').toUpperCase();
+      const cStr = String(code || '').trim().toUpperCase();
       const isBond = cStr.startsWith('00') && cStr.endsWith('B');
       const isEtfCode = isEtfFlag != null ? Boolean(isEtfFlag) : cStr.startsWith('00');
       const fRate = 0.001425 * discount;
@@ -5112,7 +5221,8 @@
         o.entryDate = b1.time;
         o.filled = true;
         const refC = Number(o.signalClose) || b1.open;
-        if (refC > 0 && b1.open >= refC * 1.094 && Math.abs(b1.high - b1.low) <= b1.open * 0.0025) {
+        const openPct = refC > 0 ? ((b1.open - refC) / refC) * 100 : 0;
+        if (refC > 0 && isTwLimitUpPrice(b1.open, refC, openPct, !!o.isEtf) && Math.abs(b1.high - b1.low) <= 1e-6) {
           o.lockedWarning = true;
         }
         mutated = true;
@@ -5533,7 +5643,7 @@
       const sh = Number(o.shares) || 1000;
       if (exitPx <= 0 || entryPx <= 0) return;
       const cost = entryPx * sh, val = exitPx * sh;
-      const fee = computePaperFee(cost, val, !!o.isEtf, state.paper.withFee !== false);
+      const fee = computePaperFee(cost, val, !!o.isEtf, state.paper.withFee !== false, o.code);
       const net = val - cost - fee;
       const pct = (net / cost) * 100;
       const el = document.getElementById('psmPreviewPnl');
@@ -6025,17 +6135,20 @@
         else missing.push(c);
       });
       members.sort((a, b) => (Number(b.changePct) || 0) - (Number(a.changePct) || 0));
-      let tv = 0, pctSum = 0, lu = 0, inst = 0;
+      let tv = 0, pctSum = 0, lu = 0, inst = 0, instAvailCnt = 0;
       members.forEach((s) => {
         tv += Math.max(0, Number(s.turnover) || 0);
         pctSum += Number(s.changePct) || 0;
-        if ((Number(s.changePct) || 0) >= 9.45) lu += 1;
-        inst += Number(s.instTotal) || 0;
+        if (isStockLimitUp(s)) lu += 1;
+        if (s.instAvailable !== false) {
+          inst += Number(s.instTotal) || 0;
+          instAvailCnt += 1;
+        }
       });
       const avg = members.length ? pctSum / members.length : 0;
       const share = grandTurn > 0 ? (tv / grandTurn) * 100 : 0;
       const leader = members[0] || null;
-      return { grp, members, missing, n: members.length, totalCodes: grp.codes.length, tv, avg, share, lu, inst, leader };
+      return { grp, members, missing, n: members.length, totalCodes: grp.codes.length, tv, avg, share, lu, inst, instAvailCnt, leader };
     }
 
     function heatBgClass(avg, isSelected = false) {
@@ -6098,17 +6211,20 @@
       document.getElementById('gdpCatBadge').textContent = grp.isCustom ? '★ 自訂族群' : (grp.cat === 'group' ? '🏢 集團股' : '🔥 熱門題材');
       document.getElementById('gdpTitle').textContent = grp.name;
       const statsEl = document.getElementById('gdpStats');
-      statsEl.innerHTML = `<span class="${colorClass(m.avg)}">${fmtSigned(m.avg, 2)}%</span> · <span class="text-slate-600 dark:text-slate-300">值 ${fmtNum(m.tv, 1)} 億（${m.share.toFixed(1)}%）</span>${m.lu ? ` · <span class="text-rose-500">${m.lu} 漲停</span>` : ''} · <span class="${colorClass(m.inst)}">法人 ${fmtLots(m.inst)}</span>`;
+      const instStatsHtml = (m.n > 0 && m.instAvailCnt === 0)
+        ? '<span class="text-slate-400">法人 N/A</span>'
+        : `<span class="${colorClass(m.inst)}">法人 ${fmtLots(m.inst)}</span>`;
+      statsEl.innerHTML = `<span class="${colorClass(m.avg)}">${fmtSigned(m.avg, 2)}%</span> · <span class="text-slate-600 dark:text-slate-300">值 ${fmtNum(m.tv, 1)} 億（${m.share.toFixed(1)}%）</span>${m.lu ? ` · <span class="text-rose-500">${m.lu} 漲停</span>` : ''} · ${instStatsHtml}`;
       document.getElementById('gdpDesc').textContent = grp.desc || `共收錄 ${m.totalCodes} 檔代號（目前行情載入 ${m.n} 檔）`;
       document.getElementById('gdpEditBtn').classList.toggle('hidden', !grp.isCustom);
       document.getElementById('gdpCloneBtn').classList.toggle('hidden', !!grp.isCustom);
 
       const grid = document.getElementById('gdpMembersGrid');
       if (!m.members.length) {
-        grid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">目前示範資料集未包含此族群個股；上傳 GitHub Pages 載入每日 2,300+ 檔真實盤後資料後將自動顯示完整行情。</div>`;
+        grid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-slate-400">目前示範資料集未包含此族群個股；部署並載入每日盤後全市場資料後將自動顯示完整行情。</div>`;
       } else {
         grid.innerHTML = m.members.map((s) => {
-          const isLu = (Number(s.changePct) || 0) >= 9.45;
+          const isLu = isStockLimitUp(s);
           const starred = state.watchlist.includes(s.code);
           return `
             <div data-gdp-open="${escV55(s.code)}" class="cursor-pointer rounded-xl border ${isLu ? 'border-rose-500/60 bg-rose-500/10' : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900'} px-3 py-2 flex items-center justify-between gap-2 hover:border-indigo-400/70 transition-colors">
@@ -6119,7 +6235,7 @@
                   ${isLu ? '<span class="px-1 py-0.2 rounded text-[9px] font-bold bg-rose-600 text-white shrink-0">漲停</span>' : ''}
                   ${starred ? '<span class="text-amber-400 text-[10px]" title="已在自選">★</span>' : ''}
                 </div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">收 ${fmtNum(s.close, 2)} · 值 ${fmtNum(s.turnover, 1)}億 · 法人 ${fmtLots(s.instTotal)}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">收 ${fmtNum(s.close, 2)} · 值 ${fmtNum(s.turnover, 1)}億 · 法人 ${s.instAvailable === false ? 'N/A' : fmtLots(s.instTotal)}</div>
               </div>
               <span class="text-xs font-extrabold tabular-nums shrink-0 ${colorClass(s.changePct)}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
@@ -6169,7 +6285,7 @@
         const tagCls = g.isCustom ? 'bg-amber-500/15 text-amber-500' : (g.cat === 'group' ? 'bg-sky-500/15 text-sky-500' : 'bg-rose-500/15 text-rose-500');
         const chips = m.members.map((sib) => {
           const isSelf = sib.code === s.code;
-          const isLu = (Number(sib.changePct) || 0) >= 9.45;
+          const isLu = isStockLimitUp(sib);
           return `
             <button type="button" data-peer-open="${escV55(sib.code)}" class="px-2 py-1 rounded-lg border text-[11px] flex items-center gap-1.5 transition-all ${isSelf ? 'border-indigo-500 bg-indigo-500/15 font-bold ring-1 ring-indigo-500/40' : isLu ? 'border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400'}">
               <span class="font-mono font-semibold">${escV55(sib.code)}</span>
@@ -6625,14 +6741,15 @@
       if (!state.customPresets.length) { bar.innerHTML = ''; return; }
       bar.innerHTML = state.customPresets.map((cp) => {
         const active = state.activePreset === `custom_${cp.id}`;
-        const safeName = String(cp.name || '').replace(/</g, '&lt;');
+        const safeName = escHtml(cp.name || '');
+        const safeId = escHtml(cp.id || '');
         const cls = active
           ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
           : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/20';
         return `
           <span class="inline-flex items-center rounded-full border text-xs font-semibold transition-all ${cls}">
-            <button type="button" data-cpreset-apply="${cp.id}" class="pl-2.5 pr-1.5 py-1">★ ${safeName}</button>
-            <button type="button" data-cpreset-del="${cp.id}" class="pr-2 pl-0.5 py-1 opacity-70 hover:opacity-100" title="刪除此自訂策略" aria-label="刪除">×</button>
+            <button type="button" data-cpreset-apply="${safeId}" class="pl-2.5 pr-1.5 py-1">★ ${safeName}</button>
+            <button type="button" data-cpreset-del="${safeId}" class="pr-2 pl-0.5 py-1 opacity-70 hover:opacity-100" title="刪除此自訂策略" aria-label="刪除">×</button>
           </span>
         `;
       }).join('');
@@ -6734,15 +6851,15 @@
     // ---- Feature 4: Market Breadth & Sentiment Traffic Light ----
     function computeMarketMood() {
       const list = state.stocks.filter((s) => !isEtf(s));
-      if (!list.length) return { score: 50, label: '中性', tone: 'amber', advice: '資料載入中', up: 0, down: 0, flat: 0, lu: 0, ld: 0, above5Pct: 0, instSum: 0, mgnSum: 0, twseTurn: 0, tpexTurn: 0 };
-      let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, instSum = 0, mgnSum = 0, twseTurn = 0, tpexTurn = 0;
+      if (!list.length) return { score: 50, label: '中性', tone: 'amber', advice: '資料載入中', up: 0, down: 0, flat: 0, lu: 0, ld: 0, above5Pct: 0, instSum: 0, mgnSum: 0, instAvailCnt: 0, mgnAvailCnt: 0, twseTurn: 0, tpexTurn: 0 };
+      let up = 0, down = 0, flat = 0, lu = 0, ld = 0, above5 = 0, instSum = 0, mgnSum = 0, instAvailCnt = 0, mgnAvailCnt = 0, twseTurn = 0, tpexTurn = 0;
       list.forEach((s) => {
         if (s.changePct > 0) up++; else if (s.changePct < 0) down++; else flat++;
-        if (s.isLimitUp === true || (s.isLimitUp == null && s.changePct >= 9.5)) lu++;
+        if (isStockLimitUp(s)) lu++;
         if (s.changePct <= -9.5) ld++;
         if (s.aboveMa5) above5++;
-        instSum += Number(s.instTotal) || 0;
-        mgnSum += Number(s.marginChg) || 0;
+        if (s.instAvailable !== false) { instSum += Number(s.instTotal) || 0; instAvailCnt++; }
+        if (s.marginAvailable !== false) { mgnSum += Number(s.marginChg) || 0; mgnAvailCnt++; }
         if (s.market === 'TPEx') tpexTurn += Number(s.turnover) || 0; else twseTurn += Number(s.turnover) || 0;
       });
       const n = list.length;
@@ -6767,7 +6884,7 @@
       else if (score <= 32) { label = '❄️ 偏空警戒'; tone = 'emerald'; advice = '下跌家數多、動能偏弱，建議降低部位或觀望，鎖漲停容易隔日開低。（規則式廣度指標）'; }
       else if (score <= 43) { label = '保守防守'; tone = 'emerald_soft'; advice = '盤勢偏弱整理，控管單筆風險 ≤1～1.5%，嚴格執行停損紀律。（規則式廣度指標）'; }
 
-      return { score, label, tone, advice, up, down, flat, lu, ld, above5Pct: above5Ratio * 100, instSum, mgnSum, twseTurn, tpexTurn, n, fPts };
+      return { score, label, tone, advice, up, down, flat, lu, ld, above5Pct: above5Ratio * 100, instSum, mgnSum, instAvailCnt, mgnAvailCnt, twseTurn, tpexTurn, n, fPts };
     }
 
     function renderMarketMoodMini() {
@@ -6810,6 +6927,9 @@
         : '';
 
       const adr = m.down > 0 ? (m.up / m.down).toFixed(2) : (m.up > 0 ? '∞' : '--');
+      const instAvail = m.instAvailCnt > 0;
+      const mgnAvail = m.mgnAvailCnt > 0;
+      const mgnHint = !mgnAvail ? '融資融券尚未公布' : (m.mgnSum < 0 ? '融資退、籌碼沉澱' : m.mgnSum > 0 ? '融資增、留意浮額' : '融資持平');
       kpi.innerHTML = `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
           <div class="flex justify-between text-[10px] text-slate-400"><span>漲跌家數比 (ADR)</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.adr : '--'}/35分</span></div>
@@ -6828,13 +6948,13 @@
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
           <div class="flex justify-between text-[10px] text-slate-400"><span>三大法人合計</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.inst : '--'}/15分</span></div>
-          <div class="text-base font-bold tabular-nums mt-0.5 ${colorClass(m.instSum)}">${fmtSigned(m.instSum)} 張</div>
-          <div class="text-[10px] text-slate-400">全市場普通股（權重 15%）</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 ${instAvail ? colorClass(m.instSum) : 'text-slate-400'}">${instAvail ? fmtSigned(m.instSum) + ' 張' : 'N/A'}</div>
+          <div class="text-[10px] text-slate-400">${instAvail ? '全市場普通股（權重 15%）' : '三大法人尚未公布（15%）'}</div>
         </div>
         <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 p-3">
           <div class="flex justify-between text-[10px] text-slate-400"><span>全市場融資增減</span><span class="tabular-nums font-semibold text-indigo-500 dark:text-indigo-300">${m.fPts ? m.fPts.mgn : '--'}/5分</span></div>
-          <div class="text-base font-bold tabular-nums mt-0.5 ${colorClass(m.mgnSum)}">${fmtSigned(m.mgnSum)} 張</div>
-          <div class="text-[10px] text-slate-400">${m.mgnSum < 0 ? '融資退、籌碼沉澱' : '融資增、留意浮額'}（5%）</div>
+          <div class="text-base font-bold tabular-nums mt-0.5 ${mgnAvail ? colorClass(m.mgnSum) : 'text-slate-400'}">${mgnAvail ? fmtSigned(m.mgnSum) + ' 張' : 'N/A'}</div>
+          <div class="text-[10px] text-slate-400">${mgnHint}（5%）</div>
         </div>
       `;
     }
@@ -6857,7 +6977,7 @@
               const tag = info.nextConfirmed ? '已預告' : '推估';
               alerts.push(`📅 <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> <strong>${info.daysUntilEx === 0 ? '今日' : `${info.daysUntilEx} 天後`}除息</strong>（${shortMd(info.nextEx)}・${tag}｜最後買進 ${shortMd(info.nextLb)}${estCash > 0 ? `｜依庫存預估可領 <strong>$${fmtNum(estCash)}</strong>` : ''}）。`);
             }
-            if ((Number(s.etfPremium) || 0) >= 1.5) {
+            if (s.etfPremium != null && Number(s.etfPremium) >= 1.5) {
               alerts.push(`🔺 <strong>${escHtml(s.code)} ${escHtml(s.name)}</strong> 目前溢價 <strong>+${Number(s.etfPremium).toFixed(2)}%</strong>，若要加碼攤平建議等溢價收斂。`);
             }
           }
@@ -6906,7 +7026,7 @@
       const s = state.stocks.find((x) => x.code === t.code);
       const isClosed = t.exit != null && Number(t.exit) > 0;
       const exitPx = isClosed ? Number(t.exit) : (s ? Number(s.close) : Number(t.entry));
-      const shares = Math.max(1, (Number(t.lots) || 0) * 1000);
+      const shares = Math.max(1, Math.round((Number(t.lots) || 0) * 1000));
       const buyVal = shares * Number(t.entry);
       const sellVal = shares * exitPx;
       const fee = withFee ? calcTwTradeCost({ buyVal, sellVal, code: t.code }).total : 0;
@@ -6923,7 +7043,7 @@
 
       const curMo = moSel.value || 'ALL';
       const months = [...new Set(state.journal.map((t) => (t.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
-      moSel.innerHTML = '<option value="ALL">全部月份</option>' + months.map((m) => `<option value="${m}">${m}</option>`).join('');
+      moSel.innerHTML = '<option value="ALL">全部月份</option>' + months.map((m) => `<option value="${escHtml(m)}">${escHtml(m)}</option>`).join('');
       if ([...moSel.options].some((o) => o.value === curMo)) moSel.value = curMo;
 
       const withFee = document.getElementById('tjWithFee')?.checked ?? true;
@@ -6971,10 +7091,11 @@
           openCnt++;
           openPnl += res.pnl;
         }
-        const safeMemo = String(t.memo || '').replace(/</g, '&lt;');
+        const safeMemo = escHtml(t.memo || '');
+        const safeId = escHtml(t.id || '');
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <td class="py-2 pl-4 pr-2 tabular-nums text-slate-500">${t.date || '--'}</td>
+            <td class="py-2 pl-4 pr-2 tabular-nums text-slate-500">${escHtml(t.date || '--')}</td>
             <td class="py-2 px-2 font-semibold cursor-pointer hover:text-rose-500" data-open="${escHtml(t.code)}"><span class="font-mono mr-1">${escHtml(t.code)}</span>${escHtml(res.name)}</td>
             <td class="py-2 px-2"><span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold">${escHtml(t.strat || '其他')}</span></td>
             <td class="py-2 px-2 text-right tabular-nums">${Number(t.lots) < 1 ? `${fmtNum(Math.round(Number(t.lots) * 1000))}股` : `${fmtNum(t.lots, Number(t.lots) % 1 === 0 ? 0 : 2)}張`}</td>
@@ -6983,8 +7104,8 @@
             <td class="py-2 px-2 text-right tabular-nums font-bold ${colorClass(res.pnl)}">${res.pnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(res.pnl)))} <span class="text-[10px] opacity-80">(${fmtSigned(res.roi, 1)}%)</span></td>
             <td class="py-2 px-2 text-slate-500 dark:text-slate-400 max-w-[180px] truncate" title="${safeMemo}">${safeMemo || '--'}</td>
             <td class="py-2 pl-2 pr-4 text-right space-x-1">
-              ${!res.isClosed ? `<button type="button" data-tj-close="${t.id}" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 font-semibold text-[10px]">平倉</button>` : ''}
-              <button type="button" data-tj-del="${t.id}" class="text-slate-400 hover:text-rose-500 text-[10px]">刪除</button>
+              ${!res.isClosed ? `<button type="button" data-tj-close="${safeId}" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 font-semibold text-[10px]">平倉</button>` : ''}
+              <button type="button" data-tj-del="${safeId}" class="text-slate-400 hover:text-rose-500 text-[10px]">刪除</button>
             </td>
           </tr>
         `;
@@ -7014,7 +7135,7 @@
       document.getElementById('tjKpiBestStrat').textContent = stratArr.length ? `最佳：${stratArr[0].k} (${stratArr[0].pnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(stratArr[0].pnl)))})` : '尚無平倉策略';
       document.getElementById('tjStratBody').innerHTML = stratArr.length ? stratArr.map((st) => `
         <tr>
-          <td class="py-1.5 pl-3 pr-2 font-semibold">${st.k}</td>
+          <td class="py-1.5 pl-3 pr-2 font-semibold">${escHtml(st.k)}</td>
           <td class="py-1.5 px-2 text-right tabular-nums">${st.n}</td>
           <td class="py-1.5 px-2 text-right tabular-nums">${((st.w / st.n) * 100).toFixed(0)}%</td>
           <td class="py-1.5 pl-2 pr-3 text-right tabular-nums font-bold ${colorClass(st.pnl)}">${st.pnl >= 0 ? '+' : '-'}$${fmtNum(Math.round(Math.abs(st.pnl)))}</td>
@@ -7153,11 +7274,12 @@
 
       const yahooSuffix = s.market === 'TPEx' ? 'TWO' : 'TW';
       const gq = encodeURIComponent(`${s.code} ${s.name}`);
+      const encCode = encodeURIComponent(s.code);
       extEl.innerHTML = [
-        ['Yahoo 個股新聞', `https://tw.stock.yahoo.com/quote/${s.code}.${yahooSuffix}/news`],
+        ['Yahoo 個股新聞', `https://tw.stock.yahoo.com/quote/${encCode}.${yahooSuffix}/news`],
         ['Google 新聞搜尋', `https://news.google.com/search?q=${gq}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`],
         ['公開資訊觀測站重訊', `https://mops.twse.com.tw/mops/#/web/t05st01`]
-      ].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 font-semibold">${t} ↗</a>`).join('');
+      ].map(([t, u]) => `<a href="${safeHttpUrl(u)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 font-semibold">${escHtml(t)} ↗</a>`).join('');
 
       listEl.innerHTML = '<div class="text-slate-400 text-[11px] py-2">載入近 7 日重訊與新聞...</div>';
       const nd = await loadNewsData(false);
@@ -7216,7 +7338,7 @@
       const q = (document.getElementById('newsHubSearch').value || '').trim().toLowerCase();
       const tagF = document.getElementById('newsHubTagFilter').value;
       const mySet = new Set([...state.watchlist, ...state.holdings.map((h) => h.code), ...state.etfCombo.map((c) => c.code)]);
-      const luSet = new Set(state.stocks.filter((s) => s.changePct >= 9.5).map((s) => s.code));
+      const luSet = new Set(state.stocks.filter((s) => isStockLimitUp(s)).map((s) => s.code));
 
       let all = [...(nd.mops || []), ...(nd.rss || [])];
       if (f === 'mops') all = all.filter((x) => x.kind === 'mops');
@@ -7326,9 +7448,13 @@
     function exportCsv(rows, filename) {
       if (!rows.length) { showToast('無可匯出資料', 'error'); return; }
       const headers = ['代號', '名稱', '市場', '產業', '收盤', '漲跌幅(%)', '成交值(億)', '量比', 'VIP分點數', 'VIP淨買賣(張)', '三大法人(張)', '融資增減(張)', '融資餘額(張)'];
+      const csvStr = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const lines = [headers.join(',')].concat(rows.map((s) => [
-        s.code, `"${s.name}"`, s.market, `"${s.sector}"`, s.close, s.changePct, s.turnover, s.volRatio || '',
-        s.vipBuyCount || 0, Math.round(Number(s.vipNetLots ?? s.vipNetK ?? 0) || 0), s.instTotal, s.marginChg, s.marginBalance
+        s.code, csvStr(s.name), s.market, csvStr(s.sector), s.close, s.changePct, s.turnover, s.volRatio || '',
+        s.vipBuyCount || 0, Math.round(Number(s.vipNetLots ?? s.vipNetK ?? 0) || 0),
+        s.instAvailable === false ? '' : s.instTotal,
+        s.marginAvailable === false ? '' : s.marginChg,
+        s.marginAvailable === false ? '' : s.marginBalance
       ].join(',')));
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -8396,7 +8522,7 @@
         h.cost = newCost;
         if (addDivRcv > 0) h.divRcv = (Number(h.divRcv) || 0) + addDivRcv;
         if (noteOverride && !h.note) h.note = noteOverride;
-        const todayStr = (state.tradeDate || new Date().toISOString().slice(0, 10));
+        const todayStr = getCurrentTradeDateIso();
         if (!Array.isArray(h.history)) h.history = [];
         h.history.push({ date: todayStr, addShares, addPrice, oldShares, oldCost, newShares, newCost });
         if (h.history.length > 20) h.history = h.history.slice(-20);
@@ -8661,7 +8787,7 @@
         }
         h.shares = remShares;
         h.realizedPnl = (Number(h.realizedPnl) || 0) + realized;
-        const todayStr = (state.tradeDate || new Date().toISOString().slice(0, 10));
+        const todayStr = getCurrentTradeDateIso();
         if (!Array.isArray(h.history)) h.history = [];
         h.history.push({ type: 'reduce', date: todayStr, reduceShares: redShares, sellPrice, oldShares, newShares: remShares, cost: oldCost, realized });
         if (h.history.length > 20) h.history = h.history.slice(-20);
@@ -8709,7 +8835,7 @@
         const blob = new Blob([JSON.stringify(state.holdings, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `tw_holdings_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `tw_holdings_backup_${getCurrentTradeDateIso()}.json`;
         a.click();
         showToast('已匯出持股帳本備份檔', 'success');
       });
@@ -8720,9 +8846,20 @@
           try {
             const arr = JSON.parse(ev.target.result);
             if (!Array.isArray(arr)) throw new Error('bad');
-            state.holdings = arr.filter((x) => x && x.code && Number(x.cost) > 0 && Number(x.shares) > 0);
+            const nowTs = Date.now();
+            state.holdings = arr
+              .filter((x) => x && x.code && Number(x.cost) > 0 && Number(x.shares) > 0)
+              .map((x, idx) => ({
+                ...x,
+                id: x.id ? String(x.id) : `${String(x.code).trim().toUpperCase()}_${nowTs}_${idx}`,
+                code: String(x.code).trim().toUpperCase(),
+                cost: Number(x.cost),
+                shares: Math.round(Number(x.shares)),
+                divRcv: Math.max(0, Number(x.divRcv) || 0),
+              }));
             saveLocalState();
             renderHoldingLedger();
+            renderHoldingAlertBanner();
             showToast(`已成功匯入 ${state.holdings.length} 筆持股`, 'success');
           } catch { showToast('備份檔格式錯誤，請匯入有效的 JSON', 'error'); }
         };
@@ -8757,7 +8894,7 @@
       renderMarketMoodMini();
       renderJournalView();
       syncPaperBadge();
-      const tjDateEl = document.getElementById('tjDate'); if (tjDateEl && !tjDateEl.value) tjDateEl.value = new Date().toISOString().slice(0, 10);
+      const tjDateEl = document.getElementById('tjDate'); if (tjDateEl && !tjDateEl.value) tjDateEl.value = getCurrentTradeDateIso();
       syncCustomGroupBadge();
       checkSharedWatchlistHash();
       window.addEventListener('hashchange', checkSharedWatchlistHash);
