@@ -168,6 +168,16 @@ function buildSandbox(initialState = {}) {
     ['function', 'isSblShort'],
     ['function', 'isRsLeader'],
     ['function', 'buildPostMarketBriefing'],
+    ['function', 'toFiniteNumOrNull'],
+    ['function', 'normalizeLabScorecard'],
+    ['function', 'normalizeLabBrokerDna'],
+    ['function', 'lookupLabBrokerDna'],
+    ['function', 'getLabBrokerDnaBadgeInfo'],
+    ['function', 'buildBrokerDnaInlineBadge'],
+    ['function', 'getLabStatGradeMeta'],
+    ['function', 'getLabRegimeFitMeta'],
+    ['function', 'buildLabRegimeRadar'],
+    ['function', 'resolveLabStrategyForFilter'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -585,7 +595,7 @@ test('Full-site 12-key backup/restore & sync encode/decode round-trip (merge & o
 });
 
 // ==================== 10. STATIC RED-LINE CONTRACT AUDIT ====================
-test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.6)', () => {
+test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.7)', () => {
   const immutable12 = [
     'tw_v25_watchlist', 'tw_v25_notes', 'tw_v25_theme',
     'tw_v30_vip_threshold', 'tw_v36_etf_combo', 'tw_v37_holdings',
@@ -625,10 +635,14 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.6 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.6[^<]*<\/title>/.test(HTML), 'Missing v7.6 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.6[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.6 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.6[\s\S]*<\/footer>/.test(HTML), 'Missing v7.6 in <footer>');
+  // Version v7.7 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.7[^<]*<\/title>/.test(HTML), 'Missing v7.7 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.7[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.7 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.7[\s\S]*<\/footer>/.test(HTML), 'Missing v7.7 in <footer>');
+
+  // v7.7 loosely-coupled Lab API resilience primitives
+  assert.ok(SCRIPT_SRC.includes('Promise.allSettled'), 'Expected Promise.allSettled for independent Lab API fetches');
+  assert.ok(SCRIPT_SRC.includes('AbortController'), 'Expected AbortController timeout guard for Lab API fetches');
 });
 
 // ==================== 11. v7.6 SBL & RS RATING FILTERS ====================
@@ -749,3 +763,167 @@ test('buildPostMarketBriefing degrades gracefully when SBL is deferred or macro 
   assert.ok(typeof b.step1.verdict === 'string' && b.step1.verdict.length > 0);
   assert.equal(b.step2.rs85Total, 0);
 });
+
+// ==================== 13. v7.7 BACKTEST LAB ECOSYSTEM SYNC ====================
+test('normalizeLabBrokerDna & lookupLabBrokerDna preserve hyphenated keys and block prototype keys', () => {
+  const raw = {
+    schema_version: '5.0.1',
+    days_count: 52,
+    broker_count: 2,
+    brokers: {
+      '凱基-台北': {
+        role: '隔日沖',
+        style_tag: '隔日沖｜追高風險分點',
+        grade: '追高風險分點',
+        grade_code: 'daytrade_warn',
+        samples: 250,
+        t5_samples: 225,
+        reverse_dump_pct: 52.4,
+        t5_alpha_pct: -1.88,
+        beat_market_rate: 41.8,
+      },
+      '凱基-市政': {
+        role: '波段型分點',
+        style_tag: '波段｜抗跌穩健分點',
+        grade: '抗跌穩健分點',
+        grade_code: 'swing_star',
+        samples: 12,
+        t5_samples: 8,
+        reverse_dump_pct: 20.0,
+        t5_alpha_pct: 1.45,
+        beat_market_rate: 58.3,
+      },
+      __proto__: { grade: 'hacked' },
+    },
+  };
+  const dna = fn.normalizeLabBrokerDna(raw);
+  assert.ok(dna);
+  assert.equal(dna.days_count, 52);
+  const kgtp = fn.lookupLabBrokerDna('凱基-台北', dna);
+  assert.ok(kgtp);
+  assert.equal(kgtp.t5_alpha_pct, -1.88);
+  assert.equal(kgtp.reverse_dump_pct, 52.4);
+
+  // Fullwidth hyphen should NOT accidentally match halfwidth key
+  assert.equal(fn.lookupLabBrokerDna('凱基－台北', dna), null);
+  // Prototype keys blocked safely
+  assert.equal(fn.lookupLabBrokerDna('toString', dna), null);
+  assert.equal(fn.lookupLabBrokerDna('constructor', dna), null);
+  assert.equal(fn.lookupLabBrokerDna('__proto__', dna), null);
+  assert.equal(fn.lookupLabBrokerDna('不存在分點', dna), null);
+});
+
+test('getLabBrokerDnaBadgeInfo & buildBrokerDnaInlineBadge handle low sample, high dump, and XSS escaping', () => {
+  const dna = fn.normalizeLabBrokerDna({
+    brokers: {
+      '凱基-台北': {
+        style_tag: '隔日沖<script>alert(1)</script>',
+        grade: '追高<b>風險</b>',
+        grade_code: 'daytrade_warn',
+        t5_samples: 225,
+        reverse_dump_pct: 55.0,
+        t5_alpha_pct: -1.8,
+        beat_market_rate: 40.0,
+      },
+      '新分點-測試': {
+        style_tag: '觀察中',
+        grade: '觀察分點',
+        grade_code: 'neutral',
+        t5_samples: 6,
+        reverse_dump_pct: 15.0,
+        t5_alpha_pct: 2.3,
+        beat_market_rate: 60.0,
+      },
+    },
+  });
+
+  const warnInfo = fn.getLabBrokerDnaBadgeInfo(fn.lookupLabBrokerDna('凱基-台北', dna));
+  assert.equal(warnInfo.isHighDump, true);
+  assert.equal(warnInfo.isLowSample, false);
+
+  const warnHtml = fn.buildBrokerDnaInlineBadge('凱基-台北', dna);
+  assert.ok(warnHtml.includes('倒貨55%'));
+  assert.ok(warnHtml.includes('tw-down'));
+  assert.ok(!warnHtml.includes('<script>'));
+  assert.ok(warnHtml.includes('&lt;script&gt;'));
+  assert.ok(warnHtml.includes('&lt;b&gt;風險&lt;/b&gt;'));
+
+  const lowInfo = fn.getLabBrokerDnaBadgeInfo(fn.lookupLabBrokerDna('新分點-測試', dna));
+  assert.equal(lowInfo.isLowSample, true);
+  assert.equal(lowInfo.isHighDump, false);
+
+  const lowHtml = fn.buildBrokerDnaInlineBadge('新分點-測試', dna);
+  assert.ok(lowHtml.includes('樣本少'));
+  assert.ok(lowHtml.includes('tw-up'));
+  assert.ok(lowHtml.includes('+2.3%'));
+  assert.equal(fn.buildBrokerDnaInlineBadge('未知', dna), '');
+});
+
+test('getLabStatGradeMeta, getLabRegimeFitMeta, and buildLabRegimeRadar rank favorable strategies properly', () => {
+  assert.equal(fn.getLabStatGradeMeta('robust').label, '實戰過關');
+  assert.equal(fn.getLabStatGradeMeta('pass').label, '統計顯著');
+  assert.equal(fn.getLabStatGradeMeta('borderline').label, '邊緣待觀察');
+  assert.equal(fn.getLabStatGradeMeta('noise').label, '雜訊警戒');
+  assert.equal(fn.getLabRegimeFitMeta('favorable').label, '盤勢適配');
+  assert.equal(fn.getLabRegimeFitMeta('neutral').label, '盤勢中性');
+  assert.equal(fn.getLabRegimeFitMeta('avoid').label, '建議避開');
+
+  const raw = {
+    schema_version: '5.0.1',
+    days_count: 1213,
+    date_range: ['2021-12-21', '2026-12-22'],
+    current_regime: 'bear',
+    current_regime_zh: '空頭',
+    benchmark_5y_pct: 53.2,
+    strategies: {
+      s_noise: { name: '雜訊策略', current_regime_fit: 'favorable', best_verified: { stat_grade: 'noise', sharpe: 2.0, cagr: 30, oos_cagr: 10, suggested_max_pos_wan: 500, slippage_2x_positive: true } },
+      s_pass: { name: '顯著策略', current_regime_fit: 'favorable', best_verified: { stat_grade: 'pass', sharpe: 1.5, cagr: 22, oos_cagr: 12, suggested_max_pos_wan: 800, slippage_2x_positive: true } },
+      s_robust_a: { name: '穩健A', current_regime_fit: 'favorable', best_verified: { stat_grade: 'robust', sharpe: 2.8, cagr: 35, oos_cagr: 20, suggested_max_pos_wan: 600, slippage_2x_positive: true } },
+      s_robust_b: { name: '穩健B', current_regime_fit: 'favorable', best_verified: { stat_grade: 'robust', sharpe: 3.2, cagr: 40, oos_cagr: 25, suggested_max_pos_wan: 900, slippage_2x_positive: true } },
+      s_avoid: { name: '應避開策略', current_regime_fit: 'avoid', best_verified: { stat_grade: 'noise', sharpe: -0.5, cagr: -5, oos_cagr: -3, suggested_max_pos_wan: 100, slippage_2x_positive: false } },
+      s_neutral: { name: '中性策略', current_regime_fit: 'neutral', best_verified: { stat_grade: 'borderline', sharpe: 0.6, cagr: 8, oos_cagr: 4, suggested_max_pos_wan: 300, slippage_2x_positive: false } },
+    },
+  };
+  const sc = fn.normalizeLabScorecard(raw);
+  assert.ok(sc);
+  const radar = fn.buildLabRegimeRadar(sc);
+  assert.equal(radar.regimeZh, '空頭');
+  assert.equal(radar.daysCount, 1213);
+  assert.deepEqual(
+    Array.from(radar.favorableTop3, (x) => x.key),
+    ['s_robust_b', 's_robust_a', 's_pass']
+  );
+  assert.deepEqual(
+    Array.from(radar.avoidList, (x) => x.key),
+    ['s_avoid']
+  );
+});
+
+test('resolveLabStrategyForFilter maps presets and filter states accurately', () => {
+  const sc = fn.normalizeLabScorecard({
+    strategies: {
+      main_first_limit: { name: '底部放量首根漲停', limit_up_hindsight: true, best_verified: { stat_grade: 'robust', cagr: 49.7, sharpe: 3.62, mdd: -9.1, suggested_max_pos_wan: 564 } },
+      rs_leader_breakout: { name: 'RS 90+ 領漲創高', uses_post_close_data: true, best_verified: { stat_grade: 'noise', cagr: 10.0, sharpe: 0.41, mdd: -36.2, suggested_max_pos_wan: 1549 } },
+      chip_squeeze_turn: { name: '籌碼集中轉強', uses_post_close_data: true, best_verified: { stat_grade: 'noise', cagr: 7.2, sharpe: 0.39, mdd: -31.9, suggested_max_pos_wan: 1361 } },
+      margin_drop_inst_buy: { name: '融資減法人接手', uses_post_close_data: true, best_verified: { stat_grade: 'noise', cagr: -3.2, sharpe: -0.09, mdd: -37.3, suggested_max_pos_wan: 4457 } },
+    },
+  });
+
+  assert.equal(fn.resolveLabStrategyForFilter({}, 'first_limit', sc).key, 'main_first_limit');
+  assert.equal(fn.resolveLabStrategyForFilter({ ma5: 'rs_leader' }, 'all', sc).key, 'rs_leader_breakout');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: 'vip_pure' }, 'all', sc).key, 'chip_squeeze_turn');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: 'clean_chips' }, 'all', sc).key, 'margin_drop_inst_buy');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: 'ALL', ma5: 'ALL' }, 'all', sc), null);
+  assert.equal(fn.resolveLabStrategyForFilter({}, 'first_limit', null), null);
+});
+
+test('v7.7 Lab normalizers degrade gracefully on null, empty, array, or malformed payloads', () => {
+  for (const bad of [null, undefined, '', 123, [], {}, { strategies: [] }, { strategies: { a: null } }, { brokers: [] }, { brokers: {} }]) {
+    assert.equal(fn.normalizeLabScorecard(bad), null);
+    assert.equal(fn.normalizeLabBrokerDna(bad), null);
+  }
+  assert.equal(fn.buildLabRegimeRadar(null), null);
+  assert.equal(fn.buildLabRegimeRadar({ strategies: {} }), null);
+  assert.equal(fn.getLabBrokerDnaBadgeInfo(null), null);
+});
+
