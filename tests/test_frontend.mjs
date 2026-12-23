@@ -178,6 +178,18 @@ function buildSandbox(initialState = {}) {
     ['function', 'getLabRegimeFitMeta'],
     ['function', 'buildLabRegimeRadar'],
     ['function', 'resolveLabStrategyForFilter'],
+    ['function', 'colorClass'],
+    ['const', 'CHIP_FILTER_OPTIONS'],
+    ['const', 'PATTERN_FILTER_OPTIONS'],
+    ['function', 'normalizeFilterArray'],
+    ['function', 'normalizeFilterState'],
+    ['function', 'normalizeCustomPresetsList'],
+    ['function', 'computeFundamentalsReadiness'],
+    ['function', 'matchesChipCondition'],
+    ['function', 'matchesPatternCondition'],
+    ['function', 'matchesMultiFilters'],
+    ['function', 'buildFundamentalsStripHtml'],
+    ['function', 'buildFundamentalsPkCellHtml'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -595,7 +607,7 @@ test('Full-site 12-key backup/restore & sync encode/decode round-trip (merge & o
 });
 
 // ==================== 10. STATIC RED-LINE CONTRACT AUDIT ====================
-test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.7)', () => {
+test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.8)', () => {
   const immutable12 = [
     'tw_v25_watchlist', 'tw_v25_notes', 'tw_v25_theme',
     'tw_v30_vip_threshold', 'tw_v36_etf_combo', 'tw_v37_holdings',
@@ -619,7 +631,7 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   assert.equal(desktopTabs.length, 6, `Expected exactly 6 desktop nav tabs, found ${desktopTabs.length}`);
   assert.equal(mobileTabs.length, 6, `Expected exactly 6 mobile nav tabs, found ${mobileTabs.length}`);
 
-  // Screener main table locked strictly at 12 columns (v7.6 RS badge embedded without adding 13th column)
+  // Screener main table locked strictly at 12 columns (v7.6 RS badge & v7.8 fundamentals do not add 13th column)
   const scrTableMatch = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.ok(scrTableMatch, 'Could not locate screener table thead');
   const thCount = (scrTableMatch[1].match(/<th\b/g) || []).length;
@@ -635,14 +647,19 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.7 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.7[^<]*<\/title>/.test(HTML), 'Missing v7.7 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.7[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.7 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.7[\s\S]*<\/footer>/.test(HTML), 'Missing v7.7 in <footer>');
+  // Version v7.8 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.8[^<]*<\/title>/.test(HTML), 'Missing v7.8 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.8[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.8 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.8[\s\S]*<\/footer>/.test(HTML), 'Missing v7.8 in <footer>');
 
   // v7.7 loosely-coupled Lab API resilience primitives
   assert.ok(SCRIPT_SRC.includes('Promise.allSettled'), 'Expected Promise.allSettled for independent Lab API fetches');
   assert.ok(SCRIPT_SRC.includes('AbortController'), 'Expected AbortController timeout guard for Lab API fetches');
+
+  // v7.8 multi-select AND filter & independent RS>= DOM hooks
+  for (const domId of ['minRs', 'activeMultiPillsBar', 'chipMultiBtn', 'chipMultiMenu', 'patternMultiBtn', 'patternMultiMenu']) {
+    assert.ok(HTML.includes(`id="${domId}"`), `Missing v7.8 filter DOM hook: #${domId}`);
+  }
 });
 
 // ==================== 11. v7.6 SBL & RS RATING FILTERS ====================
@@ -925,5 +942,188 @@ test('v7.7 Lab normalizers degrade gracefully on null, empty, array, or malforme
   assert.equal(fn.buildLabRegimeRadar(null), null);
   assert.equal(fn.buildLabRegimeRadar({ strategies: {} }), null);
   assert.equal(fn.getLabBrokerDnaBadgeInfo(null), null);
+});
+
+// ==================== 14. v7.8 MULTI-SELECT AND FILTERS, RS>= & FUNDAMENTALS ====================
+test('v7.8 multi-select chip & pattern filters enforce AND intersection cleanly', () => {
+  const stocks = [
+    {
+      code: '2368', name: '金像電', close: 254.5, ma20: 229.0,
+      instAvailable: true, foreign: 3920, trust: 1450, dealer: 320, instTotal: 5690,
+      sblAvailable: true, sblChg: -450, vipNetLots: 860,
+      vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 615 }, { name: '凱基-信義', role: '波段型分點', net: 245 }],
+    },
+    {
+      code: '4979', name: '華星光', close: 199.5, ma20: 171.2,
+      instAvailable: true, foreign: 3820, trust: 940, dealer: 410, instTotal: 5170,
+      sblAvailable: true, sblChg: -480, vipNetLots: 2450,
+      vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 1540 }], // not pure swing/foreign
+    },
+    {
+      code: '2330', name: '台積電', close: 1000, ma20: 1052.0, // below 20MA
+      instAvailable: true, foreign: 5000, trust: 1000, dealer: 500, instTotal: 6500,
+      sblAvailable: true, sblChg: -400, vipNetLots: 800,
+      vipBuyBrokers: [{ name: '高盛', role: '外資券商', net: 800 }],
+    },
+    {
+      code: '2454', name: '聯發科', close: 1300, ma20: 1200.0,
+      instAvailable: true, foreign: 2000, trust: 500, dealer: -50, instTotal: 2450, // dealer negative
+      sblAvailable: true, sblChg: -400, vipNetLots: 600,
+      vipBuyBrokers: [{ name: '瑞銀', role: '外資券商', net: 600 }],
+    },
+  ];
+
+  // Real-world combo: pure swing/foreign VIP + all 3 institutions buying + SBL short cover + above 20MA
+  const combo = { chip: ['vip_pure', 'inst_sync', 'sbl_cover'], ma5: ['above_ma20'] };
+  const matched = stocks.filter((s) => fn.matchesMultiFilters(s, combo));
+  assert.deepEqual(matched.map((x) => x.code), ['2368']);
+
+  // inst_buy matches positive instTotal even when dealer is slightly negative
+  assert.equal(fn.matchesChipCondition(stocks[3], 'inst_buy'), true);
+  assert.equal(fn.matchesChipCondition(stocks[3], 'inst_sync'), false);
+
+  // Empty arrays match all (no restriction)
+  assert.equal(stocks.filter((s) => fn.matchesMultiFilters(s, { chip: [], ma5: [] })).length, 4);
+});
+
+test('v7.8 independent minRs (1-99) stacks with multi-select filters and coexists with rs_leader', () => {
+  const mk = (code, rs, gm, close, ma20) => ({ code, rsRating: rs, grossMargin: gm, close, ma20, instAvailable: true, instTotal: 100 });
+  const list = [mk('A1', 92, 40, 100, 90), mk('B1', 86, 20, 100, 90), mk('C1', 75, 45, 100, 90), mk('0050', null, null, 95, 90)];
+  const ready = fn.computeFundamentalsReadiness(list);
+
+  // Independent minRs=90 + gross_margin_30 + inst_buy
+  const f1 = { chip: ['inst_buy'], ma5: ['gross_margin_30'], minRs: '90' };
+  assert.deepEqual(list.filter((s) => fn.matchesMultiFilters(s, f1, { fundReady: ready })).map((s) => s.code), ['A1']);
+
+  // minRs clamped to 1..99
+  assert.equal(fn.normalizeFilterState({ minRs: '150' }).minRs, '99');
+  assert.equal(fn.normalizeFilterState({ minRs: '0' }).minRs, '');
+  assert.equal(fn.normalizeFilterState({ minRs: '-5' }).minRs, '');
+
+  // Coexists with legacy rs_leader (RS>=85) cleanly
+  const f2 = { chip: [], ma5: ['rs_leader'], minRs: '80' };
+  assert.deepEqual(list.filter((s) => fn.matchesMultiFilters(s, f2, { fundReady: ready })).map((s) => s.code), ['A1', 'B1']);
+});
+
+test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset load and backup round-trip', () => {
+  assert.deepEqual(Array.from(fn.normalizeFilterArray('inst_buy')), ['inst_buy']);
+  assert.deepEqual(Array.from(fn.normalizeFilterArray('ALL')), []);
+  assert.deepEqual(Array.from(fn.normalizeFilterArray(['vip_pure', 'ALL', 'vip_pure', 'sbl_cover'])), ['vip_pure', 'sbl_cover']);
+
+  const legacyPresets = [
+    { id: 'old1', name: '舊法人策略', filters: { chip: 'inst_buy', ma5: 'ALL', market: 'TWSE' } },
+    { id: 'old2', name: '舊漲停策略', filters: { chip: 'ALL', ma5: 'first_limit', minChangePct: '9.5' } },
+    { id: 'new1', name: '新複選策略', filters: { chip: ['vip_pure', 'sbl_cover'], ma5: ['above_ma20'], minRs: '85' } },
+    { bad: true },
+  ];
+  const norm = fn.normalizeCustomPresetsList(legacyPresets);
+  assert.equal(norm.length, 3);
+  assert.deepEqual(Array.from(norm[0].filters.chip), ['inst_buy']);
+  assert.deepEqual(Array.from(norm[0].filters.ma5), []);
+  assert.equal(norm[0].filters.minRs, '');
+  assert.deepEqual(Array.from(norm[1].filters.ma5), ['first_limit']);
+  assert.deepEqual(Array.from(norm[2].filters.chip), ['vip_pure', 'sbl_cover']);
+  assert.equal(norm[2].filters.minRs, '85');
+
+  // Backup parse & merge/overwrite round-trip normalizes legacy presets without data loss
+  const parsed = fn.parseFullBackupPayload({
+    version: '7.6',
+    data: { tw_v45_custom_presets: legacyPresets },
+  });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.counts.presets, 3);
+  assert.deepEqual(Array.from(parsed.data.tw_v45_custom_presets[0].filters.chip), ['inst_buy']);
+  const applied = fn.applyFullBackupData({ customPresets: [] }, parsed.data, 'overwrite');
+  assert.equal(applied.customPresets.length, 3);
+  assert.equal(applied.customPresets[2].filters.minRs, '85');
+
+  const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
+  assert.equal(bPayload.version, '7.8');
+});
+
+test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
+  const sc = fn.normalizeLabScorecard({
+    strategies: {
+      main_first_limit: { name: '首根漲停', best_verified: { stat_grade: 'robust' } },
+      rs_leader_breakout: { name: 'RS 領漲', best_verified: { stat_grade: 'pass' } },
+      inst_sync_breakout: { name: '法人同步買', best_verified: { stat_grade: 'borderline' } },
+      chip_squeeze_turn: { name: '籌碼集中', best_verified: { stat_grade: 'noise' } },
+      margin_drop_inst_buy: { name: '資減法人買', best_verified: { stat_grade: 'noise' } },
+    },
+  });
+  // Multi-select with minRs >= 85 resolves to rs_leader_breakout
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: ['above_ma20'], minRs: '85' }, 'custom', sc).key, 'rs_leader_breakout');
+  // inst_sync maps to inst_sync_breakout
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['inst_sync'], ma5: [] }, 'custom', sc).key, 'inst_sync_breakout');
+  // first_limit in array keeps priority
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: ['above_ma20', 'first_limit'], minRs: '90' }, 'custom', sc).key, 'main_first_limit');
+  // Legacy single string format still works
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: 'clean_chips', ma5: 'ALL' }, 'custom', sc).key, 'margin_drop_inst_buy');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: [] }, 'custom', sc).key, 'chip_squeeze_turn');
+  // minRs below 85 alone does not trigger rs_leader_breakout
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: [], ma5: [], minRs: '70' }, 'custom', sc), null);
+});
+
+test('v7.8 fundamental filters enforce thresholds when ready and degrade gracefully when unavailable', () => {
+  const withFund = [
+    { code: '2330', epsYtd: 78.75, grossMargin: 66.79, opMargin: 59.05, netMargin: 52.4, threeRatesUp: true },
+    { code: '2881', epsYtd: 8.80, grossMargin: null, opMargin: null, netMargin: null, threeRatesUp: null }, // financial stock
+    { code: '2409', epsYtd: -1.25, grossMargin: 8.5, opMargin: -4.2, netMargin: -5.1, threeRatesUp: false },
+    { code: '0050', sector: 'ETF', epsYtd: null, grossMargin: null, opMargin: null, netMargin: null, threeRatesUp: null },
+  ];
+  const ready = fn.computeFundamentalsReadiness(withFund);
+  assert.equal(ready.any, true);
+  assert.deepEqual(withFund.filter((s) => fn.matchesPatternCondition(s, 'gross_margin_30', ready)).map((s) => s.code), ['2330']);
+  assert.deepEqual(withFund.filter((s) => fn.matchesPatternCondition(s, 'op_margin_pos', ready)).map((s) => s.code), ['2330']);
+  assert.deepEqual(withFund.filter((s) => fn.matchesPatternCondition(s, 'eps_pos', ready)).map((s) => s.code), ['2330', '2881']);
+  assert.deepEqual(withFund.filter((s) => fn.matchesPatternCondition(s, 'three_rates_up', ready)).map((s) => s.code), ['2330']);
+
+  // Graceful degradation when dataset has no fundamentals populated yet
+  const noFund = [
+    { code: '2330', aboveMa5: true, epsYtd: null, grossMargin: null, opMargin: null, netMargin: null, threeRatesUp: null },
+    { code: '2454', aboveMa5: false, epsYtd: null, grossMargin: null, opMargin: null, netMargin: null, threeRatesUp: null },
+  ];
+  const notReady = fn.computeFundamentalsReadiness(noFund);
+  assert.equal(notReady.any, false);
+  assert.deepEqual(
+    noFund.filter((s) => fn.matchesMultiFilters(s, { ma5: ['gross_margin_30', 'op_margin_pos', 'above_ma5'] }, { fundReady: notReady })).map((s) => s.code),
+    ['2330']
+  );
+});
+
+test('v7.8 fundamentals drawer strip & PK cell render YTD period, 三率三升 badge, financial N/A, ETF skip, and escape XSS', () => {
+  const tsmcHtml = fn.buildFundamentalsStripHtml({
+    code: '2330', finPeriod: '2026 Q1–Q3 累計', epsYtd: 78.75, grossMargin: 66.79, opMargin: 59.05, netMargin: 52.4, threeRatesUp: true,
+  });
+  assert.ok(tsmcHtml.includes('2026 Q1–Q3 累計'));
+  assert.ok(tsmcHtml.includes('78.75 元'));
+  assert.ok(tsmcHtml.includes('66.79%'));
+  assert.ok(tsmcHtml.includes('三率三升'));
+  assert.ok(tsmcHtml.includes('tw-up'));
+
+  const finHtml = fn.buildFundamentalsStripHtml({
+    code: '2881', finPeriod: '2026 Q1–Q3 累計', epsYtd: 8.8, grossMargin: null, opMargin: null, netMargin: null, threeRatesUp: null,
+  });
+  assert.ok(finHtml.includes('8.80 元'));
+  assert.ok(finHtml.includes('N/A'));
+  assert.equal(finHtml.includes('三率三升'), false);
+
+  const xssHtml = fn.buildFundamentalsStripHtml({
+    code: '2330', finPeriod: '<img src=x onerror=alert(1)>', epsYtd: 0, grossMargin: 0, opMargin: 0, netMargin: 0, threeRatesUp: false,
+  });
+  assert.equal(xssHtml.includes('<img'), false);
+  assert.ok(xssHtml.includes('&lt;img'));
+  assert.ok(xssHtml.includes('0.00 元'));
+  assert.ok(xssHtml.includes('0.00%'));
+
+  assert.equal(fn.buildFundamentalsStripHtml({ code: '0050', sector: 'ETF' }), '');
+  assert.ok(fn.buildFundamentalsPkCellHtml({ code: '0050', sector: 'ETF' }).includes('ETF 不適用'));
+  assert.ok(fn.buildFundamentalsPkCellHtml({ code: '2330' }).includes('N/A（待季報更新）'));
+  const pkTs = fn.buildFundamentalsPkCellHtml({
+    code: '2330', finPeriod: '2026 Q1–Q3 累計', epsYtd: 78.75, grossMargin: 66.79, opMargin: 59.05, netMargin: 52.4, threeRatesUp: true,
+  });
+  assert.ok(pkTs.includes('EPS 78.75'));
+  assert.ok(pkTs.includes('三率三升'));
+  assert.ok(pkTs.includes('2026 Q1–Q3 累計'));
 });
 

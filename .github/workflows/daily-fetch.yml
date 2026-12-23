@@ -29,6 +29,11 @@ on:
           - '30'
           - '60'
           - '90'
+      force_fundamentals:
+        description: '強制重抓季財報 EPS 與三率快取（平日預設週更，缺快取時 full 模式會自動補齊）'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -75,7 +80,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'archive_only' }}
         run: python scripts/fetch_twse.py --archive-only
 
-      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v7.6)
+      - name: Full TWSE, TPEx, TAIFEX macro & daily stock fetch (v7.8)
         if: ${{ !((github.event_name == 'schedule' && github.event.schedule == '10 23 * * 0-4') || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'news_only' || inputs.mode == 'macro_only' || inputs.mode == 'archive_only'))) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -85,6 +90,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "30 13 * * 1-5" ]; then
             python scripts/fetch_twse.py --archive
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_fundamentals }}" = "true" ]; then
+            python scripts/fetch_twse.py --force-sbl --force-fundamentals
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python scripts/fetch_twse.py --force-sbl
           else
@@ -96,11 +103,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
+          for f in data/fundamentals_cache.json data/fundamentals_history.json; do
+            [ -f "$f" ] && git add "$f"
+          done
           if git diff --staged --quiet; then
             echo "No data changes detected."
             exit 0
           fi
-          git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, news & archive [v7.6]"
+          git commit -m "chore(data): update TWSE/TPEx/TAIFEX macro, fundamentals, news & archive [v7.8]"
           for attempt in 1 2; do
             if git pull --rebase --autostash origin main; then
               if git push origin main; then

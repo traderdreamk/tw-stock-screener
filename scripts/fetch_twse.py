@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.6 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 總經期權十大特定法人 × 90日K線與 RS 1–99 × 上市櫃當沖＆借券賣出 × 官方重訊＆RSS新聞 × 集保/營收 × VIP分點回測）
+台股智選 TW-Screener v7.8 — 全功能自用版（含每日稀缺資料冷備份 data/archive/*.json.gz × 季財報 EPS 與三率週更快取 × 總經期權十大特定法人 × 90日K線與 RS 1–99 × 上市櫃當沖＆借券賣出 × 官方重訊＆RSS新聞 × 集保/營收 × VIP分點回測）
 ETF 專屬自動抓取（四源合一）：
   1. TWSE 上市 ETF 收益分配（etfDiv，含除息日、發放日、每單位精準分配金額）。
   2. TWSE 除權息計算結果表（TWT49U，上市近一年補齊）。
@@ -416,10 +416,11 @@ def infer_etf_months(code: str, freq: str, observed_months: list[int]) -> list[i
     return obs
 
 
-def safe_get_json(url: str, params: dict | None = None, *, retries: int = 3) -> Any:
+def safe_get_json(url: str, params: dict | None = None, *, retries: int = 3, timeout: int | None = None) -> Any:
+    req_timeout = TIMEOUT if timeout is None else timeout
     for attempt in range(retries):
         try:
-            resp = HTTP_SESSION.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+            resp = HTTP_SESSION.get(url, params=params, headers=HEADERS, timeout=req_timeout)
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries - 1:
                 wait_s = 1.5 * (attempt + 1)
                 print(f"[WARN] GET {url} HTTP {resp.status_code} (attempt {attempt + 1}/{retries}); retrying in {wait_s:.1f}s")
@@ -1778,6 +1779,467 @@ def fetch_tdcc_big_holders(data_dir: Path) -> dict[str, dict[str, Any]]:
     return result
 
 
+# ==================== v7.8 季財報 EPS 與三率（週更快取＋跨季快照） ====================
+FUNDAMENTALS_CACHE_DAYS = 7
+MAX_FUNDAMENTALS_QUARTERS = 8
+FUNDAMENTALS_TIMEOUT = 22
+FUNDAMENTALS_ENDPOINTS = {
+    "twse_eps": "https://openapi.twse.com.tw/v1/opendata/t187ap14_L",
+    "twse_rates": "https://openapi.twse.com.tw/v1/opendata/t187ap17_L",
+    "tpex_eps": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap14_O",
+    # 注意：櫃買中心官方三率路徑為 mopsfin_187ap17_O（少了 t）且鍵名中英混雜
+    "tpex_rates": "https://www.tpex.org.tw/openapi/v1/mopsfin_187ap17_O",
+}
+
+
+def _parse_fin_period(year_raw: Any, quarter_raw: Any) -> tuple[str, str]:
+    """將民國／西元年度與季別轉為 (periodKey, YTD 累計期別文字)，例如 ('2026-Q3', '2026 Q1–Q3 累計')。"""
+    y_digits = re.sub(r"\D", "", str(year_raw or ""))
+    q_digits = re.sub(r"\D", "", str(quarter_raw or ""))
+    if not y_digits or not q_digits:
+        return "", ""
+    y_num = int(y_digits)
+    ad_year = y_num + 1911 if y_num < 1900 else y_num
+    q_num = int(q_digits)
+    if not (2000 <= ad_year <= 2100) or not (1 <= q_num <= 4):
+        return "", ""
+    period_key = f"{ad_year}-Q{q_num}"
+    if q_num == 1:
+        fin_period = f"{ad_year} Q1"
+    else:
+        fin_period = f"{ad_year} Q1\u2013Q{q_num} 累計"
+    return period_key, fin_period
+
+
+def _pick_row_val(
+    row: dict[str, Any],
+    exact_keys: tuple[str, ...],
+    prefixes: tuple[str, ...] = (),
+) -> Any:
+    """依序從 dict 讀取第一個非空值；保留 '0' 與 0.0，不使用 `or` 短路避免誤略零值。"""
+    for k in exact_keys:
+        if k in row and row[k] is not None and str(row[k]).strip() != "":
+            return row[k]
+    if prefixes:
+        for k, v in row.items():
+            ks = str(k)
+            if any(ks.startswith(p) for p in prefixes) and v is not None and str(v).strip() != "":
+                return v
+    return None
+
+
+def _quarter_sort_key(q_key: str) -> tuple[int, int]:
+    m = re.fullmatch(r"(\d{4})-Q([1-4])", str(q_key or "").strip())
+    if not m:
+        return (0, 0)
+    return (int(m.group(1)), int(m.group(2)))
+
+
+def parse_fundamentals_eps_rows(rows: Any, market: str) -> dict[str, dict[str, Any]]:
+    """解析上市 t187ap14_L 或上櫃 mopsfin_t187ap14_O 的累計 EPS（排除 ETF 與無效代號）。"""
+    out: dict[str, dict[str, Any]] = {}
+    if not isinstance(rows, list):
+        return out
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        code = str(_pick_row_val(r, ("公司代號", "SecuritiesCompanyCode")) or "").strip()
+        if not code or not is_valid_symbol(code) or code.startswith("00"):
+            continue
+        year_raw = _pick_row_val(r, ("年度", "Year"))
+        q_raw = _pick_row_val(r, ("季別", "Quarter"))
+        period_key, fin_period = _parse_fin_period(year_raw, q_raw)
+        if not period_key:
+            continue
+        eps_v = to_float_opt(_pick_row_val(r, ("基本每股盈餘(元)", "基本每股盈餘"), ("基本每股盈餘",)))
+        out[code] = {
+            "market": market,
+            "periodKey": period_key,
+            "finPeriod": fin_period,
+            "epsYtd": round(eps_v, 2) if eps_v is not None else None,
+        }
+    return out
+
+
+def parse_fundamentals_rates_rows(rows: Any, market: str) -> dict[str, dict[str, Any]]:
+    """解析上市 t187ap17_L 或上櫃 mopsfin_187ap17_O 的累計三率（缺值維持 None，真實 0 維持 0.0）。"""
+    out: dict[str, dict[str, Any]] = {}
+    if not isinstance(rows, list):
+        return out
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        code = str(_pick_row_val(r, ("公司代號", "SecuritiesCompanyCode")) or "").strip()
+        if not code or not is_valid_symbol(code) or code.startswith("00"):
+            continue
+        year_raw = _pick_row_val(r, ("年度", "Year"))
+        q_raw = _pick_row_val(r, ("季別", "Quarter"))
+        period_key, fin_period = _parse_fin_period(year_raw, q_raw)
+        if not period_key:
+            continue
+        gm = to_float_opt(_pick_row_val(r, ("毛利率(%)(營業毛利)/(營業收入)", "毛利率"), ("毛利率",)))
+        om = to_float_opt(_pick_row_val(r, ("營業利益率(%)(營業利益)/(營業收入)", "營業利益率"), ("營業利益率",)))
+        nm = to_float_opt(_pick_row_val(r, ("稅後純益率(%)(稅後純益)/(營業收入)", "稅後純益率"), ("稅後純益率",)))
+        out[code] = {
+            "market": market,
+            "periodKey": period_key,
+            "finPeriod": fin_period,
+            "grossMargin": round(gm, 2) if gm is not None else None,
+            "opMargin": round(om, 2) if om is not None else None,
+            "netMargin": round(nm, 2) if nm is not None else None,
+        }
+    return out
+
+
+def should_refresh_fundamentals(
+    cache_payload: Any,
+    *,
+    now_tw: datetime | None = None,
+    force: bool = False,
+    max_age_days: int = FUNDAMENTALS_CACHE_DAYS,
+) -> bool:
+    """週更判斷：僅在缺快取、快取已滿 7 天、時間格式損毀或指定 force=True 時向官方抓取。"""
+    if force:
+        return True
+    if not isinstance(cache_payload, dict):
+        return True
+    stocks = cache_payload.get("stocks")
+    if not isinstance(stocks, dict) or not stocks:
+        return True
+    updated_raw = str(cache_payload.get("updated_at") or "").strip()
+    if not updated_raw:
+        return True
+    try:
+        updated_dt = datetime.fromisoformat(updated_raw.replace("Z", "+00:00"))
+        if updated_dt.tzinfo is None:
+            updated_dt = updated_dt.replace(tzinfo=TZ_TW)
+    except ValueError:
+        return True
+    now = now_tw if now_tw is not None else datetime.now(TZ_TW)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=TZ_TW)
+    return (now - updated_dt) >= timedelta(days=max_age_days)
+
+
+def compute_three_rates_up(
+    code: str,
+    cur_period_key: str,
+    cur_gm: float | None,
+    cur_om: float | None,
+    cur_nm: float | None,
+    snapshots: dict[str, dict[str, Any]] | None,
+) -> bool | None:
+    """僅當歷史快照存在前一期可比三率且毛利率／營益率／淨利率同步嚴格成長時回傳 True；無前期或缺值一律回傳 None。"""
+    if not cur_period_key or cur_gm is None or cur_om is None or cur_nm is None:
+        return None
+    if not isinstance(snapshots, dict) or not snapshots:
+        return None
+    cur_key = _quarter_sort_key(cur_period_key)
+    if cur_key == (0, 0):
+        return None
+    prev_quarters = sorted(
+        (qk for qk in snapshots.keys() if (0, 0) < _quarter_sort_key(qk) < cur_key),
+        key=_quarter_sort_key,
+        reverse=True,
+    )
+    for pq in prev_quarters:
+        q_map = snapshots.get(pq)
+        if not isinstance(q_map, dict):
+            continue
+        arr = q_map.get(code)
+        if not isinstance(arr, (list, tuple)) or len(arr) < 4:
+            continue
+        p_gm = to_float_opt(arr[1])
+        p_om = to_float_opt(arr[2])
+        p_nm = to_float_opt(arr[3])
+        if p_gm is None or p_om is None or p_nm is None:
+            continue
+        return bool(cur_gm > p_gm and cur_om > p_om and cur_nm > p_nm)
+    return None
+
+
+def update_fundamentals_history(
+    data_dir: Path,
+    merged_stocks: dict[str, dict[str, Any]],
+    now_iso: str,
+) -> dict[str, Any]:
+    """依 YYYY-Q# 原子維護 data/fundamentals_history.json，滾動保留最近 8 季快照。"""
+    hist_path = data_dir / "fundamentals_history.json"
+    old_hist = _load_json_safe(hist_path)
+    snapshots: dict[str, dict[str, list[float | None]]] = {}
+    if isinstance(old_hist, dict) and isinstance(old_hist.get("snapshots"), dict):
+        for qk, q_map in old_hist["snapshots"].items():
+            if _quarter_sort_key(str(qk)) != (0, 0) and isinstance(q_map, dict):
+                snapshots[str(qk)] = dict(q_map)
+
+    for code, item in merged_stocks.items():
+        if not isinstance(item, dict):
+            continue
+        pk = str(item.get("periodKey") or "").strip()
+        if _quarter_sort_key(pk) == (0, 0):
+            continue
+        snapshots.setdefault(pk, {})[code] = [
+            item.get("epsYtd"),
+            item.get("grossMargin"),
+            item.get("opMargin"),
+            item.get("netMargin"),
+        ]
+
+    keep_quarters = sorted(
+        (qk for qk in snapshots.keys() if _quarter_sort_key(qk) != (0, 0)),
+        key=_quarter_sort_key,
+    )[-MAX_FUNDAMENTALS_QUARTERS:]
+    trimmed_snaps = {qk: dict(sorted(snapshots[qk].items())) for qk in keep_quarters}
+    hist_payload = {
+        "schema_version": "1.0",
+        "updated_at": now_iso,
+        "quarters": keep_quarters,
+        "snapshots": trimmed_snaps,
+    }
+    _atomic_write_json(hist_path, hist_payload)
+    return hist_payload
+
+
+def fetch_or_load_fundamentals(
+    data_dir: Path,
+    *,
+    force: bool = False,
+    now_tw: datetime | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """讀取或週更抓取上市／上櫃季財報 EPS 與三率（平日讀快取 0 外部請求，單源逾時保留舊快取不清空）。"""
+    cache_path = data_dir / "fundamentals_cache.json"
+    hist_path = data_dir / "fundamentals_history.json"
+    old_cache = _load_json_safe(cache_path)
+    old_hist = _load_json_safe(hist_path)
+    old_stocks: dict[str, dict[str, Any]] = (
+        old_cache.get("stocks")
+        if isinstance(old_cache, dict) and isinstance(old_cache.get("stocks"), dict)
+        else {}
+    )
+    old_snaps: dict[str, dict[str, Any]] = (
+        old_hist.get("snapshots")
+        if isinstance(old_hist, dict) and isinstance(old_hist.get("snapshots"), dict)
+        else {}
+    )
+    old_quarters = (
+        old_hist.get("quarters")
+        if isinstance(old_hist, dict) and isinstance(old_hist.get("quarters"), list)
+        else sorted(old_snaps.keys(), key=_quarter_sort_key)
+    )
+
+    now = now_tw if now_tw is not None else datetime.now(TZ_TW)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=TZ_TW)
+    now_iso = now.isoformat(timespec="seconds")
+
+    if not should_refresh_fundamentals(old_cache, now_tw=now, force=force):
+        out_cached: dict[str, dict[str, Any]] = {}
+        for code, rec in old_stocks.items():
+            if not isinstance(rec, dict):
+                continue
+            item = dict(rec)
+            item["threeRatesUp"] = compute_three_rates_up(
+                code,
+                str(item.get("periodKey") or ""),
+                to_float_opt(item.get("grossMargin")),
+                to_float_opt(item.get("opMargin")),
+                to_float_opt(item.get("netMargin")),
+                old_snaps,
+            )
+            out_cached[code] = item
+        latest_period = str((old_cache or {}).get("latest_period") or "")
+        print(f"[INFO] Fundamentals loaded from weekly cache: {len(out_cached)} stocks ({latest_period or 'cached'}, 0 live requests).")
+        return out_cached, {
+            "ok": bool(out_cached),
+            "status": "cached",
+            "fetched_live": False,
+            "updated_at": str((old_cache or {}).get("updated_at") or ""),
+            "period": latest_period,
+            "count": len(out_cached),
+            "quarters_stored": len(old_quarters),
+            "endpoints": (old_cache or {}).get("endpoints") or {},
+        }
+
+    # 需要週更抓取或強制重抓：4 支端點各自獨立逾時與容錯
+    twse_eps = parse_fundamentals_eps_rows(
+        safe_get_json(FUNDAMENTALS_ENDPOINTS["twse_eps"], retries=3, timeout=FUNDAMENTALS_TIMEOUT),
+        "TWSE",
+    )
+    twse_rates = parse_fundamentals_rates_rows(
+        safe_get_json(FUNDAMENTALS_ENDPOINTS["twse_rates"], retries=3, timeout=FUNDAMENTALS_TIMEOUT),
+        "TWSE",
+    )
+    tpex_eps = parse_fundamentals_eps_rows(
+        safe_get_json(FUNDAMENTALS_ENDPOINTS["tpex_eps"], retries=3, timeout=FUNDAMENTALS_TIMEOUT),
+        "TPEx",
+    )
+    tpex_rates = parse_fundamentals_rates_rows(
+        safe_get_json(FUNDAMENTALS_ENDPOINTS["tpex_rates"], retries=3, timeout=FUNDAMENTALS_TIMEOUT),
+        "TPEx",
+    )
+    ep_ok = {
+        "twse_eps": bool(twse_eps),
+        "twse_rates": bool(twse_rates),
+        "tpex_eps": bool(tpex_eps),
+        "tpex_rates": bool(tpex_rates),
+    }
+
+    if not any(ep_ok.values()):
+        print("[WARN] All 4 fundamentals endpoints unavailable; preserving existing cache without overwriting.")
+        if old_stocks:
+            out_fb: dict[str, dict[str, Any]] = {}
+            for code, rec in old_stocks.items():
+                if not isinstance(rec, dict):
+                    continue
+                item = dict(rec)
+                item["threeRatesUp"] = compute_three_rates_up(
+                    code,
+                    str(item.get("periodKey") or ""),
+                    to_float_opt(item.get("grossMargin")),
+                    to_float_opt(item.get("opMargin")),
+                    to_float_opt(item.get("netMargin")),
+                    old_snaps,
+                )
+                out_fb[code] = item
+            latest_period = str((old_cache or {}).get("latest_period") or "")
+            return out_fb, {
+                "ok": True,
+                "status": "cached_fallback",
+                "fetched_live": False,
+                "updated_at": str((old_cache or {}).get("updated_at") or ""),
+                "period": latest_period,
+                "count": len(out_fb),
+                "quarters_stored": len(old_quarters),
+                "endpoints": ep_ok,
+            }
+        return {}, {
+            "ok": False,
+            "status": "unavailable",
+            "fetched_live": True,
+            "updated_at": "",
+            "period": "",
+            "count": 0,
+            "quarters_stored": len(old_quarters),
+            "endpoints": ep_ok,
+        }
+
+    # 深拷貝舊快取：單支端點失敗時保留該市場該欄位舊值，絕不覆蓋清空
+    merged: dict[str, dict[str, Any]] = {
+        str(k): dict(v) for k, v in old_stocks.items() if isinstance(v, dict)
+    }
+
+    for market, eps_dict, rates_dict, eps_ok, rates_ok in (
+        ("TWSE", twse_eps, twse_rates, ep_ok["twse_eps"], ep_ok["twse_rates"]),
+        ("TPEx", tpex_eps, tpex_rates, ep_ok["tpex_eps"], ep_ok["tpex_rates"]),
+    ):
+        existing_mkt_codes = {c for c, v in merged.items() if v.get("market") == market}
+        target_codes = existing_mkt_codes | set(eps_dict.keys()) | set(rates_dict.keys())
+        for code in sorted(target_codes):
+            prev = merged.get(code) or {}
+            e = eps_dict.get(code) if eps_ok else None
+            r = rates_dict.get(code) if rates_ok else None
+
+            # 決定本股目標財報期別（若 EPS 與三率皆有值但期別不同，採較新期別且不混算舊期別數值）
+            if e and r:
+                if _quarter_sort_key(e["periodKey"]) >= _quarter_sort_key(r["periodKey"]):
+                    target_pk, target_fp = e["periodKey"], e["finPeriod"]
+                else:
+                    target_pk, target_fp = r["periodKey"], r["finPeriod"]
+            elif e:
+                target_pk, target_fp = e["periodKey"], e["finPeriod"]
+            elif r:
+                target_pk, target_fp = r["periodKey"], r["finPeriod"]
+            else:
+                target_pk = str(prev.get("periodKey") or "")
+                target_fp = str(prev.get("finPeriod") or "")
+
+            if eps_ok:
+                if e and e["periodKey"] == target_pk:
+                    eps_val = e["epsYtd"]
+                elif r:
+                    eps_val = None
+                else:
+                    eps_val = to_float_opt(prev.get("epsYtd"))
+            else:
+                eps_val = to_float_opt(prev.get("epsYtd"))
+
+            if rates_ok:
+                # 若三率端點成功但該股未出現（例：富邦金等金融／金控業），如實輸出 None
+                if r and r["periodKey"] == target_pk:
+                    gm_val = r["grossMargin"]
+                    om_val = r["opMargin"]
+                    nm_val = r["netMargin"]
+                elif e:
+                    gm_val = None
+                    om_val = None
+                    nm_val = None
+                else:
+                    gm_val = to_float_opt(prev.get("grossMargin"))
+                    om_val = to_float_opt(prev.get("opMargin"))
+                    nm_val = to_float_opt(prev.get("netMargin"))
+            else:
+                # 三率端點失敗／逾時：保留舊快取既有數值，避免清空
+                gm_val = to_float_opt(prev.get("grossMargin"))
+                om_val = to_float_opt(prev.get("opMargin"))
+                nm_val = to_float_opt(prev.get("netMargin"))
+
+            merged[code] = {
+                "market": market,
+                "periodKey": target_pk,
+                "finPeriod": target_fp,
+                "epsYtd": eps_val,
+                "grossMargin": gm_val,
+                "opMargin": om_val,
+                "netMargin": nm_val,
+            }
+
+    hist_payload = update_fundamentals_history(data_dir, merged, now_iso)
+    snaps = hist_payload.get("snapshots") or {}
+
+    best_pk = ""
+    best_fp = ""
+    for code, item in merged.items():
+        pk = str(item.get("periodKey") or "")
+        if _quarter_sort_key(pk) > _quarter_sort_key(best_pk):
+            best_pk = pk
+            best_fp = str(item.get("finPeriod") or "")
+        item["threeRatesUp"] = compute_three_rates_up(
+            code,
+            pk,
+            item.get("grossMargin"),
+            item.get("opMargin"),
+            item.get("netMargin"),
+            snaps,
+        )
+
+    is_partial = not all(ep_ok.values())
+    cache_payload = {
+        "schema_version": "1.0",
+        "updated_at": now_iso,
+        "latest_period": best_fp,
+        "latest_period_key": best_pk,
+        "endpoints": ep_ok,
+        "partial": is_partial,
+        "count": len(merged),
+        "stocks": dict(sorted(merged.items())),
+    }
+    _atomic_write_json(cache_path, cache_payload)
+    print(
+        f"[INFO] Fundamentals refreshed ({'partial' if is_partial else 'ok'}): "
+        f"{len(merged)} stocks, period={best_fp or 'N/A'}, quarters={len(hist_payload.get('quarters') or [])}, endpoints={ep_ok}"
+    )
+    return merged, {
+        "ok": True,
+        "status": "partial" if is_partial else "ok",
+        "fetched_live": True,
+        "updated_at": now_iso,
+        "period": best_fp,
+        "count": len(merged),
+        "quarters_stored": len(hist_payload.get("quarters") or []),
+        "endpoints": ep_ok,
+    }
+
+
 def _load_history_v2(hist_path: Path) -> tuple[list[str], dict[str, dict[str, list[Any]]]]:
     """載入 data/history.json，自動相容舊版 v1 ([date,c,o,v,pct]) 與新版 v2 ([di,o,h,l,c,v,pct,vip])。"""
     if not hist_path.exists():
@@ -2537,7 +2999,7 @@ def send_notifications(trade_date: str, all_stocks: list[dict[str, Any]]) -> Non
     )[:5]
 
     lines = [
-        f"📊 台股智選 v7.6 盤後戰報（{trade_date}）",
+        f"📊 台股智選 v7.8 盤後戰報（{trade_date}）",
         f"• 今日上市櫃普通股鎖漲停：{len(limit_ups)} 檔",
     ]
     if vip_multi:
@@ -3886,13 +4348,14 @@ def _safety_archive_previous_day(data_dir: Path, incoming_trade_date: str) -> No
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="TW-Screener v7.6 Daily Fetch & Cold Archive")
+    ap = argparse.ArgumentParser(description="TW-Screener v7.8 Daily Fetch, Quarterly Fundamentals & Cold Archive")
     ap.add_argument("--news-only", action="store_true", help="Refresh official MOPS announcements, RSS news & US overnight macro (fast pre-market run)")
     ap.add_argument("--macro-only", action="store_true", help="Only refresh Taiwan macro, TAIFEX futures/options OI & US overnight snapshot (data/macro.json)")
     ap.add_argument("--archive", action="store_true", help="Write/update compressed daily cold archive (data/archive/YYYY-MM/YYYY-MM-DD.json.gz) after full fetch")
     ap.add_argument("--archive-only", action="store_true", help="Archive current data/*.json snapshot immediately without scraping live APIs")
     ap.add_argument("--force-archive", action="store_true", help="Force rewriting today's .json.gz archive even if content SHA-256 is unchanged")
     ap.add_argument("--force-sbl", action="store_true", help="Force fetching TWSE/TPEx SBL short-sell balance regardless of TW time gate")
+    ap.add_argument("--force-fundamentals", action="store_true", help="Force refreshing weekly-cached TWSE/TPEx quarterly fundamentals (EPS & three margins)")
     args = ap.parse_args()
 
     data_dir = Path(__file__).resolve().parent.parent / "data"
@@ -3995,6 +4458,12 @@ def main() -> None:
     sbl_map = {**twse_sbl_map, **tpex_sbl_map}
 
     tdcc_map = fetch_tdcc_big_holders(data_dir)
+    try:
+        fund_map, fund_meta = fetch_or_load_fundamentals(data_dir, force=bool(args.force_fundamentals))
+    except Exception as exc:
+        print(f"[WARN] Fundamentals fetch/load skipped (main pipeline unaffected): {exc}")
+        fund_map = {}
+        fund_meta = {"ok": False, "status": "unavailable", "fetched_live": False, "updated_at": "", "period": "", "count": 0, "quarters_stored": 0, "endpoints": {}}
 
     for s in all_stocks:
         code = s["code"]
@@ -4057,6 +4526,23 @@ def main() -> None:
         td = tdcc_map.get(code)
         if td:
             s.update(td)
+
+        # v7.8 季財報 EPS 與三率（YTD 累計；ETF 或缺值一律 None，不偽裝成 0）
+        fd = None if code.startswith("00") else fund_map.get(code)
+        if isinstance(fd, dict):
+            s["finPeriod"] = fd.get("finPeriod") or None
+            s["epsYtd"] = fd.get("epsYtd")
+            s["grossMargin"] = fd.get("grossMargin")
+            s["opMargin"] = fd.get("opMargin")
+            s["netMargin"] = fd.get("netMargin")
+            s["threeRatesUp"] = fd.get("threeRatesUp")
+        else:
+            s["finPeriod"] = None
+            s["epsYtd"] = None
+            s["grossMargin"] = None
+            s["opMargin"] = None
+            s["netMargin"] = None
+            s["threeRatesUp"] = None
 
         # ETF 專屬資料補齊：淨值缺失時設為 None（前端顯示 N/A，不補假 0）
         if code.startswith("00"):
@@ -4130,9 +4616,11 @@ def main() -> None:
         dq_warnings.append(f"VIP 分點基準日({brokers_payload.get('trade_date')})與大盤({trade_date})不同步")
     if bq.get("mismatched_branches", 0) > 0:
         dq_warnings.append(f"已排除 {bq['mismatched_branches']} 家日期落後分點")
+    if not fund_map:
+        dq_warnings.append("季財報 EPS／三率暫時無法取得（顯示 N/A）")
 
     data_quality = {
-        "schema_version": "7.6",
+        "schema_version": "7.8",
         "overall_status": "ok" if not dq_warnings else "partial",
         "as_of": now_iso,
         "date_aligned": date_aligned,
@@ -4153,6 +4641,16 @@ def main() -> None:
             "etf_nav": {"ok": len(etf_nav_map) > 0, "status": "ok" if etf_nav_map else "unavailable", "count": len(etf_nav_map)},
             "monthly_rev": {"ok": len(rev_map) > 0, "status": "ok" if rev_map else "unavailable", "count": len(rev_map)},
             "tdcc": {"ok": len(tdcc_map) > 0, "status": "ok" if tdcc_map else "unavailable", "count": len(tdcc_map)},
+            "fundamentals": {
+                "ok": bool(fund_meta.get("ok")),
+                "status": fund_meta.get("status", "unavailable"),
+                "count": len(fund_map),
+                "updated_at": fund_meta.get("updated_at", ""),
+                "period": fund_meta.get("period", ""),
+                "quarters_stored": fund_meta.get("quarters_stored", 0),
+                "fetched_live": bool(fund_meta.get("fetched_live")),
+                "endpoints": fund_meta.get("endpoints") or {},
+            },
         },
     }
 
@@ -4160,8 +4658,8 @@ def main() -> None:
     payload = {
         "trade_date": trade_date,
         "updated_at": now_iso,
-        "version": "7.6",
-        "schema_version": "7.6",
+        "version": "7.8",
+        "schema_version": "7.8",
         "source": "TWSE RWD/OpenAPI, TPEx RWD/OpenAPI, TAIFEX, TDCC, TWTB4U/TWT93U, MIS ETF NAV & VIP Brokers",
         "is_demo": False,
         "data_quality": data_quality,
@@ -4174,11 +4672,12 @@ def main() -> None:
         "daytrade_count": len(daytrade_map),
         "sbl_count": len(sbl_map),
         "tdcc_count": len(tdcc_map),
+        "fundamentals_count": len(fund_map),
         "count": len(all_stocks),
         "stocks": all_stocks,
     }
     _atomic_write_json(data_dir / "stocks.json", payload)
-    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.6 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, sbl={len(sbl_map)}, tdcc={len(tdcc_map)}, news_syms={len(news_counts)}).")
+    print(f"[OK] Saved {len(all_stocks)} stocks/ETFs (v7.8 quality={data_quality['overall_status']}, history={history_days}d, rev={len(rev_map)}, dt={len(daytrade_map)}, sbl={len(sbl_map)}, tdcc={len(tdcc_map)}, fund={len(fund_map)}, news_syms={len(news_counts)}).")
 
     # v6.6 每日稀缺資料冷備份：僅於 21:30 結算班（>=20:00 TW）、跨日補跑或手動指定 --archive 時寫入，避免單日重複寫入二進位 .gz
     now_tw = datetime.now(TZ_TW)

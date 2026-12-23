@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-23（目前上線版本：**v7.7**）  
+> **最後更新**：2026-12-23（目前上線版本：**v7.8**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,21 +37,21 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.7） | 維持單排 6 分頁與選股表 12 欄不加寬；新增雙站唯讀鬆耦合載入 `tw-backtest-lab`（`strategy_scorecard_api.json` / `broker_dna_api.json`，含 `Promise.allSettled` + 5 秒 `AbortController` 逾時與優雅降級）、VIP 分點「實驗室 DNA 照妖鏡」與個股抽屜行內徽章、3 分鐘戰情 Modal「實驗室 5 年策略盤勢雷達」及動能選股「單行實戰認證條」 |
-| `scripts/fetch_twse.py` | 每日盤後＋總經＋新聞＋冷備份主抓取腳本（v7.6） | 27 家 VIP 分點（外資 5／波段 3／隔日沖 19）；新增 TPEx 個股當沖（`intraday/stat`）、上市／上櫃借券（`TWT93U`＋`margin/sbl`＋20:00 時間閘門）、期交所十大特定法人期貨（`largeTraderFutDown` CSV 優先＋OpenAPI 備援）、90 日 `macro.json` 滾動與 `FMTQIK` 補齊、全市場普通股 20/60 日 RS Rating (1–99) |
-| `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.6） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
-| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（39 項） | `python3 -m unittest discover -s tests -v`，涵蓋缺值/零值、6 級距漲跌停、MA5 滿 5 日、假日曆、VIP 日期對齊、TPEx 鍵名與當沖、上市／櫃借券與時間閘門、TAIFEX CSV 與十大特定法人、RS Rating、量比/RSI/ATR、原子寫檔 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（24 項） | `node --test tests/test_frontend.mjs`，直接從 `index.html` 載入正式函式驗證稅費、6 級距漲跌停、模擬倉分母與診斷、VIP 純度、券資比、處置倒數、ETF 填息、自選警示、借券／RS 濾網、3 分鐘戰情聚合、12 鍵＋`tw_v75_alerts` 備份同步、12 欄紅線檢查，以及 v7.7 雙站 API 正規化／半形連字號比對／小樣本與高倒貨警示／盤勢雷達／策略認證條／XSS 清洗與優雅降級 |
+| `index.html` | 單檔完整前端（v7.8） | 維持單排 6 分頁與選股表 12 欄不加寬；升級籌碼／均線量化財報「多條件複選 AND 疊加」面板與可移除膠囊＋獨立 `RS ≥ (1–99)` 數字輸入框；向下相容舊版字串型 `tw_v45_custom_presets` 與備份還原；個股抽屜與 PK 比較器新增累計季財報 EPS／三率與「三率三升」徽章 |
+| `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8） | 27 家 VIP 分點；新增上市／上櫃季財報 EPS 與三率週更快取（`t187ap14_L`/`t187ap17_L`/`mopsfin_t187ap14_O`/`mopsfin_187ap17_O`，平日讀快取 0 外部請求，單源逾時保留舊值，跨季 8 季快照計算 `threeRatesUp`）；含 `--force-fundamentals`、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
+| `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
+| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（45 項） | `python3 -m unittest discover -s tests -v`，新增 v7.8 季財報解析（含 `mopsfin_187ap17_O` 混雜鍵名）、金融股缺三率 `None`、週更快取跳過、跨季 `threeRatesUp` 與 8 季滾動、單源逾時不覆蓋舊快取 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（30 項） | `node --test tests/test_frontend.mjs`，新增 v7.8 多條件複選 AND 交集、獨立 `RS ≥` 篩選、舊版字串型 `tw_v45_custom_presets` 向下相容、實驗室認證條聯動、季財報篩選與抽屜／PK 渲染及 `N/A` 降級、12 欄與 12+1 鍵紅線檢查 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
-| `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試與手動 `workflow_dispatch` 自動帶 `--force-sbl` |
+| `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
 | `robots.txt` | 阻擋搜尋引擎爬蟲收錄 | `User-agent: *` / `Disallow: /` |
 | `README.md` | 專案說明文件 | 與實際 5 班排程、27 VIP 分點及測試指令對齊 |
 | `PROJECT_MEMORY.md` | 本交接記憶文件 | 每次改版同步更新 |
 
 ### `data/` 自動產生資料檔
-- **前端核心讀取（6 檔）**：`stocks.json`（含 `data_quality` 品質中樞與 `schema_version: "7.6"`；v7.6 新增全市場當沖 `tpex_daytrade`、外資借券 5 欄 `sblBalance`/`sblChg`/`sblSell`/`sblReturn`/`sblAvailable` 與普通股強弱評分 `rsRating`/`rs20Pct`/`rs60Pct`/`rsDays`）、`brokers.json`（含每分點 `dataDateIso` / `status` 與 `quality` 摘要）、`history.json`（v2 索引格式，滾動最多 90 日 OHLCV，亦供 ETF 歷史填息天數與 RS Rating 計算）、`macro.json`（總經／期權／十大特定法人／美股隔夜，v7.6 起滾動上限擴至 **90 日**並一次性補齊前 3 個月加權指數，含 `field_dates` 供前端過期警示）、`news.json`（近 7 日 MOPS 官方重訊＋公開財經 RSS）、`backtest.json`（VIP 分點近 20 日隔日價格事件統計，含中位數、鎖漲停次數、`lowSample` 標記）。
-- **後端滾動快取＆前端按需副圖（2 檔，v7.5 起支援抽屜按需繪圖）**：`chips_history.json`（20 日法人／VIP 趨勢副圖）、`tdcc_history.json`（近 8 週集保 400／1000 張大戶趨勢副圖）。
+- **前端核心讀取（6 檔）**：`stocks.json`（含 `data_quality` 品質中樞與 `schema_version: "7.8"`；v7.8 新增普通股季財報精簡欄位 `finPeriod`/`epsYtd`/`grossMargin`/`opMargin`/`netMargin`/`threeRatesUp` 與 `data_quality.sources.fundamentals`；v7.6 含全市場當沖、外資借券 5 欄與 RS Rating）、`brokers.json`（含每分點 `dataDateIso` / `status` 與 `quality` 摘要）、`history.json`（v2 索引格式，滾動最多 90 日 OHLCV，亦供 ETF 歷史填息天數與 RS Rating 計算）、`macro.json`（總經／期權／十大特定法人／美股隔夜，v7.6 起滾動上限擴至 **90 日**，含 `field_dates` 供前端過期警示）、`news.json`（近 7 日 MOPS 官方重訊＋公開財經 RSS）、`backtest.json`（VIP 分點近 20 日隔日價格事件統計，含中位數、鎖漲停次數、`lowSample` 標記）。
+- **後端滾動快取＆前端按需副圖（4 檔）**：`chips_history.json`（20 日法人／VIP 趨勢副圖）、`tdcc_history.json`（近 8 週集保 400／1000 張大戶趨勢副圖）、`fundamentals_cache.json`（v7.8 季財報週更快取，記錄 `updated_at` 與各股最新 EPS／三率）、`fundamentals_history.json`（v7.8 跨季快照，依 `YYYY-Q#` 滾動保留最近 8 季供 `threeRatesUp` 判斷）。
 - **每日壓縮冷備份（v6.6 新增，`data/archive/`，永久累積不覆寫舊日，v7.5 起支援前端唯讀時光機）**：
   - `data/archive/YYYY-MM/YYYY-MM-DD.json.gz`（`schema_version: "1.0"`，gzip level 9 + 固定 `mtime=0`）：完整保存當日 VIP 分點、注意／處置公告、總經期權、當日 MOPS／RSS 新聞、ETF 折溢價、全市場精簡行情與 `tdcc_week`。
   - `data/archive/tdcc/YYYYMMDD.json.gz`：每週集保 400／1000 張大戶與股東人數獨立快照。
@@ -116,6 +116,7 @@
 13. **`ma5` 與台股稅費取整口徑（v7.4 定案）**：`ma5`/`aboveMa5` 嚴格要求滿 5 個交易日（不足 5 日為 `null`/`false`，與 `ma10/20/60` 一致）；`calcTwTradeCost()` 依台灣券商與證交稅法規採無條件捨去至元（`Math.floor`，保留最低手續費 1 元）。
 14. **櫃買個股當沖與借券端點陷阱（v7.6 實測定案）**：TPEx OpenAPI `tpex_intraday_trading_statistics` 僅有全市場彙總無個股明細，個股當沖須採 RWD `POST www/zh-tw/intraday/stat`（參數 `type=Daily`，單位「股」除以 1000 轉張）；TPEx OpenAPI `tpex_margin_sbl` 海外易逾時，借券須改採 RWD `POST www/zh-tw/margin/sbl`（單位「股」且 `fields` 含重複 `前日餘額`/`當日餘額` 標題，必須以 `當日賣出` 欄位定位）；因上市／櫃借券 20:30 後才公布，早班須由 `should_fetch_sbl()` 時間閘門（隔日補跑 OR 台灣時間 ≥ 20:00 OR 手動 full 模式）跳過並回報 `deferred`。
 15. **期交所十大特定法人契約與月份代碼陷阱（v7.6 實測定案）**：`largeTraderFutDown` CSV 較 OpenAPI 新 1 日應作主源、OpenAPI 作備援；解析時必須嚴格過濾 `契約 == "TX"` 與 `交易人類別 == "1"`（特定法人），排除 `666666`（週約），近月取最小 6 碼 `YYYYMM`，全月同時相容 `999999`（CSV）與 `999912`（OpenAPI）。
+16. **櫃買中心 TPEx 季財報端點與金融業例外（v7.8 實測定案）**：TPEx 三率端點實際路徑為 `mopsfin_187ap17_O`（少了字母 `t`）且鍵名中英混雜（`SecuritiesCompanyCode`/`Year`/`季別`/`毛利率`/`營業利益率`/`稅後純益率`）；官方回傳為 **YTD 年累計**（如 `年度="115", 季別="3"` → `2026 Q1–Q3 累計`），前端必須明標累計期別不可誤導為單季；金融／金控業（如富邦金 `2881`）在 `t187ap14` 有 EPS 但未出現於 `t187ap17`（部分保險股如 `2816` 則為空字串），三率須如實輸出 `None`（前端顯示 `N/A`）不可補零。
 
 ## 7. 版本更新紀錄（Changelog）
 
@@ -168,10 +169,15 @@
   - **3 分鐘戰情 Modal「實驗室 5 年策略盤勢雷達」**：於第一區「大盤＆期權結構定調」下方顯示當前盤勢與統計區間、精選 `current_regime_fit === 'favorable'` Top 3 策略（依 `robust > pass` 與 Sharpe／OOS CAGR 排序，含胃納量與 `2× 滑價存活` 標籤）、`avoid` 建議避開清單，並附經 `safeHttpUrl()` 保護之外連前往完整 16 組回測報表。
   - **動能選股篩選面板「單行實戰認證條」**：以純函式 `resolveLabStrategyForFilter()` 將既有快速策略與常用籌碼／RS／漲跌幅濾網對應至實驗室策略，動態顯示單行 FDR 分級、盤勢適配燈號、CAGR／Sharpe／MDD／胃納上限，並對 `limit_up_hindsight`／`uses_post_close_data` 策略誠實附註「數據已採嚴格排除盤後前視基準」。
   - 前端自動化單元測試擴充至 **24 項**（後端維持 **39 項**）。
+- **v7.8**：**複選疊加濾網＋季財報三率收官版（維持 `$0/月`、單排 6 分頁與選股表 12 欄鎖定）**：
+  - **籌碼與均線型態「多條件複選 AND 疊加」＋獨立 `RS ≥` 輸入框**：將原本單選籌碼與型態下拉升級為精簡勾選清單＋可單點 `×` 移除膠囊列（未選時不額外佔用高度，黑／白雙主題高對比、手機好點擊）；支援同時勾選「純波段／外資 VIP」＋「三大法人同步買超」＋「外資借券大回補」並疊加「站上 20MA」等技術／財報條件；新增獨立 `RS ≥ (1–99)` 數字輸入框與既有 `rs_leader` 並存不衝突；新增 `inst_sync`（外＋投＋自皆買）、`inst_buy`（三大法人合計買超）、`above_ma20` 與 4 項季財報條件（資料未就緒時優雅放行）。
+  - **舊策略與實驗室認證條 100% 向下相容**：讀取舊版 `tw_v45_custom_presets` 或備份檔時自動將字串型 `chip`/`ma5` 正規化為陣列（`"ALL"` → `[]`、`"inst_buy"` → `["inst_buy"]`），新存策略與模擬倉快照完整保存複選陣列與 `minRs`；同步升級 `resolveLabStrategyForFilter()` 支援陣列與 `minRs >= 85` 對應實驗室策略。
+  - **上市／上櫃季財報 EPS 與三率（週更快取＋8 季快照）**：於 `scripts/fetch_twse.py` 串接免費官方端點 `t187ap14_L`、`t187ap17_L`、`mopsfin_t187ap14_O` 與 `mopsfin_187ap17_O`（`timeout=22s`），以 `_atomic_write_json()` 維護 `data/fundamentals_cache.json`（滿 7 天／缺檔／`--force-fundamentals` 才抓取，平日 0 外部請求）與 `data/fundamentals_history.json`（滾動保留 8 季快照）；單源逾時保留舊快取不清空，金融／金控業缺三率維持 `None`（顯示 `N/A`）；僅於具備前一期可比快照且毛利率／營益率／淨利率同步成長時輸出 `threeRatesUp: true`。
+  - **前端財報體檢與 PK 比較器**：個股詳情抽屜新增「財報體檢」列（明確標註 YTD 累計期別如 `2026 Q1–Q3 累計`、累計 EPS、三率與「三率三升」徽章）；2–4 檔 PK 比較器新增「季財報 EPS / 三率」比較列；CSV 匯出附帶財報欄位；選股表維持 12 欄不加寬。
+  - `.github/workflows/daily-fetch.yml` 支援選用 `force_fundamentals` 手動重抓並顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json`；前後端單元測試擴充至 Python **45 項**＋Node **30 項**全數通過。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
-- **v7.8 候選**：上市／上櫃最新一季 EPS 與三率（毛利率、營益率、淨利率，週更離峰抓取，獨立 `data/fundamentals.json` 不拖慢每日主排程）。
 - 模擬倉若新增自動盤中停損／停利規則，採保守「同日雙觸價時停損先觸發」原則。
 - 若未來有需要，可評估建立除權息還原係數表以支援「還原技術指標」與「ETF 含息總報酬」。
 - （若未來需真正登入鎖門）將 repo 轉為 Private 並搭配 Cloudflare Pages + Cloudflare Zero Trust Access（免費上限 50 人）。
