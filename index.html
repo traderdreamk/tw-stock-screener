@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.6｜動能鎖漲停 × 自營盤後戰情 × RS強弱 × 借券籌碼</title>
+  <title>台股智選 TW-Screener v7.7｜雙站聯動・實驗室實戰驗證 × 動能戰情 × VIP分點</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.6</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.7</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -384,6 +384,8 @@
             </select>
           </div>
         </div>
+        <!-- v7.7: Backtest Lab single-line certification bar (hidden when unmatched or unavailable) -->
+        <div id="labCertBar" class="hidden pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]"></div>
       </div>
 
       <!-- Main Table -->
@@ -470,6 +472,8 @@
 
         <div id="brokerRoleFilterBar" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
         <div id="brokerPillBar" class="space-y-3"></div>
+        <!-- v7.7: Backtest Lab Broker DNA Alpha Mirror (hidden when unavailable) -->
+        <div id="activeBrokerLabDna" class="hidden"></div>
 
         <!-- Active Broker Buy vs Sell Tables -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
@@ -2484,7 +2488,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.6・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx） &amp; 嘉實 eBrokerDJ VIP分點・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.7・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀雙站實驗室（tw-backtest-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2563,7 +2567,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', labScorecard: null, labBrokerDna: null, labLoading: false, paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -3329,6 +3333,373 @@
       return { step1, step2, step3, step4 };
     }
 
+    // ==================== v7.7 BACKTEST LAB ECOSYSTEM SYNC (READ-ONLY, LOOSELY COUPLED) ====================
+    const LAB_SCORECARD_API_URL = 'https://raw.githubusercontent.com/traderdreamk/tw-backtest-lab/main/data/api/strategy_scorecard_api.json';
+    const LAB_BROKER_DNA_API_URL = 'https://raw.githubusercontent.com/traderdreamk/tw-backtest-lab/main/data/api/broker_dna_api.json';
+    const LAB_REPORT_URL = 'https://traderdreamk.github.io/tw-backtest-lab/';
+    const LAB_FETCH_TIMEOUT_MS = 5000;
+
+    function toFiniteNumOrNull(v) {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function normalizeLabScorecard(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const srcStrats = raw.strategies;
+      if (!srcStrats || typeof srcStrats !== 'object' || Array.isArray(srcStrats)) return null;
+      const strategies = {};
+      let validCount = 0;
+      Object.keys(srcStrats).forEach((key) => {
+        if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+        const item = srcStrats[key];
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+        const normMetrics = (m) => {
+          if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+          return {
+            mode: typeof m.mode === 'string' ? m.mode : '',
+            horizon: typeof m.horizon === 'string' ? m.horizon : '',
+            cagr: toFiniteNumOrNull(m.cagr ?? m.cagr_pct),
+            mdd: toFiniteNumOrNull(m.mdd ?? m.mdd_pct),
+            sharpe: toFiniteNumOrNull(m.sharpe),
+            oos_cagr: toFiniteNumOrNull(m.oos_cagr),
+            fdr_q: toFiniteNumOrNull(m.fdr_q),
+            stat_grade: typeof m.stat_grade === 'string' ? m.stat_grade : '',
+            trades: toFiniteNumOrNull(m.trades),
+            suggested_max_pos_wan: toFiniteNumOrNull(m.suggested_max_pos_wan),
+            slippage_2x_positive: m.slippage_2x_positive === true,
+          };
+        };
+        const bv = normMetrics(item.best_verified);
+        const sb = normMetrics(item.strict_baseline);
+        if (!bv && !sb) return;
+        strategies[key] = {
+          key,
+          name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : key,
+          group: typeof item.group === 'string' ? item.group : '',
+          limit_up_hindsight: item.limit_up_hindsight === true,
+          uses_post_close_data: item.uses_post_close_data === true,
+          current_regime_fit: ['favorable', 'neutral', 'avoid'].includes(item.current_regime_fit) ? item.current_regime_fit : 'neutral',
+          strict_baseline: sb,
+          best_verified: bv,
+        };
+        validCount++;
+      });
+      if (!validCount) return null;
+      const dr = Array.isArray(raw.date_range) ? raw.date_range.slice(0, 2).map((x) => String(x || '')) : [];
+      return {
+        schema_version: String(raw.schema_version || ''),
+        days_count: toFiniteNumOrNull(raw.days_count),
+        date_range: dr,
+        current_regime: ['bull', 'sideways', 'bear'].includes(raw.current_regime) ? raw.current_regime : '',
+        current_regime_zh: typeof raw.current_regime_zh === 'string' ? raw.current_regime_zh : '',
+        benchmark_5y_pct: toFiniteNumOrNull(raw.benchmark_5y_pct),
+        strategies,
+      };
+    }
+
+    function normalizeLabBrokerDna(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const srcBrokers = raw.brokers;
+      if (!srcBrokers || typeof srcBrokers !== 'object' || Array.isArray(srcBrokers)) return null;
+      const brokers = {};
+      let validCount = 0;
+      Object.keys(srcBrokers).forEach((name) => {
+        if (!name || name === '__proto__' || name === 'constructor' || name === 'prototype') return;
+        const b = srcBrokers[name];
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return;
+        brokers[name] = {
+          role: typeof b.role === 'string' ? b.role : '',
+          style_tag: typeof b.style_tag === 'string' ? b.style_tag : '',
+          grade: typeof b.grade === 'string' ? b.grade : '',
+          grade_code: typeof b.grade_code === 'string' ? b.grade_code : 'neutral',
+          samples: toFiniteNumOrNull(b.samples) ?? 0,
+          t5_samples: toFiniteNumOrNull(b.t5_samples) ?? 0,
+          reverse_dump_pct: toFiniteNumOrNull(b.reverse_dump_pct),
+          t1_avg_ret: toFiniteNumOrNull(b.t1_avg_ret),
+          t3_avg_ret: toFiniteNumOrNull(b.t3_avg_ret),
+          t5_avg_ret: toFiniteNumOrNull(b.t5_avg_ret),
+          t5_win_rate: toFiniteNumOrNull(b.t5_win_rate),
+          t5_alpha_pct: toFiniteNumOrNull(b.t5_alpha_pct ?? b.alpha_pct),
+          beat_market_rate: toFiniteNumOrNull(b.beat_market_rate),
+        };
+        validCount++;
+      });
+      if (!validCount) return null;
+      return {
+        schema_version: String(raw.schema_version || ''),
+        days_count: toFiniteNumOrNull(raw.days_count),
+        broker_count: toFiniteNumOrNull(raw.broker_count) ?? validCount,
+        generated_at: typeof raw.generated_at === 'string' ? raw.generated_at : '',
+        brokers,
+      };
+    }
+
+    function lookupLabBrokerDna(brokerName, labBrokerDna) {
+      if (!brokerName || !labBrokerDna || !labBrokerDna.brokers || typeof labBrokerDna.brokers !== 'object') return null;
+      const key = String(brokerName).trim();
+      if (!key || !Object.prototype.hasOwnProperty.call(labBrokerDna.brokers, key)) return null;
+      return labBrokerDna.brokers[key] || null;
+    }
+
+    function getLabBrokerDnaBadgeInfo(dna) {
+      if (!dna || typeof dna !== 'object') return null;
+      const t5Samples = Number.isFinite(Number(dna.t5_samples)) ? Number(dna.t5_samples) : 0;
+      const isLowSample = t5Samples < 10;
+      const revDump = toFiniteNumOrNull(dna.reverse_dump_pct);
+      const isHighDump = revDump != null && revDump >= 50;
+      const alpha = toFiniteNumOrNull(dna.t5_alpha_pct);
+      const beat = toFiniteNumOrNull(dna.beat_market_rate);
+      const gc = String(dna.grade_code || 'neutral');
+      let badgeCls = 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30';
+      if (gc === 'swing_star') badgeCls = 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/35';
+      else if (gc === 'daytrade_warn') badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40';
+      return {
+        grade: dna.grade || '觀察中',
+        gradeCode: gc,
+        styleTag: dna.style_tag || '',
+        t5Samples,
+        isLowSample,
+        t5AlphaPct: alpha,
+        beatMarketRate: beat,
+        reverseDumpPct: revDump,
+        isHighDump,
+        badgeCls,
+      };
+    }
+
+    function buildBrokerDnaInlineBadge(brokerName, labBrokerDna) {
+      const dna = lookupLabBrokerDna(brokerName, labBrokerDna);
+      const info = getLabBrokerDnaBadgeInfo(dna);
+      if (!info) return '';
+      const alphaTxt = info.t5AlphaPct != null
+        ? `<span class="${info.t5AlphaPct >= 0 ? 'tw-up' : 'tw-down'} font-bold">${info.t5AlphaPct >= 0 ? '+' : ''}${info.t5AlphaPct.toFixed(1)}%</span>`
+        : 'N/A';
+      const dumpTxt = info.isHighDump ? ` · <span class="text-amber-600 dark:text-amber-300 font-bold">倒貨${Math.round(info.reverseDumpPct)}%</span>` : '';
+      const sampleTxt = info.isLowSample ? ' · <span class="opacity-70">樣本少</span>' : '';
+      const title = escHtml(`${info.styleTag || info.grade}｜T+5樣本 ${info.t5Samples} 筆｜打敗大盤 ${info.beatMarketRate != null ? info.beatMarketRate.toFixed(1) + '%' : 'N/A'}｜隔日倒貨率 ${info.reverseDumpPct != null ? info.reverseDumpPct.toFixed(1) + '%' : 'N/A'}`);
+      return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] tabular-nums whitespace-nowrap ${info.badgeCls}" title="${title}">[${escHtml(info.grade)} · T+5 α ${alphaTxt}${dumpTxt}${sampleTxt}]</span>`;
+    }
+
+    function getLabStatGradeMeta(grade) {
+      switch (grade) {
+        case 'robust':
+          return { label: '實戰過關', code: 'robust', rank: 4, cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40' };
+        case 'pass':
+          return { label: '統計顯著', code: 'pass', rank: 3, cls: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/35' };
+        case 'borderline':
+          return { label: '邊緣待觀察', code: 'borderline', rank: 2, cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35' };
+        case 'noise':
+          return { label: '雜訊警戒', code: 'noise', rank: 1, cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-400/40' };
+        default:
+          return { label: '待驗證', code: '', rank: 0, cls: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-400/30' };
+      }
+    }
+
+    function getLabRegimeFitMeta(fit) {
+      switch (fit) {
+        case 'favorable':
+          return { label: '盤勢適配', dot: '🟢', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' };
+        case 'avoid':
+          return { label: '建議避開', dot: '🔴', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40' };
+        default:
+          return { label: '盤勢中性', dot: '🟡', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-400/35' };
+      }
+    }
+
+    function buildLabRegimeRadar(scorecard) {
+      if (!scorecard || !scorecard.strategies || typeof scorecard.strategies !== 'object') return null;
+      const entries = Object.values(scorecard.strategies).filter((s) => s && typeof s === 'object');
+      if (!entries.length) return null;
+
+      const favorableTop3 = entries
+        .filter((s) => s.current_regime_fit === 'favorable' && s.best_verified)
+        .sort((a, b) => {
+          const ga = getLabStatGradeMeta(a.best_verified.stat_grade).rank;
+          const gb = getLabStatGradeMeta(b.best_verified.stat_grade).rank;
+          if (gb !== ga) return gb - ga;
+          const sa = a.best_verified.sharpe ?? -999;
+          const sb = b.best_verified.sharpe ?? -999;
+          if (sb !== sa) return sb - sa;
+          const oa = a.best_verified.oos_cagr ?? -999;
+          const ob = b.best_verified.oos_cagr ?? -999;
+          if (ob !== oa) return ob - oa;
+          return (b.best_verified.cagr ?? -999) - (a.best_verified.cagr ?? -999);
+        })
+        .slice(0, 3);
+
+      const avoidList = entries
+        .filter((s) => s.current_regime_fit === 'avoid')
+        .map((s) => ({ key: s.key, name: s.name }));
+
+      return {
+        regime: scorecard.current_regime || '',
+        regimeZh: scorecard.current_regime_zh || '盤整',
+        daysCount: scorecard.days_count,
+        dateRange: Array.isArray(scorecard.date_range) ? scorecard.date_range : [],
+        benchmark5yPct: scorecard.benchmark_5y_pct,
+        favorableTop3,
+        avoidList,
+      };
+    }
+
+    function resolveLabStrategyForFilter(filterState, activePreset, scorecard) {
+      if (!scorecard || !scorecard.strategies || typeof scorecard.strategies !== 'object') return null;
+      const f = filterState && typeof filterState === 'object' ? filterState : {};
+      const p = String(activePreset || 'all');
+      const presetMap = {
+        first_limit: 'main_first_limit',
+        all_limit: 'main_all_limit',
+        vol_attack: 'main_vol_attack',
+        jin_bao_yin: 'main_jin_bao_yin',
+        clean_chips: 'margin_drop_inst_buy',
+        inst_streak: 'triple_inst_resonance',
+        tdcc_up: 'chip_squeeze_turn',
+      };
+      let key = presetMap[p] || '';
+      if (!key) {
+        if (f.ma5 === 'first_limit') key = 'main_first_limit';
+        else if (f.ma5 === 'jin_bao_yin') key = 'main_jin_bao_yin';
+        else if (f.ma5 === 'rs_leader') key = 'rs_leader_breakout';
+        else if (f.chip === 'clean_chips') key = 'margin_drop_inst_buy';
+        else if (f.chip === 'trust_streak' || f.chip === 'trust_buy') key = 'trust_streak_start';
+        else if (f.chip === 'both_buy') key = 'inst_sync_breakout';
+        else if (f.chip === 'inst_streak') key = 'triple_inst_resonance';
+        else if (['tdcc_up', 'big1000_up', 'vip_conc', 'vip_multi', 'vip_pure', 'vip_buy'].includes(f.chip)) key = 'chip_squeeze_turn';
+        else if (Number(f.minChangePct) >= 9.5) key = 'main_all_limit';
+        else if (Number(f.minChangePct) >= 4 && Number(f.minVolume) >= 1500) key = 'main_vol_attack';
+        else if (Number(f.minVolRatio) >= 2) key = 'volume_surge_momentum';
+      }
+      if (!key || !Object.prototype.hasOwnProperty.call(scorecard.strategies, key)) return null;
+      return { key, strategy: scorecard.strategies[key] };
+    }
+
+    function renderActiveBrokerLabDna(brokerName) {
+      const box = document.getElementById('activeBrokerLabDna');
+      if (!box) return;
+      const dna = lookupLabBrokerDna(brokerName, state.labBrokerDna);
+      const info = getLabBrokerDnaBadgeInfo(dna);
+      if (!info) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const alphaStr = info.t5AlphaPct != null ? `${info.t5AlphaPct >= 0 ? '+' : ''}${info.t5AlphaPct.toFixed(2)}%` : 'N/A';
+      const alphaCls = info.t5AlphaPct != null ? (info.t5AlphaPct >= 0 ? 'tw-up' : 'tw-down') : 'text-slate-400';
+      const beatStr = info.beatMarketRate != null ? `${info.beatMarketRate.toFixed(1)}%` : 'N/A';
+      const dumpStr = info.reverseDumpPct != null ? `${info.reverseDumpPct.toFixed(1)}%` : 'N/A';
+      const dumpCls = info.isHighDump ? 'text-amber-600 dark:text-amber-300 font-bold' : 'text-slate-700 dark:text-slate-200 font-semibold';
+      const dumpWarnTag = info.isHighDump ? ' <span class="px-1 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold">⚠高倒貨</span>' : '';
+      const lowSampleTag = info.isLowSample ? '<span class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px]">樣本累積中</span>' : '';
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="rounded-xl border border-indigo-500/25 bg-indigo-50/60 dark:bg-indigo-950/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="font-bold text-indigo-700 dark:text-indigo-300">🔬 實驗室 DNA</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${info.badgeCls}">${escHtml(info.grade)}</span>
+            ${info.styleTag ? `<span class="text-[11px] text-slate-600 dark:text-slate-300 truncate">${escHtml(info.styleTag)}</span>` : ''}
+            ${lowSampleTag}
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-[11px]">
+            <span>T+5 超額 Alpha <strong class="${alphaCls}">${alphaStr}</strong></span>
+            <span>打敗大盤勝率 <strong class="text-slate-800 dark:text-slate-100">${beatStr}</strong></span>
+            <span>隔日反手倒貨率 <span class="${dumpCls}">${dumpStr}</span>${dumpWarnTag}</span>
+            <span class="text-slate-500 dark:text-slate-400">樣本 ${fmtNum(info.t5Samples)} 筆</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScreenerLabCertBar() {
+      const box = document.getElementById('labCertBar');
+      if (!box) return;
+      const resolved = resolveLabStrategyForFilter(state.filters, state.activePreset, state.labScorecard);
+      if (!resolved || !resolved.strategy) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const st = resolved.strategy;
+      const bv = st.best_verified || st.strict_baseline;
+      if (!bv) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const gm = getLabStatGradeMeta(bv.stat_grade);
+      const fm = getLabRegimeFitMeta(st.current_regime_fit);
+      const cagrTxt = bv.cagr != null ? `${bv.cagr >= 0 ? '+' : ''}${bv.cagr.toFixed(1)}%` : 'N/A';
+      const cagrCls = bv.cagr != null ? (bv.cagr >= 0 ? 'tw-up' : 'tw-down') : 'text-slate-400';
+      const sharpeTxt = bv.sharpe != null ? bv.sharpe.toFixed(2) : 'N/A';
+      const mddTxt = bv.mdd != null ? `${bv.mdd.toFixed(1)}%` : 'N/A';
+      const wanTxt = bv.suggested_max_pos_wan != null ? `${Math.round(bv.suggested_max_pos_wan)} 萬` : 'N/A';
+      const lookaheadNote = (st.limit_up_hindsight || st.uses_post_close_data)
+        ? '<span class="text-amber-700 dark:text-amber-300 font-medium">｜數據已採嚴格排除盤後前視基準</span>'
+        : '';
+
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+          <span class="font-bold text-indigo-600 dark:text-indigo-300">🔬 實驗室認證</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-100">${escHtml(st.name)}</span>
+          <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${gm.cls}">FDR：${escHtml(gm.label)}</span>
+          <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${fm.cls}">${fm.dot} ${escHtml(fm.label)}</span>
+          <span>CAGR <strong class="${cagrCls}">${cagrTxt}</strong></span>
+          <span>Sharpe <strong class="text-slate-800 dark:text-slate-100">${sharpeTxt}</strong></span>
+          <span>MDD <strong class="tw-down">${mddTxt}</strong></span>
+          <span>胃納上限 <strong>${wanTxt}</strong></span>
+          ${lookaheadNote}
+        </div>
+      `;
+    }
+
+    async function fetchJsonWithTimeout(url, timeoutMs = LAB_FETCH_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchBacktestLabApis() {
+      if (state.labLoading) return;
+      state.labLoading = true;
+      try {
+        const [scoreRes, dnaRes] = await Promise.allSettled([
+          fetchJsonWithTimeout(LAB_SCORECARD_API_URL, LAB_FETCH_TIMEOUT_MS),
+          fetchJsonWithTimeout(LAB_BROKER_DNA_API_URL, LAB_FETCH_TIMEOUT_MS),
+        ]);
+        if (scoreRes.status === 'fulfilled') {
+          const normScore = normalizeLabScorecard(scoreRes.value);
+          if (normScore) {
+            state.labScorecard = normScore;
+            renderScreenerLabCertBar();
+            const bm = document.getElementById('briefingModal');
+            if (bm && !bm.classList.contains('hidden')) renderBriefingModal();
+          }
+        }
+        if (dnaRes.status === 'fulfilled') {
+          const normDna = normalizeLabBrokerDna(dnaRes.value);
+          if (normDna) {
+            state.labBrokerDna = normDna;
+            if (state.activeTab === 'vipbrokers') renderVipBrokersView();
+            else renderActiveBrokerLabDna(state.activeBrokerName);
+            if (state.selectedCode) openDetail(state.selectedCode);
+          }
+        }
+      } catch (e) {
+        // Silent graceful degradation: never interrupt main site UX
+      } finally {
+        state.labLoading = false;
+      }
+    }
+
     function showToast(msg, type = 'info') {
       const box = document.getElementById('toastContainer');
       const el = document.createElement('div');
@@ -3537,6 +3908,7 @@
           ? 'preset-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-rose-500 bg-rose-600 text-white shadow-sm transition-all'
           : 'preset-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-rose-400 transition-all';
       });
+      renderScreenerLabCertBar();
 
       const tbody = document.getElementById('stockTableBody');
       const emptyEl = document.getElementById('emptyState');
@@ -3704,9 +4076,17 @@
 
       const renderPill = (b, boardMeta) => {
         const on = b.name === state.activeBrokerName;
+        const dna = lookupLabBrokerDna(b.name, state.labBrokerDna);
+        const dnaInfo = getLabBrokerDnaBadgeInfo(dna);
+        const dnaDot = dnaInfo
+          ? (dnaInfo.isHighDump ? ' <span class="text-amber-500 text-[10px]" title="隔日反手倒貨率偏高">⚠</span>' : (dnaInfo.gradeCode === 'swing_star' ? ' <span class="text-indigo-400 text-[10px]" title="抗跌穩健分點">★</span>' : ''))
+          : '';
+        const dnaTitle = dnaInfo
+          ? ` title="${escHtml(`${dnaInfo.grade}｜T+5 α ${dnaInfo.t5AlphaPct != null ? (dnaInfo.t5AlphaPct >= 0 ? '+' : '') + dnaInfo.t5AlphaPct.toFixed(1) + '%' : 'N/A'}｜樣本 ${dnaInfo.t5Samples} 筆`)}"`
+          : '';
         return `
-          <button type="button" data-select-broker="${escHtml(b.name)}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
-            ${escHtml(b.name)} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
+          <button type="button" data-select-broker="${escHtml(b.name)}"${dnaTitle} class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
+            ${escHtml(b.name)}${dnaDot} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
           </button>
         `;
       };
@@ -3734,6 +4114,7 @@
       document.getElementById('activeBrokerExtLink').href = curUrl;
       document.getElementById('brokerBuyTitle').textContent = `${cur.name}・今日買超排行`;
       document.getElementById('brokerSellTitle').textContent = `${cur.name}・今日賣超排行`;
+      renderActiveBrokerLabDna(cur.name);
 
       const stockMap = Object.fromEntries(state.stocks.map((s) => [s.code, s]));
       const renderRows = (list, isBuy) => {
@@ -3917,16 +4298,16 @@
         const majorHtml = (!qBuys.length && !qSells.length)
           ? `<div class="text-slate-400 text-[11px]">無單一分點達 ${state.vipThreshold} 張重押門檻。</div>`
           : [
-              ...qBuys.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-rose-400">重押買・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`; }),
-              ...qSells.map((b) => { const bm = getBrokerBoardMeta(b.role); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-emerald-400">重押賣・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span></span><span class="tabular-nums font-bold tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`; })
+              ...qBuys.map((b) => { const bm = getBrokerBoardMeta(b.role); const dnaBadge = buildBrokerDnaInlineBadge(b.name, state.labBrokerDna); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-rose-400 flex items-center flex-wrap gap-1">重押買・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span>${dnaBadge}</span><span class="tabular-nums font-bold tw-up shrink-0">${fmtLots(b.net ?? b.netK)}</span></div>`; }),
+              ...qSells.map((b) => { const bm = getBrokerBoardMeta(b.role); const dnaBadge = buildBrokerDnaInlineBadge(b.name, state.labBrokerDna); return `<div class="flex justify-between items-center gap-2"><span class="font-semibold text-emerald-400 flex items-center flex-wrap gap-1">重押賣・${escHtml(b.name)} <span class="text-[10px] px-1.5 py-0.5 rounded border ${bm.badgeCls}">${bm.label}</span>${dnaBadge}</span><span class="tabular-nums font-bold tw-down shrink-0">${fmtLots(b.net ?? b.netK)}</span></div>`; })
             ].join('');
         const minorCount = smallBuys.length + smallSells.length;
         const minorHtml = minorCount > 0 ? `
           <details class="mt-2 pt-2 border-t border-rose-500/15 text-[11px] text-slate-400">
             <summary class="cursor-pointer hover:text-slate-200 select-none">展開未達 ${state.vipThreshold} 張之小額進出（${minorCount} 家，不計入 VIP×N）</summary>
             <div class="mt-1.5 space-y-1">
-              ${smallBuys.map((b) => `<div class="flex justify-between opacity-75"><span>買・${escHtml(b.name)}</span><span class="tabular-nums tw-up">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
-              ${smallSells.map((b) => `<div class="flex justify-between opacity-75"><span>賣・${escHtml(b.name)}</span><span class="tabular-nums tw-down">${fmtLots(b.net ?? b.netK)}</span></div>`).join('')}
+              ${smallBuys.map((b) => { const dnaBadge = buildBrokerDnaInlineBadge(b.name, state.labBrokerDna); return `<div class="flex justify-between items-center gap-2 opacity-80"><span class="flex items-center flex-wrap gap-1">買・${escHtml(b.name)}${dnaBadge}</span><span class="tabular-nums tw-up shrink-0">${fmtLots(b.net ?? b.netK)}</span></div>`; }).join('')}
+              ${smallSells.map((b) => { const dnaBadge = buildBrokerDnaInlineBadge(b.name, state.labBrokerDna); return `<div class="flex justify-between items-center gap-2 opacity-80"><span class="flex items-center flex-wrap gap-1">賣・${escHtml(b.name)}${dnaBadge}</span><span class="tabular-nums tw-down shrink-0">${fmtLots(b.net ?? b.netK)}</span></div>`; }).join('')}
             </div>
           </details>` : '';
         hitsEl.innerHTML = riskHtml + majorHtml + minorHtml;
@@ -9480,6 +9861,59 @@
           </div>
         </div>
 
+        ${(() => {
+          const radar = buildLabRegimeRadar(state.labScorecard);
+          if (!radar) return '';
+          const daysTxt = radar.daysCount != null ? `${fmtNum(radar.daysCount)} 交易日` : '歷史回測區間';
+          const regimeTone = radar.regime === 'bull'
+            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35'
+            : (radar.regime === 'bear' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/35' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35');
+          const favCards = radar.favorableTop3.length
+            ? radar.favorableTop3.map((s) => {
+                const bv = s.best_verified;
+                const gm = getLabStatGradeMeta(bv.stat_grade);
+                const cagrTxt = bv.cagr != null ? `${bv.cagr >= 0 ? '+' : ''}${bv.cagr.toFixed(1)}%` : 'N/A';
+                const oosTxt = bv.oos_cagr != null ? `${bv.oos_cagr >= 0 ? '+' : ''}${bv.oos_cagr.toFixed(1)}%` : 'N/A';
+                const sharpeTxt = bv.sharpe != null ? bv.sharpe.toFixed(2) : 'N/A';
+                const wanTxt = bv.suggested_max_pos_wan != null ? `${Math.round(bv.suggested_max_pos_wan)} 萬` : 'N/A';
+                const slipTag = bv.slippage_2x_positive ? '<span class="px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">2× 滑價存活</span>' : '';
+                return `
+                  <div class="rounded-lg bg-white dark:bg-slate-900 border border-indigo-500/25 p-2.5 space-y-1.5 tabular-nums">
+                    <div class="flex items-start justify-between gap-1.5">
+                      <span class="font-bold text-slate-800 dark:text-slate-100 leading-tight">${escHtml(s.name)}</span>
+                      <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-bold ${gm.cls}">${escHtml(gm.label)}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                      <span>CAGR <strong class="${bv.cagr != null && bv.cagr >= 0 ? 'tw-up' : 'tw-down'}">${cagrTxt}</strong></span>
+                      <span>Sharpe <strong class="text-slate-700 dark:text-slate-200">${sharpeTxt}</strong></span>
+                      <span>OOS <strong class="${bv.oos_cagr != null && bv.oos_cagr >= 0 ? 'tw-up' : 'tw-down'}">${oosTxt}</strong></span>
+                      <span>胃納 <strong>${wanTxt}</strong></span>
+                    </div>
+                    ${slipTag ? `<div class="pt-0.5">${slipTag}</div>` : ''}
+                  </div>
+                `;
+              }).join('')
+            : `<div class="col-span-full text-[11px] text-slate-500 dark:text-slate-400 py-1.5">當前「${escHtml(radar.regimeZh)}」盤勢下，尚無標記為高度適配（favorable）的策略，建議控制部位並嚴守風控。</div>`;
+          const avoidLine = radar.avoidList.length
+            ? `<div class="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5 leading-relaxed"><strong>當前盤勢建議避開：</strong>${radar.avoidList.map((x) => escHtml(x.name)).join('、')}</div>`
+            : '';
+          return `
+            <!-- v7.7: Backtest Lab 5-Year Strategy Regime Radar -->
+            <div class="rounded-xl border border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/25 p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="text-sm font-bold text-indigo-700 dark:text-indigo-300">🔬 實驗室 5 年策略盤勢雷達</h4>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${regimeTone}">當前盤勢：${escHtml(radar.regimeZh)}</span>
+                  <span class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">${daysTxt}</span>
+                </div>
+                <a href="${safeHttpUrl(LAB_REPORT_URL)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 hover:underline whitespace-nowrap">查看完整 16 組回測報表 ↗</a>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${favCards}</div>
+              ${avoidLine}
+            </div>
+          `;
+        })()}
+
         <!-- Step 2: Leading Sectors & RS >= 85 Cluster Density -->
         <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -11179,10 +11613,16 @@
       window.addEventListener('hashchange', checkSharedWatchlistHash);
       injectPwaManifestIfHosted();
       if (window.lucide) lucide.createIcons();
-      tryLoadHostedData();
+      const mainLoadPromise = Promise.allSettled([
+        Promise.resolve(tryLoadHostedData()),
+        Promise.resolve(loadMacroData(false)),
+      ]);
+      mainLoadPromise.finally(() => {
+        // Non-blocking background sync with tw-backtest-lab read-only APIs
+        setTimeout(() => { fetchBacktestLabApis(); }, 0);
+      });
       loadNewsData(false);
       renderMacroMiniStrip();
-      loadMacroData(false);
     });
   </script>
 </body>

@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-22（目前上線版本：**v7.6**）  
+> **最後更新**：2026-12-23（目前上線版本：**v7.7**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.6） | 維持單排 6 分頁與選股表 12 欄不加寬；含「📋 3分鐘戰情」四步驟盤後決策摘要 Modal、不增欄 RS 強弱徽章與排序、外資借券大回補／壓盤濾網與抽屜／PK 顯示、全市場上市＋上櫃當沖、十大特定法人期貨卡片、全站備份同步碼、籌碼趨勢雙副圖、自選警示、PK 比較器與冷備份時光機 |
+| `index.html` | 單檔完整前端（v7.7） | 維持單排 6 分頁與選股表 12 欄不加寬；新增雙站唯讀鬆耦合載入 `tw-backtest-lab`（`strategy_scorecard_api.json` / `broker_dna_api.json`，含 `Promise.allSettled` + 5 秒 `AbortController` 逾時與優雅降級）、VIP 分點「實驗室 DNA 照妖鏡」與個股抽屜行內徽章、3 分鐘戰情 Modal「實驗室 5 年策略盤勢雷達」及動能選股「單行實戰認證條」 |
 | `scripts/fetch_twse.py` | 每日盤後＋總經＋新聞＋冷備份主抓取腳本（v7.6） | 27 家 VIP 分點（外資 5／波段 3／隔日沖 19）；新增 TPEx 個股當沖（`intraday/stat`）、上市／上櫃借券（`TWT93U`＋`margin/sbl`＋20:00 時間閘門）、期交所十大特定法人期貨（`largeTraderFutDown` CSV 優先＋OpenAPI 備援）、90 日 `macro.json` 滾動與 `FMTQIK` 補齊、全市場普通股 20/60 日 RS Rating (1–99) |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.6） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（39 項） | `python3 -m unittest discover -s tests -v`，涵蓋缺值/零值、6 級距漲跌停、MA5 滿 5 日、假日曆、VIP 日期對齊、TPEx 鍵名與當沖、上市／櫃借券與時間閘門、TAIFEX CSV 與十大特定法人、RS Rating、量比/RSI/ATR、原子寫檔 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（19 項） | `node --test tests/test_frontend.mjs`，直接從 `index.html` 載入正式函式驗證稅費、6 級距漲跌停、模擬倉分母與診斷、VIP 純度、券資比、處置倒數、ETF 填息、自選警示、借券／RS 濾網、3 分鐘戰情聚合、12 鍵＋`tw_v75_alerts` 備份同步與 12 欄紅線檢查 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（24 項） | `node --test tests/test_frontend.mjs`，直接從 `index.html` 載入正式函式驗證稅費、6 級距漲跌停、模擬倉分母與診斷、VIP 純度、券資比、處置倒數、ETF 填息、自選警示、借券／RS 濾網、3 分鐘戰情聚合、12 鍵＋`tw_v75_alerts` 備份同步、12 欄紅線檢查，以及 v7.7 雙站 API 正規化／半形連字號比對／小樣本與高倒貨警示／盤勢雷達／策略認證條／XSS 清洗與優雅降級 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試與手動 `workflow_dispatch` 自動帶 `--force-sbl` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -162,11 +162,16 @@
   - **④ 20/60 日相對大盤強弱評分（RS Rating 1–99 ＋ 超額報酬）**：`macro.json` 滾動保留擴至 90 日並在不足 62 日時自動以 `FMTQIK` 補齊前 3 個月加權指數；`compute_rs_ratings()` 計算全市場普通股（排除 `00*` ETF 與停牌零價股）複合強弱百分位 `rsRating`（1–99）與相對大盤超額報酬 `rs20Pct`/`rs60Pct`（明標未還原股價）；選股表維持 12 欄不加寬，於名稱欄嵌入精簡 `RS` 徽章並新增 `RS 強弱評分` 排序下拉與「強勢領漲股（RS ≥ 85）」濾網。
   - **⑤ 盤後 3 分鐘戰情摘要（純前端零請求 Modal）**：於「動能選股」情緒膠囊旁與「統計」頂部新增「📋 3分鐘戰情」按鈕，開啟 4 步驟自營室摘要 Modal（① 大盤期權一句話定調 → ② 主流與 `RS ≥ 85` 族群聚集度 → ③ 純波段 VIP／RS 法人連買／借券大回補與大賣出 Top 5 與風險雷達 → ④ 今晚自選警示與持股異動優先覆盤，點擊直開 K 線抽屜）。
   - 同步更新 `AGENTS.md`（將 `tw_v75_alerts` 補列進 `localStorage` 保護清單），前後端單元測試擴充至 Python 39 項＋Node 19 項全數通過。
+- **v7.7**：**雙站聯動：實驗室實戰驗證版（純前端唯讀鬆耦合，維持 `$0/月` 與 6 分頁／12 欄版面）**：
+  - **非同步鬆耦合載入層**：主站 `stocks.json`／`macro.json` 載入完成後，背景平行唯讀請求 `tw-backtest-lab` 兩支公開 JSON API（`strategy_scorecard_api.json`、`broker_dna_api.json`），採 `Promise.allSettled` + 單支 `5000ms` `AbortController` 逾時保護、嚴格結構正規化與 `escHtml()` 清洗；任一失敗／逾時／畸形皆靜默降級、零錯誤彈窗、不留破版空框。
+  - **VIP 分點「歷史超額 Alpha 照妖鏡」**：Tab 2 選取分點上方新增精簡「實驗室 DNA」卡片（等級徽章、`style_tag`、T+5 超額 Alpha 紅正綠負、打敗大盤勝率、隔日反手倒貨率 `>=50%` 琥珀警訊、`t5_samples < 10`「樣本累積中」）；個股詳情抽屜各 VIP 分點明細列同步附掛精簡行內徽章（`[等級 · T+5 α ±X.X%]` 並按需標註 `倒貨XX%`／`樣本少`），100% 精準相容半形連字號分點鍵名（如 `凱基-台北`）並阻擋原型鏈污染鍵。
+  - **3 分鐘戰情 Modal「實驗室 5 年策略盤勢雷達」**：於第一區「大盤＆期權結構定調」下方顯示當前盤勢與統計區間、精選 `current_regime_fit === 'favorable'` Top 3 策略（依 `robust > pass` 與 Sharpe／OOS CAGR 排序，含胃納量與 `2× 滑價存活` 標籤）、`avoid` 建議避開清單，並附經 `safeHttpUrl()` 保護之外連前往完整 16 組回測報表。
+  - **動能選股篩選面板「單行實戰認證條」**：以純函式 `resolveLabStrategyForFilter()` 將既有快速策略與常用籌碼／RS／漲跌幅濾網對應至實驗室策略，動態顯示單行 FDR 分級、盤勢適配燈號、CAGR／Sharpe／MDD／胃納上限，並對 `limit_up_hindsight`／`uses_post_close_data` 策略誠實附註「數據已採嚴格排除盤後前視基準」。
+  - 前端自動化單元測試擴充至 **24 項**（後端維持 **39 項**）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
-- **v7.7 候選**：上市／上櫃最新一季 EPS 與三率（毛利率、營益率、淨利率，週更離峰抓取，獨立 `data/fundamentals.json` 不拖慢每日主排程）。
-- 獨立姊妹專案 **`tw-backtest-lab`（台股籌碼與分點回測實驗室）**（與本專案完全獨立）。
+- **v7.8 候選**：上市／上櫃最新一季 EPS 與三率（毛利率、營益率、淨利率，週更離峰抓取，獨立 `data/fundamentals.json` 不拖慢每日主排程）。
 - 模擬倉若新增自動盤中停損／停利規則，採保守「同日雙觸價時停損先觸發」原則。
 - 若未來有需要，可評估建立除權息還原係數表以支援「還原技術指標」與「ETF 含息總報酬」。
 - （若未來需真正登入鎖門）將 repo 轉為 Private 並搭配 Cloudflare Pages + Cloudflare Zero Trust Access（免費上限 50 人）。
