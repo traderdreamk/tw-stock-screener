@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-台股智選 TW-Screener v7.6 自動化單元與整合測試（tests/test_fetch_twse.py）
+台股智選 TW-Screener v7.8 自動化單元與整合測試（tests/test_fetch_twse.py）
 執行方式：python3 -m unittest tests/test_fetch_twse.py -v
 """
 
@@ -987,6 +987,222 @@ class TestV76PropDeskUpgrades(unittest.TestCase):
         # 60 日 TAIEX 缺失時，僅 rs60Pct 優雅降級為 None，不影響 rsRating 與 rs20Pct
         self.assertIsNone(stocks[0]["rs60Pct"])
         self.assertEqual(stocks[0]["rsDays"], 60)
+
+
+class TestV78QuarterlyFundamentals(unittest.TestCase):
+    """v7.8: 上市／上櫃季財報 EPS 與三率解析、金融業例外、週更快取與跨季三率三升"""
+
+    def test_parse_twse_and_tpex_fundamentals_keys_and_ytd_period(self):
+        self.assertEqual(ft._parse_fin_period("115", "1"), ("2026-Q1", "2026 Q1"))
+        self.assertEqual(ft._parse_fin_period("115", "2"), ("2026-Q2", "2026 Q1\u2013Q2 累計"))
+        self.assertEqual(ft._parse_fin_period("115", "3"), ("2026-Q3", "2026 Q1\u2013Q3 累計"))
+        self.assertEqual(ft._parse_fin_period("115", "4"), ("2026-Q4", "2026 Q1\u2013Q4 累計"))
+        self.assertEqual(ft._parse_fin_period("115", "5"), ("", ""))
+
+        twse_eps_rows = [
+            {"年度": "115", "季別": "3", "公司代號": "2330", "基本每股盈餘(元)": "78.75"},
+            {"年度": "115", "季別": "3", "公司代號": "0050", "基本每股盈餘(元)": "1.20"},  # ETF 排除
+            {"年度": "115", "季別": "3", "公司代號": "1234", "基本每股盈餘(元)": "0.00"},  # 真實零保留 0.0
+        ]
+        twse_eps = ft.parse_fundamentals_eps_rows(twse_eps_rows, "TWSE")
+        self.assertEqual(twse_eps["2330"]["finPeriod"], "2026 Q1\u2013Q3 累計")
+        self.assertEqual(twse_eps["2330"]["epsYtd"], 78.75)
+        self.assertEqual(twse_eps["1234"]["epsYtd"], 0.0)
+        self.assertNotIn("0050", twse_eps)
+
+        twse_rates_rows = [
+            {
+                "年度": "115", "季別": "3", "公司代號": "2330",
+                "毛利率(%)(營業毛利)/(營業收入)": "66.79",
+                "營業利益率(%)(營業利益)/(營業收入)": "59.05",
+                "稅後純益率(%)(稅後純益)/(營業收入)": "52.40",
+            },
+            {
+                "年度": "115", "季別": "3", "公司代號": "1234",
+                "毛利率(%)(營業毛利)/(營業收入)": "0.00",
+                "營業利益率(%)(營業利益)/(營業收入)": "--",
+                "稅後純益率(%)(稅後純益)/(營業收入)": "",
+            },
+        ]
+        twse_rates = ft.parse_fundamentals_rates_rows(twse_rates_rows, "TWSE")
+        self.assertEqual(twse_rates["2330"]["grossMargin"], 66.79)
+        self.assertEqual(twse_rates["2330"]["opMargin"], 59.05)
+        self.assertEqual(twse_rates["2330"]["netMargin"], 52.40)
+        self.assertEqual(twse_rates["1234"]["grossMargin"], 0.0)
+        self.assertIsNone(twse_rates["1234"]["opMargin"])
+        self.assertIsNone(twse_rates["1234"]["netMargin"])
+
+        # TPEx 官方混雜中英鍵名（mopsfin_t187ap14_O & mopsfin_187ap17_O 少了字母 t）
+        self.assertIn("mopsfin_187ap17_O", ft.FUNDAMENTALS_ENDPOINTS["tpex_rates"])
+        tpex_eps = ft.parse_fundamentals_eps_rows(
+            [{"Year": "115", "季別": "3", "SecuritiesCompanyCode": "3293", "基本每股盈餘": "35.24"}],
+            "TPEx",
+        )
+        tpex_rates = ft.parse_fundamentals_rates_rows(
+            [{"Year": "115", "季別": "3", "SecuritiesCompanyCode": "3293", "毛利率": "97.74", "營業利益率": "59.95", "稅後純益率": "51.12"}],
+            "TPEx",
+        )
+        self.assertEqual(tpex_eps["3293"]["epsYtd"], 35.24)
+        self.assertEqual(tpex_rates["3293"]["grossMargin"], 97.74)
+        self.assertEqual(tpex_rates["3293"]["opMargin"], 59.95)
+        self.assertEqual(tpex_rates["3293"]["netMargin"], 51.12)
+
+    def test_financial_stock_eps_without_three_rates_returns_none(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            def fake_get(url, params=None, *, retries=3, timeout=None):
+                if "t187ap14_L" in url:
+                    return [
+                        {"年度": "115", "季別": "3", "公司代號": "2881", "基本每股盈餘(元)": "8.80"},
+                        {"年度": "115", "季別": "3", "公司代號": "2816", "基本每股盈餘(元)": "3.20"},
+                    ]
+                if "t187ap17_L" in url:
+                    return [
+                        # 2881 富邦金未出現於 t187ap17_L；2816 旺旺保出現但全為空字串
+                        {
+                            "年度": "115", "季別": "3", "公司代號": "2816",
+                            "毛利率(%)(營業毛利)/(營業收入)": "",
+                            "營業利益率(%)(營業利益)/(營業收入)": "",
+                            "稅後純益率(%)(稅後純益)/(營業收入)": "",
+                        },
+                    ]
+                return []
+
+            with mock.patch.object(ft, "safe_get_json", side_effect=fake_get):
+                fmap, meta = ft.fetch_or_load_fundamentals(d, force=True, now_tw=datetime(2026, 12, 23, 21, 0, tzinfo=ft.TZ_TW))
+            self.assertTrue(meta["ok"])
+            self.assertEqual(fmap["2881"]["epsYtd"], 8.80)
+            self.assertIsNone(fmap["2881"]["grossMargin"])
+            self.assertIsNone(fmap["2881"]["opMargin"])
+            self.assertIsNone(fmap["2881"]["netMargin"])
+            self.assertIsNone(fmap["2881"]["threeRatesUp"])
+            self.assertEqual(fmap["2816"]["epsYtd"], 3.20)
+            self.assertIsNone(fmap["2816"]["grossMargin"])
+            self.assertIsNone(fmap["2816"]["opMargin"])
+            self.assertIsNone(fmap["2816"]["netMargin"])
+
+    def test_should_refresh_fundamentals_weekly_cadence_and_force(self):
+        now = datetime(2026, 12, 23, 12, 0, tzinfo=ft.TZ_TW)
+        self.assertTrue(ft.should_refresh_fundamentals(None, now_tw=now))
+        self.assertTrue(ft.should_refresh_fundamentals({"updated_at": now.isoformat(), "stocks": {}}, now_tw=now))
+        self.assertTrue(ft.should_refresh_fundamentals({"updated_at": "bad-date", "stocks": {"2330": {}}}, now_tw=now))
+
+        d3 = (now - timedelta(days=3)).isoformat(timespec="seconds")
+        d6_9 = (now - timedelta(days=6, hours=23)).isoformat(timespec="seconds")
+        d7 = (now - timedelta(days=7)).isoformat(timespec="seconds")
+        self.assertFalse(ft.should_refresh_fundamentals({"updated_at": d3, "stocks": {"2330": {}}}, now_tw=now))
+        self.assertFalse(ft.should_refresh_fundamentals({"updated_at": d6_9, "stocks": {"2330": {}}}, now_tw=now))
+        self.assertTrue(ft.should_refresh_fundamentals({"updated_at": d7, "stocks": {"2330": {}}}, now_tw=now))
+        self.assertTrue(ft.should_refresh_fundamentals({"updated_at": d3, "stocks": {"2330": {}}}, now_tw=now, force=True))
+
+    def test_fetch_or_load_fundamentals_skips_network_when_cache_fresh(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            now = datetime(2026, 12, 23, 18, 0, tzinfo=ft.TZ_TW)
+            cached = {
+                "schema_version": "1.0",
+                "updated_at": (now - timedelta(days=2)).isoformat(timespec="seconds"),
+                "latest_period": "2026 Q1\u2013Q3 累計",
+                "endpoints": {"twse_eps": True, "twse_rates": True, "tpex_eps": True, "tpex_rates": True},
+                "stocks": {
+                    "2330": {"market": "TWSE", "periodKey": "2026-Q3", "finPeriod": "2026 Q1\u2013Q3 累計", "epsYtd": 78.75, "grossMargin": 66.79, "opMargin": 59.05, "netMargin": 52.40}
+                },
+            }
+            (d / "fundamentals_cache.json").write_text(json.dumps(cached, ensure_ascii=False), encoding="utf-8")
+            with mock.patch.object(ft, "safe_get_json") as m_get:
+                fmap, meta = ft.fetch_or_load_fundamentals(d, now_tw=now)
+            self.assertEqual(m_get.call_count, 0)
+            self.assertEqual(meta["status"], "cached")
+            self.assertFalse(meta["fetched_live"])
+            self.assertEqual(fmap["2330"]["epsYtd"], 78.75)
+            self.assertIsNone(fmap["2330"]["threeRatesUp"])
+
+    def test_three_rates_up_cross_quarter_history_and_8q_retention(self):
+        # 無前期快照 -> None（絕不臆測）
+        self.assertIsNone(ft.compute_three_rates_up("2330", "2026-Q3", 60.0, 50.0, 45.0, {}))
+        snaps = {
+            "2026-Q2": {
+                "2330": [50.0, 58.0, 48.0, 42.0],
+                "2454": [40.0, 50.0, 25.0, 20.0],
+                "2881": [5.0, None, None, None],
+            }
+        }
+        # 三率皆嚴格成長 -> True
+        self.assertTrue(ft.compute_three_rates_up("2330", "2026-Q3", 58.1, 48.1, 42.1, snaps))
+        # 其中一率持平或下滑 -> False
+        self.assertFalse(ft.compute_three_rates_up("2454", "2026-Q3", 51.0, 25.0, 22.0, snaps))
+        # 金融股前期／本期任一為 None -> None
+        self.assertIsNone(ft.compute_three_rates_up("2881", "2026-Q3", None, None, None, snaps))
+
+        # 滾動保留最近 8 季快照（寫入 10 季僅留最新 8 季）
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            seed_snaps = {
+                f"{y}-Q{q}": {"2330": [10.0, 50.0, 40.0, 35.0]}
+                for y, q in [
+                    (2024, 1), (2024, 2), (2024, 3), (2024, 4),
+                    (2025, 1), (2025, 2), (2025, 3), (2025, 4),
+                    (2026, 1),
+                ]
+            }
+            (d / "fundamentals_history.json").write_text(
+                json.dumps({"schema_version": "1.0", "quarters": sorted(seed_snaps.keys()), "snapshots": seed_snaps}),
+                encoding="utf-8",
+            )
+            hist_out = ft.update_fundamentals_history(
+                d,
+                {"2330": {"periodKey": "2026-Q2", "epsYtd": 20.0, "grossMargin": 52.0, "opMargin": 42.0, "netMargin": 37.0}},
+                "2026-12-23T21:00:00+08:00",
+            )
+            self.assertEqual(len(hist_out["quarters"]), 8)
+            self.assertEqual(hist_out["quarters"][0], "2024-Q3")
+            self.assertEqual(hist_out["quarters"][-1], "2026-Q2")
+            self.assertNotIn("2024-Q1", hist_out["snapshots"])
+            self.assertNotIn("2024-Q2", hist_out["snapshots"])
+
+    def test_single_endpoint_timeout_preserves_old_cache_without_wiping(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            old_cache = {
+                "schema_version": "1.0",
+                "updated_at": "2026-12-01T12:00:00+08:00",
+                "latest_period": "2026 Q1\u2013Q3 累計",
+                "stocks": {
+                    "3293": {"market": "TPEx", "periodKey": "2026-Q3", "finPeriod": "2026 Q1\u2013Q3 累計", "epsYtd": 35.0, "grossMargin": 97.5, "opMargin": 59.5, "netMargin": 50.8},
+                },
+            }
+            cache_path = d / "fundamentals_cache.json"
+            cache_path.write_text(json.dumps(old_cache, ensure_ascii=False), encoding="utf-8")
+
+            # 模擬 TPEx 三率逾時（回傳 None），其他 3 支正常
+            def partial_get(url, params=None, *, retries=3, timeout=None):
+                self.assertEqual(timeout, ft.FUNDAMENTALS_TIMEOUT)
+                if "t187ap14_L" in url:
+                    return [{"年度": "115", "季別": "3", "公司代號": "2330", "基本每股盈餘(元)": "78.75"}]
+                if "t187ap17_L" in url:
+                    return [{"年度": "115", "季別": "3", "公司代號": "2330", "毛利率(%)(營業毛利)/(營業收入)": "66.79", "營業利益率(%)(營業利益)/(營業收入)": "59.05", "稅後純益率(%)(稅後純益)/(營業收入)": "52.40"}]
+                if "mopsfin_t187ap14_O" in url:
+                    return [{"Year": "115", "季別": "3", "SecuritiesCompanyCode": "3293", "基本每股盈餘": "35.24"}]
+                return None  # mopsfin_187ap17_O timeout!
+
+            with mock.patch.object(ft, "safe_get_json", side_effect=partial_get):
+                fmap, meta = ft.fetch_or_load_fundamentals(d, now_tw=datetime(2026, 12, 23, 21, 0, tzinfo=ft.TZ_TW))
+            self.assertEqual(meta["status"], "partial")
+            self.assertFalse(meta["endpoints"]["tpex_rates"])
+            self.assertEqual(fmap["2330"]["grossMargin"], 66.79)
+            # 3293 EPS 更新為 35.24，但三率保留舊快取未清空！
+            self.assertEqual(fmap["3293"]["epsYtd"], 35.24)
+            self.assertEqual(fmap["3293"]["grossMargin"], 97.5)
+            self.assertEqual(fmap["3293"]["opMargin"], 59.5)
+            self.assertEqual(fmap["3293"]["netMargin"], 50.8)
+
+            # 模擬 4 支端點全部失敗：絕不覆蓋既有快取檔
+            raw_before = cache_path.read_text(encoding="utf-8")
+            with mock.patch.object(ft, "safe_get_json", return_value=None):
+                fmap_fb, meta_fb = ft.fetch_or_load_fundamentals(d, force=True, now_tw=datetime(2026, 12, 24, 21, 0, tzinfo=ft.TZ_TW))
+            self.assertEqual(meta_fb["status"], "cached_fallback")
+            self.assertEqual(cache_path.read_text(encoding="utf-8"), raw_before)
+            self.assertEqual(fmap_fb["3293"]["grossMargin"], 97.5)
 
 
 if __name__ == "__main__":
