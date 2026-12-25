@@ -40,7 +40,7 @@ python3 -m unittest discover -s tests -v
 # 3. 驗證 index.html 內嵌 JavaScript 語法（無語法錯誤）
 python3 -c "import re, subprocess, tempfile, os; html=open('index.html',encoding='utf-8').read(); js='\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)); f=tempfile.NamedTemporaryFile('w',suffix='.js',delete=False,encoding='utf-8'); f.write(js); f.close(); r=subprocess.run(['node','--check',f.name],capture_output=True,text=True); os.unlink(f.name); assert r.returncode==0, r.stderr; print('JS OK')"
 
-# 4. 執行零相依前端自動化單元測試（Node 內建 node:test，目前 30 項；新增前端核心邏輯須同步補寫測試）
+# 4. 執行零相依前端自動化單元測試（Node 內建 node:test，目前 36 項；新增前端核心邏輯須同步補寫測試）
 node --test tests/test_frontend.mjs
 5. Git 與協作工作流
 ​一律開新分支並建立 Pull Request，附上繁體中文（台灣）白話變更摘要與測試結果，等待專案擁有者於手機或網頁審閱後再合併，禁止直接強制推送（force push）至 main。
