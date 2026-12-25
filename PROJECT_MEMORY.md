@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-23（目前上線版本：**v7.8**）  
+> **最後更新**：2026-12-25（目前上線版本：**v7.9**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.8） | 維持單排 6 分頁與選股表 12 欄不加寬；升級籌碼／均線量化財報「多條件複選 AND 疊加」面板與可移除膠囊＋獨立 `RS ≥ (1–99)` 數字輸入框；向下相容舊版字串型 `tw_v45_custom_presets` 與備份還原；個股抽屜與 PK 比較器新增累計季財報 EPS／三率與「三率三升」徽章 |
+| `index.html` | 單檔完整前端（v7.9） | 維持單排 6 分頁與選股表 12 欄不加寬；新增首頁可收合「自營盤後戰情室」（`sessionStorage` 記收合、零新 `localStorage` 鍵，4 頁籤：戰情總覽／明日開盤價位／族群資金輪動／自選持股排雷）、交易日記盤勢快照按鈕、對齊實驗室 `v5.2`（18 組策略／5.8 年動態解析） |
 | `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8） | 27 家 VIP 分點；新增上市／上櫃季財報 EPS 與三率週更快取（`t187ap14_L`/`t187ap17_L`/`mopsfin_t187ap14_O`/`mopsfin_187ap17_O`，平日讀快取 0 外部請求，單源逾時保留舊值，跨季 8 季快照計算 `threeRatesUp`）；含 `--force-fundamentals`、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（45 項） | `python3 -m unittest discover -s tests -v`，新增 v7.8 季財報解析（含 `mopsfin_187ap17_O` 混雜鍵名）、金融股缺三率 `None`、週更快取跳過、跨季 `threeRatesUp` 與 8 季滾動、單源逾時不覆蓋舊快取 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（30 項） | `node --test tests/test_frontend.mjs`，新增 v7.8 多條件複選 AND 交集、獨立 `RS ≥` 篩選、舊版字串型 `tw_v45_custom_presets` 向下相容、實驗室認證條聯動、季財報篩選與抽屜／PK 渲染及 `N/A` 降級、12 欄與 12+1 鍵紅線檢查 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（36 項） | `node --test tests/test_frontend.mjs`，新增 v7.9 台股 6 階 Tick 對齊與明日智慧單價位計算（禁張數輸出）、空頭 0 檔保護、族群輪動聚合與排序、自選持股 4 類排雷與集中度提醒、交易日記快照與舊版相容、實驗室 `v5.2`（18 組／5.8 年）動態解析 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -175,6 +175,13 @@
   - **上市／上櫃季財報 EPS 與三率（週更快取＋8 季快照）**：於 `scripts/fetch_twse.py` 串接免費官方端點 `t187ap14_L`、`t187ap17_L`、`mopsfin_t187ap14_O` 與 `mopsfin_187ap17_O`（`timeout=22s`），以 `_atomic_write_json()` 維護 `data/fundamentals_cache.json`（滿 7 天／缺檔／`--force-fundamentals` 才抓取，平日 0 外部請求）與 `data/fundamentals_history.json`（滾動保留 8 季快照）；單源逾時保留舊快取不清空，金融／金控業缺三率維持 `None`（顯示 `N/A`）；僅於具備前一期可比快照且毛利率／營益率／淨利率同步成長時輸出 `threeRatesUp: true`。
   - **前端財報體檢與 PK 比較器**：個股詳情抽屜新增「財報體檢」列（明確標註 YTD 累計期別如 `2026 Q1–Q3 累計`、累計 EPS、三率與「三率三升」徽章）；2–4 檔 PK 比較器新增「季財報 EPS / 三率」比較列；CSV 匯出附帶財報欄位；選股表維持 12 欄不加寬。
   - `.github/workflows/daily-fetch.yml` 支援選用 `force_fundamentals` 手動重抓並顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json`；前後端單元測試擴充至 Python **45 項**＋Node **30 項**全數通過。
+- **v7.9**：**首頁自營戰情室＋明日智慧單價位參考版（純前端升級，維持 `$0/月`、單排 6 分頁與選股表 12 欄鎖定，零新增 `localStorage` 鍵）**：
+  - **① 首頁頂部可收合「自營盤後戰情室」**：於「動能選股（Tab 1）」篩選面板正上方整合精簡儀表板，標題列即時呈現大盤情緒、實驗室 `v5.2` 盤勢燈號與排雷警訊數；內建 4 頁籤（`① 戰情總覽`／`② 🎯 明日開盤價位`／`③ 🔥 族群資金輪動`／`④ 🛡️ 自選持股排雷`），收合狀態僅存於 `sessionStorage`（不新增 `localStorage` 鍵），並保留「📋 完整戰情」按鈕直開原 3 分鐘戰情彈窗。
+  - **② 明日開盤「智慧單價位參考卡」（嚴格不含倉位或張數計算）**：依實驗室 `current_regime` 總開關運作——`bear`（空頭）預設誠實顯示 0 檔警戒（僅可透過明確標註「僅供研究預覽」開關檢視，且附空頭警示）；排除 ETF／處置／漲停／VIP 隔日沖 `≥70%`／實驗室高倒貨分點 `≥45%`，篩選 `RS ≥ 80`、法人或投信買超、站上 20MA、成交值 `≥1 億` 之乾淨波段 Top 5（不足則如實顯示 0 檔）；支援 `1.5× ATR`／`2.0× ATR` 切換並對齊台股 6 階升降單位（Tick）輸出開盤追價上限（昨收 `×1.035`）、動態停損價與幅度 %、移動停利防守線（10MA／20MA 與 `+2×ATR` 參考區間），附「📋 複製智慧單備忘」、「🧪 模擬買進」與直開 K 線抽屜。
+  - **③ 族群資金輪動熱力榜（Sector Rotation）**：依官方產業別純前端聚合普通股成交比重、平均漲跌幅、平均 RS、漲停家數與三大法人合計買賣超（缺值置底）；支援 4 種排序並顯示 Top 8 強勢族群卡，點擊直接套用選股表產業篩選並平滑捲動至表格。
+  - **④ 自選＆持股「盤後排雷體檢雷達」＋交易日記「一鍵帶入盤勢快照」**：自動掃描去重後的 `tw_v25_watchlist` 與 `tw_v37_holdings`，標記技術面轉弱（破 5MA／20MA）、隔日沖／倒貨主力、空方壓盤（借券單日大增 `≥300` 張）與事件風險（處置／重訊），持股 2 檔以上並計算產業集中度（單一產業佔檔數或市值 `≥50%` 溫和提醒）；交易日記新增表單與平倉視窗皆新增「📸 帶入今日盤勢快照」按鈕（100% 向下相容舊版 `tw_v45_journal`）。
+  - **⑤ 對齊實驗室 `v5.2`（18 組策略／5.8 年動態基準）**：`normalizeLabScorecard()`、`buildLabRegimeRadar()` 與戰情彈窗改為動態讀取 `span_years`、`days_count`、`strategy_count`（移除寫死「5 年／16 組」）；`resolveLabStrategyForFilter()` 支援新策略 `rs_trust_combo` 與 `rs_chip_clean`（舊版 API 或抓取失敗維持 100% 靜默降級）。
+  - 前端自動化單元測試擴充至 **36 項**（後端維持 **45 項**）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 

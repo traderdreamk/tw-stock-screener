@@ -132,6 +132,7 @@ function buildSandbox(initialState = {}) {
     ['function', 'safeHttpUrl'],
     ['function', 'sanitizePriceAlertsMap'],
     ['function', 'fmtNum'],
+    ['function', 'fmtSigned'],
     ['function', 'twTickSize'],
     ['function', 'twLimitUpPrice'],
     ['function', 'isTwLimitUpPrice'],
@@ -190,6 +191,16 @@ function buildSandbox(initialState = {}) {
     ['function', 'matchesMultiFilters'],
     ['function', 'buildFundamentalsStripHtml'],
     ['function', 'buildFundamentalsPkCellHtml'],
+    ['function', 'twAlignPriceToTick'],
+    ['function', 'fmtTwTickPrice'],
+    ['function', 'hasHighDumpLabBroker'],
+    ['function', 'calcSmartOrderLevels'],
+    ['function', 'buildSmartOrderCandidates'],
+    ['function', 'formatSmartOrderMemo'],
+    ['function', 'buildSectorRotation'],
+    ['function', 'buildPortfolioRiskRadar'],
+    ['function', 'buildJournalSnapshotText'],
+    ['function', 'mergeJournalMemoWithSnapshot'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -607,7 +618,7 @@ test('Full-site 12-key backup/restore & sync encode/decode round-trip (merge & o
 });
 
 // ==================== 10. STATIC RED-LINE CONTRACT AUDIT ====================
-test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.8)', () => {
+test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no alert/confirm/prompt, privacy meta, 6 tabs, 12 screener cols, v7.9)', () => {
   const immutable12 = [
     'tw_v25_watchlist', 'tw_v25_notes', 'tw_v25_theme',
     'tw_v30_vip_threshold', 'tw_v36_etf_combo', 'tw_v37_holdings',
@@ -647,10 +658,10 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.8 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.8[^<]*<\/title>/.test(HTML), 'Missing v7.8 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.8[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.8 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.8[\s\S]*<\/footer>/.test(HTML), 'Missing v7.8 in <footer>');
+  // Version v7.9 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.9[^<]*<\/title>/.test(HTML), 'Missing v7.9 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.9[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.9 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.9[\s\S]*<\/footer>/.test(HTML), 'Missing v7.9 in <footer>');
 
   // v7.7 loosely-coupled Lab API resilience primitives
   assert.ok(SCRIPT_SRC.includes('Promise.allSettled'), 'Expected Promise.allSettled for independent Lab API fetches');
@@ -659,6 +670,22 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   // v7.8 multi-select AND filter & independent RS>= DOM hooks
   for (const domId of ['minRs', 'activeMultiPillsBar', 'chipMultiBtn', 'chipMultiMenu', 'patternMultiBtn', 'patternMultiMenu']) {
     assert.ok(HTML.includes(`id="${domId}"`), `Missing v7.8 filter DOM hook: #${domId}`);
+  }
+
+  // v7.9 cockpit & journal snapshot DOM hooks, sessionStorage-only collapse, dynamic Lab text, and no sizing suggestions
+  for (const domId of ['homeCockpitCard', 'cockpitCollapseBtn', 'homeCockpitBody', 'cockpitTabContent', 'tjSnapshotBtn', 'closeTradeSnapshotBtn', 'screenerTableCard']) {
+    assert.ok(HTML.includes(`id="${domId}"`), `Missing v7.9 DOM hook: #${domId}`);
+  }
+  assert.ok(SCRIPT_SRC.includes('sessionStorage.getItem(COCKPIT_COLLAPSED_SESSION_KEY)'), 'Cockpit collapse must read from sessionStorage');
+  assert.ok(SCRIPT_SRC.includes('sessionStorage.setItem(COCKPIT_COLLAPSED_SESSION_KEY'), 'Cockpit collapse must write to sessionStorage');
+  assert.equal(/safeWriteStorage\([^)]*cockpit/i.test(SCRIPT_SRC), false, 'Cockpit state must NOT write to localStorage');
+  assert.equal(/localStorage\.[^;\n]*cockpit/i.test(SCRIPT_SRC), false, 'Cockpit state must NOT touch localStorage');
+  assert.equal(HTML.includes('16 組回測報表'), false, 'Hardcoded 16 組回測報表 should be replaced with dynamic Lab strategy_count');
+  assert.equal(HTML.includes('實驗室 5 年策略盤勢雷達'), false, 'Hardcoded 5 年策略盤勢雷達 should be replaced with dynamic Lab span_years');
+  const v79SectionMatch = SCRIPT_SRC.match(/v7\.9 PROP-DESK COCKPIT[\s\S]*?function showToast/);
+  assert.ok(v79SectionMatch, 'Could not isolate v7.9 smart-order code section');
+  for (const banned of ['建議買進張數', '建議張數', '買進張數']) {
+    assert.equal(v79SectionMatch[0].includes(banned), false, `Forbidden position sizing wording found in v7.9 smart-order section: ${banned}`);
   }
 });
 
@@ -1038,7 +1065,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.8');
+  assert.equal(bPayload.version, '7.9');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1126,4 +1153,301 @@ test('v7.8 fundamentals drawer strip & PK cell render YTD period, 三率三升 b
   assert.ok(pkTs.includes('三率三升'));
   assert.ok(pkTs.includes('2026 Q1–Q3 累計'));
 });
+
+// ==================== 15. v7.9 PROP-DESK COCKPIT, SMART ORDER, ROTATION, RADAR & LAB v5.2 ====================
+test('v7.9 twAlignPriceToTick & calcSmartOrderLevels align all 6 Taiwan tick tiers and forbid sizing output', () => {
+  // All 6 Taiwan tick tiers + boundary crossings
+  assert.equal(fn.twAlignPriceToTick(9.123, 'floor'), 9.12);
+  assert.equal(fn.twAlignPriceToTick(9.123, 'ceil'), 9.13);
+  assert.equal(fn.twAlignPriceToTick(23.47, 'floor'), 23.45);
+  assert.equal(fn.twAlignPriceToTick(23.47, 'ceil'), 23.5);
+  assert.equal(fn.twAlignPriceToTick(49.99, 'ceil'), 50.0);
+  assert.equal(fn.twAlignPriceToTick(65.38, 'floor'), 65.3);
+  assert.equal(fn.twAlignPriceToTick(65.38, 'nearest'), 65.4);
+  assert.equal(fn.twAlignPriceToTick(99.95, 'ceil'), 100.0);
+  assert.equal(fn.twAlignPriceToTick(254.7, 'floor'), 254.5);
+  assert.equal(fn.twAlignPriceToTick(254.7, 'ceil'), 255.0);
+  assert.equal(fn.twAlignPriceToTick(499.6, 'ceil'), 500.0);
+  assert.equal(fn.twAlignPriceToTick(612.7, 'floor'), 612.0);
+  assert.equal(fn.twAlignPriceToTick(999.1, 'ceil'), 1000.0);
+  assert.equal(fn.twAlignPriceToTick(1085 * 1.035, 'floor'), 1120); // raw 1122.975 -> tick 5.0 -> 1120
+  assert.equal(fn.twAlignPriceToTick(0, 'floor'), null);
+  assert.equal(fn.twAlignPriceToTick(-10, 'nearest'), null);
+
+  const stock = { code: '2368', name: '金像電', close: 254.5, atr14: 11.2, ma10: 233.5, ma20: 229.0 };
+  const lv15 = fn.calcSmartOrderLevels(stock, 1.5);
+  assert.equal(lv15.chaseLimitPrice, 263.0); // 254.5 * 1.035 = 263.4075 -> floor 0.5 tick = 263.0
+  assert.equal(lv15.stopLossPrice, 237.5); // 254.5 - 16.8 = 237.7 -> floor 0.5 tick = 237.5
+  assert.ok(lv15.stopLossPct < 0);
+  assert.equal(lv15.ma10Price, 233.5);
+  assert.equal(lv15.ma20Price, 229.0);
+  assert.equal(lv15.target2AtrPrice, 277.0); // 254.5 + 22.4 = 276.9 -> nearest 0.5 tick = 277.0
+
+  const lv20 = fn.calcSmartOrderLevels(stock, 2.0);
+  assert.equal(lv20.atrMult, 2.0);
+  assert.equal(lv20.stopLossPrice, 232.0); // 254.5 - 22.4 = 232.1 -> floor 0.5 tick = 232.0
+  assert.ok(lv20.stopLossPrice < lv15.stopLossPrice);
+
+  // Missing ATR14 gracefully yields null (N/A) instead of 0
+  const noAtr = fn.calcSmartOrderLevels({ code: '2330', name: '台積電', close: 1000, atr14: null, ma10: 980, ma20: 950 }, 1.5);
+  assert.equal(noAtr.stopLossPrice, null);
+  assert.equal(noAtr.target2AtrPrice, null);
+  assert.equal(noAtr.chaseLimitPrice, 1035);
+
+  // Strict prohibition: no position sizing keys or memo text
+  for (const key of Object.keys(lv15)) {
+    assert.equal(/lot|share|qty|size|position/i.test(key), false, `Unexpected sizing field in calcSmartOrderLevels: ${key}`);
+  }
+  const memo = fn.formatSmartOrderMemo({ code: '2368', name: '金像電', levels: lv15 });
+  assert.ok(memo.includes('2368 金像電'));
+  assert.ok(memo.includes('開盤追價上限：263.0 元'));
+  assert.ok(memo.includes('1.5×ATR 動態停損價：237.5'));
+  assert.ok(memo.includes('10MA 233.5 / 20MA 229.0'));
+  for (const banned of ['建議買進張數', '建議張數', '買進張數', '張數']) {
+    assert.equal(memo.includes(banned), false, `Forbidden sizing wording in memo: ${banned}`);
+  }
+});
+
+test('v7.9 buildSmartOrderCandidates enforces strict exclusions, bear-mode 0-stock guard, and honest zero', () => {
+  const labDna = fn.normalizeLabBrokerDna({
+    brokers: {
+      '凱基-城中': { grade: '高倒貨風險', reverse_dump_pct: 48.0, t5_samples: 80, t5_alpha_pct: -1.2 },
+      '美林': { grade: '穩健分點', reverse_dump_pct: 18.0, t5_samples: 200, t5_alpha_pct: 0.9 },
+    },
+  });
+  const base = {
+    market: 'TWSE', sector: '電子零組件業', close: 200, changePct: 3.0, ma20: 180, ma10: 190,
+    atr14: 10, rsRating: 90, instAvailable: true, instTotal: 1500, trust: 500, foreign: 1000,
+    turnover: 12.5, isDisposal: false, isLimitUp: false, vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 400 }],
+  };
+  const stocks = [
+    { ...base, code: '2368', name: '金像電', rsRating: 92 }, // PASS
+    { ...base, code: '3596', name: '智易', rsRating: 88, vipBuyBrokers: [] }, // PASS
+    { ...base, code: '0050', name: '元大台灣50', sector: 'ETF', rsRating: 99 }, // Excluded: ETF
+    { ...base, code: '8996', name: '高力', isDisposal: true, rsRating: 96 }, // Excluded: disposal
+    { ...base, code: '6213', name: '聯茂', isLimitUp: true, rsRating: 95 }, // Excluded: limit-up
+    { ...base, code: '4979', name: '華星光', vipBuyBrokers: [{ name: '凱基-台北', role: '隔日沖', net: 800 }, { name: '美林', role: '外資券商', net: 200 }] }, // Excluded: daytrade 80%
+    { ...base, code: '6108', name: '競國', vipBuyBrokers: [{ name: '凱基-城中', role: '隔日沖', net: 50 }, { name: '美林', role: '外資券商', net: 300 }] }, // Excluded: Lab dump 48% >= 45%
+    { ...base, code: '2330', name: '台積電', rsRating: 79 }, // Excluded: RS < 80
+    { ...base, code: '3026', name: '禾伸堂', close: 170, ma20: 180 }, // Excluded: below 20MA
+    { ...base, code: '5555', name: '冷門股', turnover: 0.8 }, // Excluded: turnover < 1億
+    { ...base, code: '6666', name: '法人賣', instTotal: -100, trust: 0 }, // Excluded: neither instTotal nor trust > 0
+  ];
+
+  // Bull regime: returns exact clean 2 candidates sorted by RS desc
+  const bullRes = fn.buildSmartOrderCandidates(stocks, {
+    labScorecard: { current_regime: 'bull', current_regime_zh: '多頭' },
+    labBrokerDna: labDna,
+    atrMult: 2.0,
+  });
+  assert.equal(bullRes.bearBlocked, false);
+  assert.deepEqual(bullRes.candidates.map((c) => c.code), ['2368', '3596']);
+  assert.equal(bullRes.candidates[0].levels.atrMult, 2.0);
+
+  // Bear regime: default strictly 0 candidates (bearBlocked=true), preview unlocks cleanly with warning flag
+  const bearBlocked = fn.buildSmartOrderCandidates(stocks, {
+    labScorecard: { current_regime: 'bear', current_regime_zh: '空頭' },
+    labBrokerDna: labDna,
+  });
+  assert.equal(bearBlocked.isBearRegime, true);
+  assert.equal(bearBlocked.bearBlocked, true);
+  assert.equal(bearBlocked.qualifiedCount, 2);
+  assert.equal(bearBlocked.candidates.length, 0);
+
+  const bearPreview = fn.buildSmartOrderCandidates(stocks, {
+    labScorecard: { current_regime: 'bear', current_regime_zh: '空頭' },
+    labBrokerDna: labDna,
+    allowBearPreview: true,
+  });
+  assert.equal(bearPreview.bearBlocked, false);
+  assert.equal(bearPreview.bearPreviewActive, true);
+  assert.deepEqual(bearPreview.candidates.map((c) => c.code), ['2368', '3596']);
+
+  // Honest zero when no stocks meet strict criteria even in bull market
+  const noneRes = fn.buildSmartOrderCandidates([{ ...base, code: '9999', rsRating: 50 }], {
+    labScorecard: { current_regime: 'bull', current_regime_zh: '多頭' },
+  });
+  assert.equal(noneRes.bearBlocked, false);
+  assert.equal(noneRes.candidates.length, 0);
+});
+
+test('v7.9 buildSectorRotation aggregates market shares, avgRS, limit-up counts, null-last inst sorting, and Top 8 cap', () => {
+  const stocks = [
+    { code: '2330', name: '台積電', sector: '半導體業', close: 1000, changePct: 2.0, turnover: 400, rsRating: 80, isLimitUp: false, instAvailable: true, instTotal: 5000 },
+    { code: '2454', name: '聯發科', sector: '半導體業', close: 1300, changePct: 4.0, turnover: 100, rsRating: 90, isLimitUp: false, instAvailable: true, instTotal: 1000 },
+    { code: '4979', name: '華星光', sector: '通信網路業', close: 200, changePct: 10.0, turnover: 200, rsRating: 96, isLimitUp: true, instAvailable: true, instTotal: 3000 },
+    { code: '3026', name: '禾伸堂', sector: '電子零組件業', close: 110, changePct: -2.0, turnover: 300, rsRating: null, isLimitUp: false, instAvailable: false, instTotal: null },
+    { code: '0050', name: '元大台灣50', sector: 'ETF', close: 96, changePct: 1.0, turnover: 999, rsRating: null, isLimitUp: false, instAvailable: true, instTotal: 99999 }, // excluded ETF
+  ];
+  for (let i = 1; i <= 7; i++) {
+    stocks.push({ code: `900${i}`, name: `測試${i}`, sector: `產業${i}`, close: 50, changePct: 0.1 * i, turnover: 1, rsRating: 40 + i, isLimitUp: false, instAvailable: true, instTotal: 10 * i });
+  }
+
+  const byShare = fn.buildSectorRotation(stocks, 'turnoverShare', 8);
+  assert.equal(byShare.sectors.length, 8); // Top 8 cap enforced
+  assert.equal(byShare.allSectorsCount, 10);
+  assert.equal(byShare.sectors[0].sector, '半導體業');
+  assert.equal(byShare.sectors[0].turnover, 500);
+  assert.equal(byShare.sectors[0].avgChangePct, 3.0);
+  assert.equal(byShare.sectors[0].avgRs, 85.0);
+  assert.equal(byShare.sectors[0].instTotal, 6000);
+  assert.equal(byShare.sectors[0].topLeader.code, '2330');
+
+  const byPct = fn.buildSectorRotation(stocks, 'avgChangePct', 8);
+  assert.equal(byPct.sectors[0].sector, '通信網路業');
+  assert.equal(byPct.sectors[0].limitUpCount, 1);
+
+  const byRs = fn.buildSectorRotation(stocks, 'avgRs', 12);
+  assert.equal(byRs.sectors[0].sector, '通信網路業');
+  assert.equal(byRs.sectors[byRs.sectors.length - 1].sector, '電子零組件業'); // null avgRs placed last
+
+  const byInst = fn.buildSectorRotation(stocks, 'instTotal', 12);
+  assert.equal(byInst.sectors[0].sector, '半導體業');
+  assert.equal(byInst.sectors[byInst.sectors.length - 1].sector, '電子零組件業'); // null instTotal placed last
+});
+
+test('v7.9 buildPortfolioRiskRadar flags all 4 risk categories and >=50% industry concentration warnings', () => {
+  const labDna = fn.normalizeLabBrokerDna({
+    brokers: { '凱基-城中': { grade: '高倒貨風險', reverse_dump_pct: 52.0, t5_samples: 60 } },
+  });
+  const stocks = [
+    {
+      code: '3026', name: '禾伸堂', sector: '電子零組件業', close: 100, changePct: -4.0,
+      ma5: 108, aboveMa5: false, ma20: 112,
+      vipBuyBrokers: [{ name: '凱基-城中', role: '隔日沖', net: 300 }],
+      sblAvailable: true, sblChg: 420,
+      isDisposal: true, newsCount: 2,
+    },
+    {
+      code: '2368', name: '金像電', sector: '電子零組件業', close: 250, changePct: 2.5,
+      ma5: 235, aboveMa5: true, ma20: 225,
+      vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 400 }],
+      sblAvailable: false, sblChg: 900, // unavailable must NOT trigger sbl_short
+      isDisposal: false, newsCount: 0,
+    },
+    {
+      code: '2330', name: '台積電', sector: '半導體業', close: 1000, changePct: 1.0,
+      ma5: 990, aboveMa5: true, ma20: 960,
+      vipBuyBrokers: [], sblAvailable: true, sblChg: 100,
+      isDisposal: false, newsCount: 0,
+    },
+  ];
+  const radar = fn.buildPortfolioRiskRadar(
+    stocks,
+    ['3026', '2330'],
+    [
+      { id: 'h1', code: '3026', cost: 110, shares: 1000 }, // 100k 電子零組件業
+      { id: 'h2', code: '2368', cost: 200, shares: 1000 }, // 250k 電子零組件業
+    ],
+    labDna
+  );
+  assert.equal(radar.scannedCount, 3); // deduped union: 3026, 2330, 2368
+  assert.equal(radar.alertItems.length, 1);
+  assert.equal(radar.alertItems[0].code, '3026');
+  assert.deepEqual(
+    Array.from(radar.alertItems[0].categories).sort(),
+    ['daytrade_dump', 'event_risk', 'sbl_short', 'tech_weak']
+  );
+  assert.equal(radar.categoryCounts.tech_weak, 1);
+  assert.equal(radar.categoryCounts.daytrade_dump, 1);
+  assert.equal(radar.categoryCounts.sbl_short, 1);
+  assert.equal(radar.categoryCounts.event_risk, 1);
+  assert.equal(radar.cleanCount, 2);
+  assert.equal(radar.concentration.evaluated, true);
+  assert.equal(radar.concentration.hasWarning, true);
+  assert.equal(radar.concentration.topSector.sector, '電子零組件業');
+  assert.equal(radar.concentration.topSector.countPct, 100);
+  assert.equal(radar.concentration.topSector.valuePct, 100);
+
+  // Single holding should NOT trigger concentration evaluation
+  const single = fn.buildPortfolioRiskRadar(stocks, [], [{ id: 'h1', code: '2330', cost: 900, shares: 1000 }], null);
+  assert.equal(single.concentration.evaluated, false);
+  assert.equal(single.concentration.hasWarning, false);
+});
+
+test('v7.9 buildJournalSnapshotText & mergeJournalMemoWithSnapshot stay backward-compatible with legacy journal', () => {
+  const snapFull = fn.buildJournalSnapshotText({
+    code: '2368',
+    stock: { code: '2368', name: '金像電', close: 254.5, changePct: 7.38, rsRating: 88, instAvailable: true, instTotal: 5690, foreign: 3920, trust: 1450 },
+    mood: { score: 68, label: '🔥 多頭強勢' },
+    labScorecard: { current_regime: 'bear', current_regime_zh: '空頭' },
+    tradeDate: '2026-12-24',
+  });
+  assert.ok(snapFull.includes('[盤勢快照 2026-12-24]'));
+  assert.ok(snapFull.includes('大盤情緒68分(多頭強勢)'));
+  assert.ok(snapFull.includes('實驗室盤勢:空頭'));
+  assert.ok(snapFull.includes('2368 金像電 收254.5(+7.4%)'));
+  assert.ok(snapFull.includes('RS 88'));
+  assert.ok(snapFull.includes('三大法人 +5,690張(外+3,920/投+1,450)'));
+
+  // Graceful fallback when Lab is unavailable, inst unavailable, or stock missing
+  const snapMin = fn.buildJournalSnapshotText({
+    code: '9999',
+    stock: null,
+    mood: { score: 50, label: '震盪分化' },
+    labScorecard: null,
+    tradeDate: '2026-12-24',
+  });
+  assert.equal(snapMin.includes('實驗室盤勢'), false);
+  assert.ok(snapMin.includes('9999（尚無盤後報價）'));
+
+  // Re-clicking snapshot replaces old snapshot cleanly while preserving user memo
+  const first = fn.mergeJournalMemoWithSnapshot('突破買進', snapFull);
+  assert.ok(first.startsWith('突破買進｜[盤勢快照 2026-12-24]'));
+  const second = fn.mergeJournalMemoWithSnapshot(first, snapMin);
+  assert.equal(second, `突破買進｜${snapMin}`);
+
+  // Legacy tw_v45_journal entries without snapshots round-trip untouched
+  const legacyJournal = [{ id: 'old1', date: '2026-11-01', code: '2330', entry: 950, exit: 1000, lots: 1, memo: '舊筆記' }];
+  const parsed = fn.parseFullBackupPayload({ version: '7.6', data: { tw_v45_journal: legacyJournal } });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.data.tw_v45_journal[0].memo, '舊筆記');
+});
+
+test('v7.9 Lab v5.2 (18 strategies, span_years 5.8, days_count 1413) dynamic parsing and rs_trust_combo/rs_chip_clean mapping', () => {
+  const mkStrat = (name, fit = 'avoid') => ({
+    name, group: '多因子波段', tag: '多因子共振', current_regime_fit: fit, uses_post_close_data: true,
+    best_verified: { stat_grade: 'noise', cagr: -5.0, mdd: -30.0, sharpe: -0.15, oos_cagr: -3.0, suggested_max_pos_wan: 800, slippage_2x_positive: false },
+  });
+  const strategies = {
+    main_first_limit: mkStrat('底部放量首根漲停'),
+    rs_leader_breakout: mkStrat('RS 90+ 領漲創高', 'neutral'),
+    rs_trust_combo: mkStrat('RS 85+ 投信連買共振'),
+    rs_chip_clean: mkStrat('RS 85+ 乾淨籌碼動能'),
+    chip_squeeze_turn: mkStrat('籌碼集中轉強', 'favorable'),
+  };
+  for (let i = 1; i <= 13; i++) strategies[`s_${i}`] = mkStrat(`策略${i}`);
+
+  const sc = fn.normalizeLabScorecard({
+    schema_version: '5.2',
+    engine_version: '5.2',
+    days_count: 1413,
+    span_years: 5.8,
+    strategy_count: 18,
+    date_range: ['2021-03-09', '2026-12-24'],
+    current_regime: 'bear',
+    current_regime_zh: '空頭',
+    benchmark_total_pct: 87.26,
+    strategies,
+  });
+  assert.ok(sc);
+  assert.equal(sc.schema_version, '5.2');
+  assert.equal(sc.span_years, 5.8);
+  assert.equal(sc.days_count, 1413);
+  assert.equal(sc.strategy_count, 18);
+  assert.equal(sc.benchmark_total_pct, 87.26);
+
+  const radar = fn.buildLabRegimeRadar(sc);
+  assert.equal(radar.spanYears, 5.8);
+  assert.equal(radar.daysCount, 1413);
+  assert.equal(radar.strategyCount, 18);
+  assert.equal(radar.favorableCount, 1);
+  assert.equal(radar.neutralList.length, 1);
+
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['trust_streak'], ma5: [], minRs: '85' }, 'custom', sc).key, 'rs_trust_combo');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: ['rs_leader'] }, 'custom', sc).key, 'rs_chip_clean');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: [], ma5: [], minRs: '90' }, 'custom', sc).key, 'rs_leader_breakout');
+  assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: ['rs_leader'] }, 'custom', null), null);
+});
+
 
