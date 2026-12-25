@@ -201,6 +201,12 @@ function buildSandbox(initialState = {}) {
     ['function', 'buildPortfolioRiskRadar'],
     ['function', 'buildJournalSnapshotText'],
     ['function', 'mergeJournalMemoWithSnapshot'],
+    ['function', 'isFlexibleParStock'],
+    ['function', 'isOutlierDividendStock'],
+    ['function', 'isExtremeDividendNoCalc'],
+    ['function', 'getStockDivWarningBadges'],
+    ['function', 'filterStockDivRows'],
+    ['function', 'calcStockDivProjection'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -658,10 +664,13 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.9 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.9[^<]*<\/title>/.test(HTML), 'Missing v7.9 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.9[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.9 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.9[\s\S]*<\/footer>/.test(HTML), 'Missing v7.9 in <footer>');
+  // Version v7.9.1 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.9\.1[^<]*<\/title>/.test(HTML), 'Missing v7.9.1 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.9\.1[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.9.1 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.9\.1[\s\S]*<\/footer>/.test(HTML), 'Missing v7.9.1 in <footer>');
+
+  // v7.9.1 dividend outlier guard toggle defaults ON
+  assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
 
   // v7.7 loosely-coupled Lab API resilience primitives
   assert.ok(SCRIPT_SRC.includes('Promise.allSettled'), 'Expected Promise.allSettled for independent Lab API fetches');
@@ -1449,5 +1458,80 @@ test('v7.9 Lab v5.2 (18 strategies, span_years 5.8, days_count 1413) dynamic par
   assert.equal(fn.resolveLabStrategyForFilter({ chip: [], ma5: [], minRs: '90' }, 'custom', sc).key, 'rs_leader_breakout');
   assert.equal(fn.resolveLabStrategyForFilter({ chip: ['vip_pure'], ma5: ['rs_leader'] }, 'custom', null), null);
 });
+
+// ==================== 16. v7.9.1 DIVIDEND OUTLIER GUARD & FLEXIBLE PAR BADGE ====================
+test('v7.9.1 filterStockDivRows excludes >20% outlier yields by default and restores them when toggled off', () => {
+  const sample = [
+    { code: '5314', name: '世紀*', sector: '數位雲端', close: 100, yield: 165.98, pe: 12, pb: 5, revYoy: 30, turnover: 500 },
+    { code: '2412', name: '中華電', sector: '通信網路業', close: 120, yield: 4.1, pe: 24, pb: 2.5, revYoy: 2, turnover: 800 },
+    { code: '2886', name: '兆豐金', sector: '金融保險業', close: 40, yield: 20.0, pe: 13, pb: 1.4, revYoy: 5, turnover: 900 },
+    { code: '9999', name: '特例股', sector: '營建業', close: 50, yield: 20.01, pe: 8, pb: 1.0, revYoy: 10, turnover: 300 },
+    { code: '0050', name: '元大台灣50', sector: 'ETF', close: 190, yield: 3.0, pe: 0, pb: 0, revYoy: 0, turnover: 5000 },
+  ];
+  const isEtfStub = (s) => String(s.code).startsWith('00');
+
+  // Default: excludeOutlier omitted (defaults to true) -> filters out >20% (5314 & 9999), keeps exact 20.0%
+  const defRes = fn.filterStockDivRows(sample, { isEtfFn: isEtfStub });
+  assert.deepEqual(defRes.rows.map((s) => s.code), ['2412', '2886']);
+  assert.equal(defRes.excludedOutlierCount, 2);
+
+  // Toggled off: shows full ordinary-stock list including outliers
+  const allRes = fn.filterStockDivRows(sample, { excludeOutlier: false, isEtfFn: isEtfStub });
+  assert.deepEqual(allRes.rows.map((s) => s.code), ['5314', '2412', '2886', '9999']);
+  assert.equal(allRes.excludedOutlierCount, 0);
+});
+
+test('v7.9.1 calcStockDivProjection refuses exponential compounding when yield > 25% across all modes', () => {
+  const extreme = { code: '5314', name: '世紀*', close: 100, yield: 165.98 };
+  const boundary = { code: '2000', name: '邊界股', close: 100, yield: 25.0 };
+
+  // Invest mode (50萬)
+  const invExt = fn.calcStockDivProjection(extreme, { mode: 'invest', capWan: 50 });
+  assert.equal(invExt.extremeNoCalc, true);
+  assert.equal(invExt.colA, '5.00 張');
+  assert.equal(invExt.colB, '異常不試算');
+  assert.equal(invExt.colC, '異常不試算');
+  assert.equal(invExt.colDrip, '異常不試算');
+
+  // Odd-lot DCA mode
+  const oddExt = fn.calcStockDivProjection(extreme, { mode: 'odd', oddBudget: 5000, oddMinFee: 1 });
+  assert.equal(oddExt.extremeNoCalc, true);
+  assert.equal(oddExt.colC, '異常不試算');
+  assert.equal(oddExt.colDrip, '異常不試算');
+
+  // Target monthly income mode
+  const tgtExt = fn.calcStockDivProjection(extreme, { mode: 'target', targetMo: 10000 });
+  assert.equal(tgtExt.extremeNoCalc, true);
+  assert.equal(tgtExt.colA, '異常不試算');
+  assert.equal(tgtExt.colB, '異常不試算');
+  assert.equal(tgtExt.colC, '異常不試算');
+  assert.equal(tgtExt.colDrip, '異常不試算');
+
+  // Exact 25.0% boundary still computes normally
+  const invOk = fn.calcStockDivProjection(boundary, { mode: 'invest', capWan: 50 });
+  assert.equal(invOk.extremeNoCalc, false);
+  assert.equal(invOk.colB, '$125,000');
+  assert.equal(invOk.colDrip.endsWith(' 萬'), true);
+});
+
+test('v7.9.1 getStockDivWarningBadges tags flexible par (*) and outlier yield (>20%) stocks', () => {
+  assert.deepEqual(
+    Array.from(fn.getStockDivWarningBadges({ code: '5314', name: '世紀*', yield: 165.98 }), (b) => b.text),
+    ['⚠ 彈性面額', '⚠ 異常高息']
+  );
+  assert.deepEqual(
+    Array.from(fn.getStockDivWarningBadges({ code: '6600', name: '星創*', yield: 3.5 }), (b) => b.text),
+    ['⚠ 彈性面額']
+  );
+  assert.deepEqual(
+    Array.from(fn.getStockDivWarningBadges({ code: '9999', name: '一次配息', yield: 22.4 }), (b) => b.text),
+    ['⚠ 異常高息']
+  );
+  assert.equal(
+    fn.getStockDivWarningBadges({ code: '2886', name: '兆豐金', yield: 5.2 }).length,
+    0
+  );
+});
+
 
 

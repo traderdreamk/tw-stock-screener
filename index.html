@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.9｜首頁自營戰情室 × 明日智慧單價位 × 雙站實驗室 v5.2</title>
+  <title>台股智選 TW-Screener v7.9.1｜首頁自營戰情室 × 明日智慧單價位 × 雙站實驗室 v5.2</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -107,7 +107,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.9</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.9.1</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -1473,6 +1473,7 @@
               <button type="button" data-sdpreset="low_pe" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">低本益比 PE≤15</button>
               <button type="button" data-sdpreset="low_pb" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">低淨值比 PB≤1.2</button>
               <button type="button" data-sdpreset="rev_pos" class="sdpreset-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-500/20">營收正成長</button>
+              <button type="button" id="sdExcludeOutlierBtn" aria-pressed="true" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-semibold transition-all" title="自動排除官方殖利率 &gt; 20% 之極端值（例如彈性面額高配股或一次性賣地配息），點擊可切換檢視全市場原始排序">🛡️ 排除異常高息 &gt;20%</button>
             </div>
           </div>
 
@@ -2510,7 +2511,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.9・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀雙站實驗室（tw-backtest-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.9.1・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀雙站實驗室（tw-backtest-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2589,7 +2590,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', labScorecard: null, labBrokerDna: null, labLoading: false, cockpitTab: 'overview', cockpitCollapsed: false, cockpitAtrMult: 1.5, cockpitBearPreview: false, cockpitRotSort: 'turnoverShare', cockpitSmartMap: {}, paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdExcludeOutlier: true, sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', labScorecard: null, labBrokerDna: null, labLoading: false, cockpitTab: 'overview', cockpitCollapsed: false, cockpitAtrMult: 1.5, cockpitBearPreview: false, cockpitRotSort: 'turnoverShare', cockpitSmartMap: {}, paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -6958,16 +6959,42 @@
       }
     }
 
-    // SUB-VIEW B: ORDINARY STOCK DIVIDEND SCREENER
-    function renderStockDivTable() {
-      const q = (document.getElementById('sdSearch').value || '').trim().toLowerCase();
-      const sec = document.getElementById('sdSector').value;
-      const minY = document.getElementById('sdMinYield').value;
-      const maxPe = document.getElementById('sdMaxPe').value;
-      const p = state.sdPreset;
+    // SUB-VIEW B: ORDINARY STOCK DIVIDEND SCREENER (v7.9.1 outlier yield guard)
+    function isFlexibleParStock(s) {
+      return String((s && s.name) || '').includes('*');
+    }
 
-      const list = state.stocks.filter((s) => {
-        if (isEtf(s)) return false;
+    function isOutlierDividendStock(s) {
+      return (Number(s && s.yield) || 0) > 20;
+    }
+
+    function isExtremeDividendNoCalc(yieldPct) {
+      return (Number(yieldPct) || 0) > 25;
+    }
+
+    function getStockDivWarningBadges(s) {
+      const badges = [];
+      if (isFlexibleParStock(s)) {
+        badges.push({ text: '⚠ 彈性面額', title: '彈性面額（非標準 10 元面額），殖利率與股價比較須留意' });
+      }
+      if (isOutlierDividendStock(s)) {
+        badges.push({ text: '⚠ 異常高息', title: '官方殖利率超過 20%，可能含高配股或一次性配息，不建議直接套用長期複利' });
+      }
+      return badges;
+    }
+
+    function filterStockDivRows(stocks, opts = {}) {
+      const q = String(opts.q || '').trim().toLowerCase();
+      const sec = opts.sec || 'ALL';
+      const minY = opts.minY === undefined || opts.minY === null ? '' : String(opts.minY);
+      const maxPe = opts.maxPe === undefined || opts.maxPe === null ? '' : String(opts.maxPe);
+      const p = opts.preset || 'all';
+      const excludeOutlier = opts.excludeOutlier !== false;
+      const isEtfFn = typeof opts.isEtfFn === 'function' ? opts.isEtfFn : (s) => isEtf(s);
+
+      let excludedOutlierCount = 0;
+      const rows = (Array.isArray(stocks) ? stocks : []).filter((s) => {
+        if (isEtfFn(s)) return false;
         if (q && !s.code.toLowerCase().includes(q) && !s.name.toLowerCase().includes(q) && !(s.sector || '').toLowerCase().includes(q)) return false;
         if (sec !== 'ALL' && s.sector !== sec) return false;
         const y = Number(s.yield) || 0;
@@ -6980,7 +7007,82 @@
         if (p === 'rev_pos' && (Number(s.revYoy) || 0) <= 0) return false;
         if (minY !== '' && y < Number(minY)) return false;
         if (maxPe !== '' && (pe <= 0 || pe > Number(maxPe))) return false;
+        if (excludeOutlier && isOutlierDividendStock(s)) {
+          excludedOutlierCount += 1;
+          return false;
+        }
         return true;
+      });
+      return { rows, excludedOutlierCount };
+    }
+
+    function calcStockDivProjection(s, opts = {}) {
+      const mode = opts.mode || 'invest';
+      const capNtd = Math.max(10000, (Number(opts.capWan) || 50) * 10000);
+      const tMo = Math.max(1000, Number(opts.targetMo) || 10000);
+      const sdOddB = Math.max(100, Number(opts.oddBudget) || 5000);
+      const sdOddFee = Number(opts.oddMinFee) || 1;
+      const close = Number(s && s.close) || 0;
+      const y = Number(s && s.yield) || 0;
+      const yRate = y / 100;
+      const estDps = yRate > 0 ? close * yRate : 0;
+      const extremeNoCalc = isExtremeDividendNoCalc(y);
+
+      let colA = '--', colB = '--', colC = '--', colDrip = '--';
+      if (mode === 'odd') {
+        const shMo = close > 0 ? Math.floor(sdOddB / close) : 0;
+        const spent = shMo * close;
+        const mToLot = shMo > 0 ? 1000 / shMo : 0;
+        const lotDiv = estDps > 0 ? estDps * 1000 : 0;
+        const feeHigh = spent > 0 && (Math.max(sdOddFee, spent * 0.001425 * 0.28) / spent) >= 0.004;
+        colA = shMo > 0 ? `${fmtNum(shMo)} 股${feeHigh ? ' <span class="text-[9px] text-amber-500" title="手續費低消占比偏高">費高</span>' : ''}` : '<span class="text-slate-400 text-[10px]">不足1股</span>';
+        colB = mToLot > 0 ? (mToLot >= 12 ? `${(mToLot / 12).toFixed(1)} 年` : `${mToLot.toFixed(1)} 月`) : '--';
+        if (extremeNoCalc) {
+          colC = '異常不試算';
+          colDrip = '異常不試算';
+        } else {
+          const rm = yRate / 12;
+          const fv10 = rm > 0 ? spent * ((Math.pow(1 + rm, 120) - 1) / rm) : spent * 120;
+          colC = lotDiv > 0 ? `$${fmtNum(Math.round(lotDiv))}` : '--';
+          colDrip = fv10 > 0 ? `${(fv10 / 10000).toFixed(1)} 萬` : '--';
+        }
+      } else if (mode !== 'target') {
+        const lots = close > 0 ? capNtd / (close * 1000) : 0;
+        colA = `${lots.toFixed(2)} 張`;
+        if (extremeNoCalc) {
+          colB = '異常不試算';
+          colC = '異常不試算';
+          colDrip = '異常不試算';
+        } else {
+          const ann = capNtd * yRate;
+          colB = ann > 0 ? `$${fmtNum(Math.round(ann))}` : '--';
+          colC = ann > 0 ? `$${fmtNum(Math.round(ann / 12))}` : '--';
+          colDrip = yRate > 0 ? `${Math.round((capNtd * Math.pow(1 + yRate, 10)) / 10000).toLocaleString('zh-TW')} 萬` : '--';
+        }
+      } else if (extremeNoCalc) {
+        colA = '異常不試算';
+        colB = '異常不試算';
+        colC = '異常不試算';
+        colDrip = '異常不試算';
+      } else if (yRate > 0 && close > 0) {
+        const needCap = (tMo * 12) / yRate;
+        colA = `${(needCap / 10000).toFixed(1)} 萬`;
+        colB = `${(needCap / (close * 1000)).toFixed(2)} 張`;
+        colC = `$${fmtNum(tMo)}`;
+        colDrip = `${Math.round((needCap * Math.pow(1 + yRate, 10)) / 10000).toLocaleString('zh-TW')} 萬`;
+      }
+      return { estDps, colA, colB, colC, colDrip, extremeNoCalc };
+    }
+
+    function renderStockDivTable() {
+      const q = (document.getElementById('sdSearch').value || '').trim().toLowerCase();
+      const sec = document.getElementById('sdSector').value;
+      const minY = document.getElementById('sdMinYield').value;
+      const maxPe = document.getElementById('sdMaxPe').value;
+      const p = state.sdPreset;
+
+      const { rows: list, excludedOutlierCount } = filterStockDivRows(state.stocks, {
+        q, sec, minY, maxPe, preset: p, excludeOutlier: state.sdExcludeOutlier !== false,
       });
 
       const sk = state.sdSortKey;
@@ -6998,15 +7100,14 @@
 
       const isTarget = state.sdMode === 'target';
       const isOddSd = state.sdMode === 'odd';
-      const sdOddB = Math.max(100, Number(state.sdOddBudget) || 5000);
-      const sdOddFee = Number(state.sdOddMinFee) || 1;
       document.getElementById('sdColA').textContent = isOddSd ? '每月可買(股)' : (isTarget ? '需投入(萬)' : '可買張數');
       document.getElementById('sdColB').textContent = isOddSd ? '存滿1張需時' : (isTarget ? '需買張數' : '預估年領息');
       document.getElementById('sdColC').textContent = isOddSd ? '滿1張年領息' : (isTarget ? '目標月領' : '平均月領');
-      document.getElementById('sdTableInfo').textContent = `符合普通股共 ${fmtNum(list.length)} 檔（顯示前 150 檔）・點擊右側「攤平」立即帶入成本計算`;
+      const outlierHint = (state.sdExcludeOutlier !== false && excludedOutlierCount > 0)
+        ? `（已排除 ${fmtNum(excludedOutlierCount)} 檔異常高息 >20%）`
+        : '';
+      document.getElementById('sdTableInfo').textContent = `符合普通股共 ${fmtNum(list.length)} 檔${outlierHint}（顯示前 150 檔）・點擊右側「攤平」立即帶入成本計算`;
 
-      const capNtd = Math.max(10000, (Number(state.sdCapWan) || 50) * 10000);
-      const tMo = Math.max(1000, Number(state.sdTargetMo) || 10000);
       const tbody = document.getElementById('sdTableBody');
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="13" class="py-10 text-center text-slate-400">沒有符合條件的普通股（請放寬篩選條件）</td></tr>';
@@ -7017,41 +7118,23 @@
         const y = Number(s.yield) || 0;
         const pe = Number(s.pe) || 0;
         const pb = Number(s.pb) || 0;
-        const yRate = y / 100;
-        const estDps = yRate > 0 ? s.close * yRate : 0;
-        let colA = '--', colB = '--', colC = '--', colDrip = '--';
-        if (isOddSd) {
-          const shMo = s.close > 0 ? Math.floor(sdOddB / s.close) : 0;
-          const spent = shMo * s.close;
-          const mToLot = shMo > 0 ? 1000 / shMo : 0;
-          const lotDiv = estDps > 0 ? estDps * 1000 : 0;
-          const rm = yRate / 12;
-          const fv10 = rm > 0 ? spent * ((Math.pow(1 + rm, 120) - 1) / rm) : spent * 120;
-          const feeHigh = spent > 0 && (Math.max(sdOddFee, spent * 0.001425 * 0.28) / spent) >= 0.004;
-          colA = shMo > 0 ? `${fmtNum(shMo)} 股${feeHigh ? ' <span class="text-[9px] text-amber-500" title="手續費低消占比偏高">費高</span>' : ''}` : '<span class="text-slate-400 text-[10px]">不足1股</span>';
-          colB = mToLot > 0 ? (mToLot >= 12 ? `${(mToLot / 12).toFixed(1)} 年` : `${mToLot.toFixed(1)} 月`) : '--';
-          colC = lotDiv > 0 ? `$${fmtNum(Math.round(lotDiv))}` : '--';
-          colDrip = fv10 > 0 ? `${(fv10 / 10000).toFixed(1)} 萬` : '--';
-        } else if (!isTarget) {
-          const lots = s.close > 0 ? capNtd / (s.close * 1000) : 0;
-          const ann = capNtd * yRate;
-          colA = `${lots.toFixed(2)} 張`;
-          colB = ann > 0 ? `$${fmtNum(Math.round(ann))}` : '--';
-          colC = ann > 0 ? `$${fmtNum(Math.round(ann / 12))}` : '--';
-          colDrip = yRate > 0 ? `${Math.round((capNtd * Math.pow(1 + yRate, 10)) / 10000).toLocaleString('zh-TW')} 萬` : '--';
-        } else if (yRate > 0 && s.close > 0) {
-          const needCap = (tMo * 12) / yRate;
-          colA = `${(needCap / 10000).toFixed(1)} 萬`;
-          colB = `${(needCap / (s.close * 1000)).toFixed(2)} 張`;
-          colC = `$${fmtNum(tMo)}`;
-          colDrip = `${Math.round((needCap * Math.pow(1 + yRate, 10)) / 10000).toLocaleString('zh-TW')} 萬`;
-        }
+        const { estDps, colA, colB, colC, colDrip, extremeNoCalc } = calcStockDivProjection(s, {
+          mode: state.sdMode,
+          capWan: state.sdCapWan,
+          targetMo: state.sdTargetMo,
+          oddBudget: state.sdOddBudget,
+          oddMinFee: state.sdOddMinFee,
+        });
+        const warnBadgesHtml = getStockDivWarningBadges(s).map((b) =>
+          `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 ml-1" title="${escHtml(b.title)}">${escHtml(b.text)}</span>`
+        ).join('');
         const safeCode = escHtml(s.code);
+        const noCalcCellCls = extremeNoCalc ? 'text-amber-500/90 text-xs' : '';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer" data-open="${safeCode}">
             <td class="py-2.5 pl-4 pr-2">
               <span class="font-mono text-xs font-bold mr-1">${safeCode}</span>
-              <span class="font-semibold">${escHtml(s.name)}</span>
+              <span class="font-semibold">${escHtml(s.name)}</span>${warnBadgesHtml}
             </td>
             <td class="py-2.5 px-2 text-xs text-slate-500 dark:text-slate-400">${escHtml(s.sector || '--')}</td>
             <td class="py-2.5 px-2 text-right font-semibold tabular-nums ${colorClass(s.changePct)}">${fmtNum(s.close, 2)}</td>
@@ -7060,10 +7143,10 @@
             <td class="py-2.5 px-2 text-right text-xs tabular-nums text-slate-600 dark:text-slate-300">${pb > 0 ? pb.toFixed(2) : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums font-semibold ${s.revYoy != null ? colorClass(s.revYoy) : 'text-slate-400'}">${s.revYoy != null && s.revYm ? fmtSigned(s.revYoy, 1) + '%' : '--'}</td>
             <td class="py-2.5 px-2 text-right text-xs tabular-nums">${estDps > 0 ? '$' + fmtDiv(estDps) : '--'}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums font-semibold">${colA}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums font-bold text-rose-500">${colB}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums font-bold text-amber-500">${colC}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums font-semibold text-emerald-500">${colDrip}</td>
+            <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${extremeNoCalc && isTarget ? noCalcCellCls : ''}">${colA}</td>
+            <td class="py-2.5 px-2 text-right tabular-nums font-bold ${extremeNoCalc && !isOddSd ? 'text-amber-500/90 text-xs' : 'text-rose-500'}">${colB}</td>
+            <td class="py-2.5 px-2 text-right tabular-nums font-bold ${extremeNoCalc ? 'text-amber-500/90 text-xs' : 'text-amber-500'}">${colC}</td>
+            <td class="py-2.5 px-2 text-right tabular-nums font-semibold ${extremeNoCalc ? 'text-amber-500/90 text-xs' : 'text-emerald-500'}">${colDrip}</td>
             <td class="py-2.5 pl-2 pr-4 text-right">
               <button type="button" data-sd-avg="${safeCode}" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 hover:bg-sky-500/25">攤平</button>
             </td>
@@ -12537,6 +12620,23 @@
         });
         renderStockDivTable();
       }));
+      const sdOutlierBtn = document.getElementById('sdExcludeOutlierBtn');
+      const syncSdOutlierBtn = () => {
+        if (!sdOutlierBtn) return;
+        const on = state.sdExcludeOutlier !== false;
+        sdOutlierBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        sdOutlierBtn.className = on
+          ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-semibold transition-all'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-transparent hover:bg-amber-500/15 transition-all';
+      };
+      if (sdOutlierBtn) {
+        syncSdOutlierBtn();
+        sdOutlierBtn.addEventListener('click', () => {
+          state.sdExcludeOutlier = !(state.sdExcludeOutlier !== false);
+          syncSdOutlierBtn();
+          renderStockDivTable();
+        });
+      }
       ['sdSearch', 'sdMinYield', 'sdMaxPe'].forEach((id) => document.getElementById(id).addEventListener('input', renderStockDivTable));
       document.getElementById('sdSector').addEventListener('change', renderStockDivTable);
       document.querySelectorAll('th[data-sdsort]').forEach((th) => th.addEventListener('click', () => {
