@@ -207,6 +207,13 @@ function buildSandbox(initialState = {}) {
     ['function', 'getStockDivWarningBadges'],
     ['function', 'filterStockDivRows'],
     ['function', 'calcStockDivProjection'],
+    ['const', 'PULSE_API_URL'],
+    ['const', 'PULSE_SITE_URL'],
+    ['function', 'normalizePulseApi'],
+    ['function', 'lookupPulseDumpRisk'],
+    ['function', 'buildPulseSummaryHtml'],
+    ['function', 'parseDeepLinkParams'],
+    ['function', 'resolveDeepLinkAction'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -228,6 +235,7 @@ function buildSandbox(initialState = {}) {
     DecompressionStream,
     Response,
     Uint8Array,
+    URLSearchParams,
     Intl,
     console,
   };
@@ -664,10 +672,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.9.1 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.9\.1[^<]*<\/title>/.test(HTML), 'Missing v7.9.1 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.9\.1[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.9.1 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.9\.1[\s\S]*<\/footer>/.test(HTML), 'Missing v7.9.1 in <footer>');
+  // Version v7.10 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.10[^<]*<\/title>/.test(HTML), 'Missing v7.10 in <title>');
+  assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
+  assert.ok(/<title>[^<]*三站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 三站生態鏈 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.10[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.10 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.10[\s\S]*<\/footer>/.test(HTML), 'Missing v7.10 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1074,7 +1084,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.9');
+  assert.equal(bPayload.version, '7.10');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1531,6 +1541,220 @@ test('v7.9.1 getStockDivWarningBadges tags flexible par (*) and outlier yield (>
     fn.getStockDivWarningBadges({ code: '2886', name: '兆豐金', yield: 5.2 }).length,
     0
   );
+});
+
+// ==================== 17. v7.10 THREE-SITE ECOSYSTEM, DEEP LINKS & PULSE API ====================
+test('v7.10 parseDeepLinkParams & resolveDeepLinkAction validate whitelist codes/sectors and block XSS', () => {
+  // Valid alphanumeric codes (4-6 chars, normalized uppercase)
+  assert.deepEqual(
+    { ...fn.parseDeepLinkParams('?code=2330') },
+    { code: '2330', sector: null }
+  );
+  assert.deepEqual(
+    { ...fn.parseDeepLinkParams('?code=%2000679b%20') },
+    { code: '00679B', sector: null }
+  );
+
+  // Invalid lengths, symbols, prototype keys, and XSS payloads rejected
+  for (const bad of ['?code=23', '?code=1234567', '?code=23-30', '?code=__proto__', '?code=%3Cscript%3Ealert(1)%3C/script%3E']) {
+    assert.equal(fn.parseDeepLinkParams(bad).code, null, `Expected rejected code for ${bad}`);
+  }
+  for (const badSec of ['?sector=', '?sector=%3Cimg%20src=x%20onerror=alert(1)%3E', '?sector=a%22b', `?sector=${'x'.repeat(41)}`]) {
+    assert.equal(fn.parseDeepLinkParams(badSec).sector, null, `Expected rejected sector for ${badSec}`);
+  }
+
+  // Resolution against actual stock list whitelist
+  const stocks = [
+    { code: '2330', name: '台積電', sector: '半導體業' },
+    { code: '2368', name: '金像電', sector: '電子零組件業' },
+    { code: '0050', name: '元大台灣50', sector: 'ETF' },
+    { code: '00679B', name: '元大美債20年', sector: 'ETF' },
+  ];
+
+  const rCode = fn.resolveDeepLinkAction('?code=00679b', stocks);
+  assert.equal(rCode.matchedCode, '00679B');
+  assert.equal(rCode.matchedSector, null);
+
+  const rMissing = fn.resolveDeepLinkAction('?code=9999&sector=不存在產業', stocks);
+  assert.equal(rMissing.matchedCode, null);
+  assert.equal(rMissing.matchedSector, null);
+
+  const rSec = fn.resolveDeepLinkAction(`?sector=${encodeURIComponent('電子零組件業')}`, stocks);
+  assert.equal(rSec.matchedSector, '電子零組件業');
+  assert.equal(rSec.recommendedScope, 'stocks');
+
+  const rEtfSec = fn.resolveDeepLinkAction('?sector=ETF', stocks);
+  assert.equal(rEtfSec.matchedSector, 'ETF');
+  assert.equal(rEtfSec.recommendedScope, 'etf');
+
+  const rXss = fn.resolveDeepLinkAction('?sector=%3Cscript%3Ealert(1)%3C/script%3E', stocks);
+  assert.equal(rXss.matchedSector, null);
+});
+
+test('v7.10 normalizePulseApi & buildPulseSummaryHtml handle bear_override, Top 3 fallback, XSS escaping, and silent degradation', () => {
+  // Silent graceful degradation for malformed payloads
+  for (const bad of [null, undefined, '', 42, [], {}, { stage: 'main_rally' }, { temperature: 'abc', temp_ema3: null }]) {
+    assert.equal(fn.normalizePulseApi(bad), null);
+  }
+  assert.equal(fn.buildPulseSummaryHtml(null), '');
+  assert.equal(fn.buildPulseSummaryHtml(undefined), '');
+
+  const raw = {
+    schema_version: '1.1',
+    trade_date: '2026-12-24',
+    temperature: 65.7,
+    temp_ema3: 64.7,
+    stage: 'main_rally',
+    stage_label: '🔥 主升',
+    bear_override: true,
+    action_advice: '大盤空頭反彈，短打控倉。<script>alert(1)</script>',
+    sentiment: { lock_rate: 69.7, prev_lu_close_ret: 2.06, lu: 46, ld: 6 },
+    breadth: { pct_ma20: 48.4, div_alert: false, dt_ratio: 33.8 },
+    mainline: { mode: 'dual', label: '雙軌輪動', top3_share_pct: 45.0, top3_sectors: [{ name: '電子零組件業', share_pct: 21.1 }] },
+    top3_focus_sectors: [
+      { name: '通信網路業', quad: 'leading', avg_pct: 0.69, lu_cnt: 5, chip_tag: 'resonance', chip_tag_label: '🟢 籌碼共振' },
+      { name: '數位雲端', quad: 'leading', avg_pct: 0.57, lu_cnt: 5, chip_tag: 'neutral', chip_tag_label: '一般' },
+      { name: '電子<b>零組件</b>', quad: 'improving', avg_pct: 0.86, lu_cnt: 3, chip_tag: 'resonance', chip_tag_label: '🟢 籌碼共振' },
+    ],
+    vip: {
+      dt_dump_alert: false,
+      dt_overnight_yi: 426.38,
+      dump_watchlist_top5: [
+        { code: '2317', name: '鴻海', dt_net_yi: 17.19, dt_pure_net_yi: 15.91, risk_tag: 'pure_dt' },
+        { code: '2317', name: '重複鴻海', dt_net_yi: 1.0, risk_tag: 'dup' },
+        { code: '__proto__', name: '惡意鍵', dt_net_yi: 99 },
+        { code: '<xss>', name: '惡意碼', dt_net_yi: 99 },
+        { code: '2330', name: '台積電', dt_net_yi: 56.35, dt_pure_net_yi: -3.73, risk_tag: 'dt_heavy' },
+      ],
+    },
+  };
+
+  const pulse = fn.normalizePulseApi(raw);
+  assert.ok(pulse);
+  assert.equal(pulse.temp_ema3, 64.7);
+  assert.equal(pulse.temperature, 65.7);
+  assert.equal(pulse.bear_override, true);
+  assert.equal(pulse.sentiment.lock_rate, 69.7);
+  assert.equal(pulse.sentiment.prev_lu_close_ret, 2.06);
+  // Deduplicated and invalid codes stripped
+  assert.deepEqual(Array.from(pulse.vip.dump_watchlist_top5, (x) => x.code), ['2317', '2330']);
+  assert.equal(fn.lookupPulseDumpRisk('__proto__', pulse), null);
+  assert.equal(fn.lookupPulseDumpRisk('2317', pulse).dt_net_yi, 17.19);
+
+  const html = fn.buildPulseSummaryHtml(pulse, { sectorAttr: 'data-brief-sector' });
+  assert.ok(html.includes('🌡️ 動能水溫'));
+  assert.ok(html.includes('EMA3 64.7'));
+  assert.ok(html.includes('今日 65.7'));
+  assert.ok(html.includes('🔥 主升'));
+  assert.ok(html.includes('⚠ 空頭反彈'));
+  assert.ok(html.includes('鎖板率 <strong>69.7%</strong>'));
+  assert.ok(html.includes('+2.06%'));
+  assert.ok(html.includes('data-brief-sector="通信網路業"'));
+  assert.ok(html.includes(`href="${fn.PULSE_SITE_URL}"`));
+  assert.ok(html.includes('target="_blank" rel="noopener noreferrer"'));
+  assert.equal(html.includes('<script>'), false);
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.equal(html.includes('<b>零組件</b>'), false);
+  assert.ok(html.includes('&lt;b&gt;零組件&lt;/b&gt;'));
+
+  // bear_override === false omits 空頭反彈 warning & empty top3_focus_sectors falls back to mainline.top3_sectors
+  const bullPulse = fn.normalizePulseApi({
+    temperature: 72.0,
+    temp_ema3: 68.5,
+    stage: 'main_rally',
+    bear_override: false,
+    mainline: { top3_sectors: [{ name: '半導體業', share_pct: 32.5 }] },
+  });
+  const bullHtml = fn.buildPulseSummaryHtml(bullPulse);
+  assert.equal(bullHtml.includes('空頭反彈'), false);
+  assert.ok(bullHtml.includes('data-cockpit-sector="半導體業"'));
+  assert.ok(bullHtml.includes('32.5%'));
+  assert.ok(bullHtml.includes('N/A'));
+});
+
+test('v7.10 buildPortfolioRiskRadar flags dump_watchlist_top5 matches with 💣 明日隔日沖倒貨高危 even without other risks', () => {
+  const pulse = fn.normalizePulseApi({
+    temperature: 65.7,
+    temp_ema3: 64.7,
+    stage: 'main_rally',
+    bear_override: true,
+    vip: {
+      dump_watchlist_top5: [
+        { code: '2317', name: '鴻海', dt_net_yi: 17.19, risk_tag: 'pure_dt' },
+        { code: '6669', name: '緯穎', dt_net_yi: 56.26, risk_tag: 'dt_heavy' },
+      ],
+    },
+  });
+  const stocks = [
+    // Completely clean stock technically & VIP-wise, only flagged by tw-macro-pulse dump watchlist
+    { code: '2317', name: '鴻海', sector: '其他電子業', close: 210, changePct: 2.0, ma5: 205, aboveMa5: true, ma20: 198, sblAvailable: true, sblChg: 0, vipBuyBrokers: [], isDisposal: false, newsCount: 0 },
+    { code: '6669', name: '緯穎', sector: '電腦及週邊設備業', close: 2300, changePct: 1.5, ma5: 2250, aboveMa5: true, ma20: 2180, sblAvailable: true, sblChg: 0, vipBuyBrokers: [], isDisposal: false, newsCount: 0 },
+    { code: '2330', name: '台積電', sector: '半導體業', close: 1085, changePct: 1.0, ma5: 1060, aboveMa5: true, ma20: 1050, sblAvailable: true, sblChg: 0, vipBuyBrokers: [], isDisposal: false, newsCount: 0 },
+  ];
+
+  // With pulseData: flags both 2317 (watchlist) and 6669 (holding) with high priority
+  const radar = fn.buildPortfolioRiskRadar(
+    stocks,
+    ['2317', '2330'],
+    [{ id: 'h1', code: '6669', cost: 2200, shares: 1000 }],
+    null,
+    pulse
+  );
+  assert.equal(radar.pulseDumpHitCount, 2);
+  assert.equal(radar.alertItems.length, 2);
+  assert.equal(radar.categoryCounts.daytrade_dump, 2);
+  assert.equal(radar.cleanCount, 1);
+  for (const item of radar.alertItems) {
+    assert.equal(item.hasPulseDumpRisk, true);
+    const dumpRisk = item.risks.find((r) => r.kind === 'pulse_dump_watchlist');
+    assert.ok(dumpRisk, `Expected pulse_dump_watchlist risk on ${item.code}`);
+    assert.equal(dumpRisk.category, 'daytrade_dump');
+    assert.ok(dumpRisk.label.includes('💣 明日隔日沖倒貨高危'));
+  }
+
+  // Without pulseData (silent degradation): zero false positives
+  const radarNoPulse = fn.buildPortfolioRiskRadar(
+    stocks,
+    ['2317', '2330'],
+    [{ id: 'h1', code: '6669', cost: 2200, shares: 1000 }],
+    null,
+    null
+  );
+  assert.equal(radarNoPulse.pulseDumpHitCount, 0);
+  assert.equal(radarNoPulse.alertItems.length, 0);
+});
+
+test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero GitHub admin links, and zero new localStorage keys', () => {
+  // #ecoSwitcherBar exists inside <header> and directly before main nav
+  const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
+  assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header> above main nav');
+  const ecoHtml = ecoMatch[1];
+  assert.ok(ecoHtml.includes('aria-current="page"'), 'Expected current-page marker in ecosystem bar');
+  assert.ok(ecoHtml.includes('📡 盤後選股'), 'Expected 盤後選股 label in ecosystem bar');
+  assert.ok(/href="https:\/\/traderdreamk\.github\.io\/tw-backtest-lab\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/.test(ecoHtml), 'Missing safe link to tw-backtest-lab');
+  assert.ok(/href="https:\/\/traderdreamk\.github\.io\/tw-macro-pulse\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/.test(ecoHtml), 'Missing safe link to tw-macro-pulse');
+  assert.ok(ecoHtml.includes('🧪 回測實驗室'), 'Expected 回測實驗室 label in ecosystem bar');
+  assert.ok(ecoHtml.includes('🌡️ 動能水溫與輪動'), 'Expected 動能水溫與輪動 label in ecosystem bar');
+
+  // Read-only Pulse API URL wired with Promise.allSettled + AbortController timeout
+  assert.equal(fn.PULSE_API_URL, 'https://raw.githubusercontent.com/traderdreamk/tw-macro-pulse/main/data/api/market_pulse_api.json');
+  assert.ok(SCRIPT_SRC.includes('fetchJsonWithTimeout(PULSE_API_URL, LAB_FETCH_TIMEOUT_MS)'), 'Expected PULSE_API_URL fetched via fetchJsonWithTimeout');
+  assert.ok(SCRIPT_SRC.includes('applyUrlDeepLink();'), 'Expected applyUrlDeepLink() invoked on startup');
+
+  // ZERO visible <a href> links pointing to github.com or GitHub Actions/backend pages
+  assert.equal(/<a\b[^>]*href=["']https?:\/\/(?:www\.)?github\.com/i.test(HTML), false, 'Forbidden github.com <a> link found in index.html');
+
+  // Strictly no new localStorage keys beyond the protected 12 + tw_v75_alerts
+  const allowedKeys = new Set([
+    'tw_v25_watchlist', 'tw_v25_notes', 'tw_v25_theme',
+    'tw_v30_vip_threshold', 'tw_v36_etf_combo', 'tw_v37_holdings',
+    'tw_v45_custom_presets', 'tw_v45_journal', 'tw_v45_risk_cap',
+    'tw_v45_risk_pct', 'tw_v55_custom_groups', 'tw_v65_paper',
+    'tw_v75_alerts',
+  ]);
+  const lsMatches = [...SCRIPT_SRC.matchAll(/(?:safeWriteStorage|safeReadStorageJson|safeReadStorageRaw|localStorage\.(?:getItem|setItem))\(\s*['"]([^'"]+)['"]/g)];
+  const unknownKeys = [...new Set(lsMatches.map((m) => m[1]).filter((k) => !allowedKeys.has(k)))];
+  assert.deepEqual(unknownKeys, [], `Unexpected new localStorage keys detected: ${unknownKeys.join(', ')}`);
 });
 
 
