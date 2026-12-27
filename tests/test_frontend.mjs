@@ -214,6 +214,12 @@ function buildSandbox(initialState = {}) {
     ['function', 'buildPulseSummaryHtml'],
     ['function', 'parseDeepLinkParams'],
     ['function', 'resolveDeepLinkAction'],
+    ['const', 'FUND_API_URL'],
+    ['const', 'FUND_SITE_URL'],
+    ['function', 'decodeFundamentalEntry'],
+    ['function', 'normalizeFundamentalApi'],
+    ['function', 'buildFundamentalMicroBadgeHtml'],
+    ['function', 'buildFundamentalDetailStripHtml'],
   ];
 
   const code = decls.map(([k, n]) => extractDecl(SCRIPT_SRC, k, n)).join('\n\n')
@@ -672,12 +678,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.10 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.10[^<]*<\/title>/.test(HTML), 'Missing v7.10 in <title>');
+  // Version v7.11 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.11[^<]*<\/title>/.test(HTML), 'Missing v7.11 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
-  assert.ok(/<title>[^<]*三站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 三站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.10[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.10 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.10[\s\S]*<\/footer>/.test(HTML), 'Missing v7.10 in <footer>');
+  assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
+  assert.ok(/<h1[\s\S]*?v7\.11[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.11 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.11[\s\S]*<\/footer>/.test(HTML), 'Missing v7.11 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1756,6 +1762,223 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
   const unknownKeys = [...new Set(lsMatches.map((m) => m[1]).filter((k) => !allowedKeys.has(k)))];
   assert.deepEqual(unknownKeys, [], `Unexpected new localStorage keys detected: ${unknownKeys.join(', ')}`);
 });
+
+// ==================== v7.11 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
+test('v7.11 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.11, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v7\.11[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.11 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v7\.11<\/h1>/.test(HTML), 'Expected 台股智選 v7.11 in <h1>');
+  const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
+  assert.ok(footerMatch && footerMatch[0].includes('v7.11') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.11 four-site footer');
+
+  const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
+  assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
+  const ecoHtml = ecoMatch[1];
+  assert.ok(/href="https:\/\/traderdreamk\.github\.io\/tw-fundamental-lab\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/.test(ecoHtml), 'Missing safe link to tw-fundamental-lab');
+  assert.ok(ecoHtml.includes('📊 白話基本面'), 'Expected 📊 白話基本面 button label');
+  assert.ok(ecoHtml.includes('台股四站生態鏈 · 免費公開資料'), 'Expected 4-site caption');
+
+  assert.equal(fn.FUND_API_URL, 'https://raw.githubusercontent.com/traderdreamk/tw-fundamental-lab/main/data/api/fundamental_api.json');
+  assert.equal(fn.FUND_SITE_URL, 'https://traderdreamk.github.io/tw-fundamental-lab/');
+  assert.ok(SCRIPT_SRC.includes('fetchJsonWithTimeout(FUND_API_URL, LAB_FETCH_TIMEOUT_MS)'), 'Expected FUND_API_URL fetched via fetchJsonWithTimeout');
+  assert.equal(/\bonclick\s*=/i.test(HTML), false, 'Forbidden inline onclick= attribute found');
+});
+
+test('v7.11 decodeFundamentalEntry decodes v2.0 5-field bitmask and stays backward-compatible with 4-field entries', () => {
+  // Invalid inputs
+  assert.equal(fn.decodeFundamentalEntry(null), null);
+  assert.equal(fn.decodeFundamentalEntry([10, 50, 0]), null);
+  assert.equal(fn.decodeFundamentalEntry(['bad', 50, 0, 10]), null);
+
+  // 4-field legacy entry: verdict 1 (真業績), ruler 0 (PE), vp 35, rm 0 (no red flags), ry 28, default fl=0
+  const v1 = fn.decodeFundamentalEntry([10, 35, 0, 28]);
+  assert.ok(v1);
+  assert.equal(v1.verdict, 1);
+  assert.equal(v1.verdictLabel, '🔥真業績');
+  assert.equal(v1.ruler, 'PE');
+  assert.equal(v1.vp, 35);
+  assert.equal(v1.rm, 0);
+  assert.deepEqual(Array.from(v1.redFlags), []);
+  assert.equal(v1.ry, 28);
+  assert.equal(v1.fl, 0);
+  assert.equal(v1.hasDanger, false);
+
+  // 5-field v2.0 entry: verdict 5 (空氣局), ruler 2 (PSR), vp 110->clamped 100, rm 1|4|16=21, ry -15,
+  // fl = db(3=塞貨) | cb(4) | spo(8) | seps(3<<4=48 自結雷) | seas(1<<6=64 超季節) = 127
+  const v2 = fn.decodeFundamentalEntry([52, 110, 21, -15, 127]);
+  assert.ok(v2);
+  assert.equal(v2.verdict, 5);
+  assert.equal(v2.verdictLabel, '💨空氣局');
+  assert.equal(v2.ruler, 'PSR');
+  assert.equal(v2.vp, 100);
+  assert.deepEqual(Array.from(v2.redFlags), ['現金流', '高設質', '財務壓力']);
+  assert.equal(v2.ry, -15);
+  assert.equal(v2.db, 3);
+  assert.equal(v2.dbLabel, '🚨塞貨');
+  assert.equal(v2.hasCb, true);
+  assert.equal(v2.hasSpo, true);
+  assert.equal(v2.seps, 3);
+  assert.equal(v2.sepsLabel, '🚨自結雷');
+  assert.equal(v2.seas, 1);
+  assert.equal(v2.seasLabel, '⚡超季節');
+  assert.equal(v2.hasDanger, true);
+
+  // Positive flags: db=1 (真接單), seps=1 (自結優), seas=2 (旺季不旺), PB ruler (vm=21)
+  const pos = fn.decodeFundamentalEntry([21, null, 10, null, 1 | 16 | 128]);
+  assert.equal(pos.verdictLabel, '🌱轉機');
+  assert.equal(pos.ruler, 'PB');
+  assert.equal(pos.vp, null);
+  assert.equal(pos.ry, null);
+  assert.deepEqual(Array.from(pos.redFlags), ['本業純度', '內部人賣股']);
+  assert.equal(pos.dbLabel, '📦真接單');
+  assert.equal(pos.sepsLabel, '🚀自結優');
+  assert.equal(pos.seasLabel, '📉旺季不旺');
+  assert.equal(pos.hasCb, false);
+  assert.equal(pos.hasSpo, false);
+});
+
+test('v7.11 normalizeFundamentalApi validates schema, strips invalid/malicious keys, and returns null when empty', () => {
+  assert.equal(fn.normalizeFundamentalApi(null), null);
+  assert.equal(fn.normalizeFundamentalApi({ s: {} }), null);
+  assert.equal(fn.normalizeFundamentalApi({ s: { '__proto__': [10, 50, 0, 10], '<xss>': [10, 50, 0, 10], '2330': [1, 2] } }), null);
+
+  const norm = fn.normalizeFundamentalApi({
+    schema_version: '2.0',
+    trade_date: '2026-12-26',
+    s: {
+      '2330': [10, 42, 0, 34, 1 | 16],
+      '8996': [52, 92, 5, -8, 3 | 4],
+      '__proto__': [10, 50, 0, 10, 0],
+      'constructor': [10, 50, 0, 10, 0],
+      '<img src=x>': [10, 50, 0, 10, 0],
+    },
+  });
+  assert.ok(norm);
+  assert.equal(norm.schema_version, '2.0');
+  assert.equal(norm.trade_date, '2026-12-26');
+  assert.deepEqual(Object.keys(norm.s).sort(), ['2330', '8996']);
+  assert.equal(norm.s['__proto__'], undefined);
+  assert.equal(norm.s['2330'].length, 5);
+});
+
+test('v7.11 buildFundamentalMicroBadgeHtml renders compact emoji badges by priority and skips ETFs/neutral', () => {
+  const fundData = fn.normalizeFundamentalApi({
+    s: {
+      '2330': [10, 40, 0, 30, 1],        // 真業績無雷 -> 🔥
+      '2317': [10, 55, 2, 12, 0],        // 真業績有紅燈 -> 🔥⚠️
+      '8996': [52, 95, 0, -5, 0],        // 空氣局無雷 -> 💨
+      '6669': [52, 90, 1, -10, 8],       // 空氣局有雷/現增 -> 💨雷
+      '2412': [30, 50, 0, 3, 0],         // 穩健無雷 -> ''
+      '2881': [30, 60, 4, 2, 0],         // 穩健有紅燈 -> ⚠️
+    },
+  });
+  assert.equal(fn.buildFundamentalMicroBadgeHtml('2330', fundData, true), '');
+  assert.equal(fn.buildFundamentalMicroBadgeHtml('9999', fundData, false), '');
+
+  const b2330 = fn.buildFundamentalMicroBadgeHtml('2330', fundData, false);
+  assert.ok(b2330.includes('>🔥<'));
+  assert.ok(b2330.includes('🔥真業績'));
+  assert.ok(b2330.includes('PE P40'));
+  assert.ok(b2330.includes('月營收YoY +30%'));
+  assert.ok(b2330.includes('無紅燈'));
+
+  assert.ok(fn.buildFundamentalMicroBadgeHtml('2317', fundData, false).includes('>🔥⚠️<'));
+  assert.ok(fn.buildFundamentalMicroBadgeHtml('8996', fundData, false).includes('>💨<'));
+  assert.ok(fn.buildFundamentalMicroBadgeHtml('6669', fundData, false).includes('>💨雷<'));
+  assert.equal(fn.buildFundamentalMicroBadgeHtml('2412', fundData, false), '');
+  assert.ok(fn.buildFundamentalMicroBadgeHtml('2881', fundData, false).includes('>⚠️<'));
+});
+
+test('v7.11 buildFundamentalDetailStripHtml renders concise pills and safe deep-link URL', () => {
+  const fundData = fn.normalizeFundamentalApi({
+    s: {
+      '2330': [10, 42, 0, 34, 1 | 16 | 64],
+      '8996': [52, 91, 5, -12, 3 | 4 | 8 | 48],
+    },
+  });
+  assert.equal(fn.buildFundamentalDetailStripHtml('9999', fundData), '');
+
+  const h2330 = fn.buildFundamentalDetailStripHtml('2330', fundData);
+  assert.ok(h2330.includes('📊 基本面 30 秒速覽'));
+  assert.ok(h2330.includes('🔥真業績'));
+  assert.ok(h2330.includes('PE 位階 P42'));
+  assert.ok(h2330.includes('✅無紅燈'));
+  assert.ok(h2330.includes('📦真接單'));
+  assert.ok(h2330.includes('🚀自結優'));
+  assert.ok(h2330.includes('⚡超季節'));
+  assert.ok(h2330.includes(`href="${fn.FUND_SITE_URL}?code=2330"`));
+  assert.ok(h2330.includes('target="_blank" rel="noopener noreferrer"'));
+  assert.ok(h2330.includes('看完整河流＆法說 →'));
+
+  const h8996 = fn.buildFundamentalDetailStripHtml('8996', fundData);
+  assert.ok(h8996.includes('💨空氣局'));
+  assert.ok(h8996.includes('PSR 位階 P91'));
+  assert.ok(h8996.includes('現金流・高設質'));
+  assert.ok(h8996.includes('🚨塞貨'));
+  assert.ok(h8996.includes('🎫CB'));
+  assert.ok(h8996.includes('📢現增'));
+  assert.ok(h8996.includes('🚨自結雷'));
+  assert.equal(h8996.includes('✅無紅燈'), false);
+});
+
+test('v7.11 pulse v2.0 consumes margin_maint_ratio, high_board_nuke, top3_subthemes, and prefers dt_pure_net_yi', () => {
+  const pulseV2 = fn.normalizePulseApi({
+    schema_version: '2.0',
+    trade_date: '2026-12-26',
+    temperature: 48.2,
+    temp_ema3: 46.5,
+    stage: 'fade',
+    margin_maint_ratio: { all: 136.4, twse: 137.1, otc: 133.2, pctile: 8, valid_days: 120 },
+    high_board_nuke: { today_nuke_cnt: 4, today_base: 9, alert: true, avg20_nuke_rate: 18.5 },
+    top3_subthemes: [
+      { name: 'CPO矽光子', avg_pct: 3.4, lu_cnt: 2 },
+      'BBU備援電源',
+      { name: 'AI<script>x</script>', avg_pct: 1.2 },
+    ],
+    vip: {
+      dump_watchlist_top5: [
+        { code: '2317', name: '鴻海', dt_net_yi: 25.0, dt_pure_net_yi: 14.3, risk_tag: 'pure_dt' },
+      ],
+    },
+  });
+  assert.ok(pulseV2);
+  assert.equal(pulseV2.margin_maint_ratio.all, 136.4);
+  assert.equal(pulseV2.margin_maint_ratio.pctile, 8);
+  assert.equal(pulseV2.high_board_nuke.alert, true);
+  assert.equal(pulseV2.high_board_nuke.today_nuke_cnt, 4);
+  assert.equal(pulseV2.top3_subthemes.length, 3);
+
+  const html = fn.buildPulseSummaryHtml(pulseV2);
+  assert.ok(html.includes('融資維持率 <strong>136.4%</strong> (P8)'));
+  assert.ok(html.includes('🚨 '));
+  assert.ok(html.includes('💣 高標核按鈕 4/9'));
+  assert.ok(html.includes('Top 3 次題材：'));
+  assert.ok(html.includes('CPO矽光子'));
+  assert.ok(html.includes('BBU備援電源'));
+  assert.equal(html.includes('<script>x</script>'), false);
+  assert.ok(html.includes('&lt;script&gt;x&lt;/script&gt;'));
+
+  // Risk radar should prefer dt_pure_net_yi (14.3億) over dt_net_yi (25.0億)
+  const radar = fn.buildPortfolioRiskRadar(
+    [{ code: '2317', name: '鴻海', sector: '其他電子業', close: 210, changePct: 1.0, ma5: 205, aboveMa5: true, ma20: 198, sblAvailable: true, sblChg: 0, vipBuyBrokers: [], isDisposal: false, newsCount: 0 }],
+    ['2317'],
+    [],
+    null,
+    pulseV2
+  );
+  const dumpRisk = radar.alertItems[0].risks.find((r) => r.kind === 'pulse_dump_watchlist');
+  assert.ok(dumpRisk.label.includes('14.3億'), `Expected dt_pure_net_yi 14.3億, got: ${dumpRisk.label}`);
+
+  // Missing v2.0 fields gracefully degrade without error
+  const pulseV1 = fn.normalizePulseApi({ temperature: 62.0, temp_ema3: 60.0, stage: 'main_rally' });
+  assert.equal(pulseV1.margin_maint_ratio, null);
+  assert.equal(pulseV1.high_board_nuke, null);
+  assert.equal(pulseV1.top3_subthemes.length, 0);
+  const v1Html = fn.buildPulseSummaryHtml(pulseV1);
+  assert.equal(v1Html.includes('融資維持率'), false);
+  assert.equal(v1Html.includes('核按鈕'), false);
+  assert.equal(v1Html.includes('次題材'), false);
+});
+
 
 
 

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.10｜首頁自營戰情室 × 明日智慧單價位 × 三站生態鏈</title>
+  <title>台股智選 TW-Screener v7.11｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -100,7 +100,7 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
-    <!-- v7.10: Unified 3-Site Ecosystem Switcher Micro-Bar (aligned with tw-macro-pulse) -->
+    <!-- v7.11: Unified 4-Site Ecosystem Switcher Micro-Bar (aligned with tw-macro-pulse & tw-fundamental-lab) -->
     <div id="ecoSwitcherBar" class="border-b border-slate-200/70 dark:border-slate-800/70 bg-slate-100/80 dark:bg-slate-900/70">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2">
         <nav aria-label="台股生態系切換" class="flex items-center gap-1.5 min-w-0 overflow-x-auto scroll-thin whitespace-nowrap text-[11px] sm:text-xs">
@@ -115,8 +115,13 @@
              class="px-2.5 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition shrink-0">
             🌡️ 動能水溫與輪動
           </a>
+          <a href="https://traderdreamk.github.io/tw-fundamental-lab/"
+             target="_blank" rel="noopener noreferrer"
+             class="px-2.5 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition shrink-0">
+            📊 白話基本面
+          </a>
         </nav>
-        <span class="hidden md:inline-flex items-center text-[10px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">台股三站生態鏈 · 免費公開資料</span>
+        <span class="hidden md:inline-flex items-center text-[10px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">台股四站生態鏈 · 免費公開資料</span>
       </div>
     </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -129,7 +134,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.10</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.11</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -1885,6 +1890,9 @@
           <div id="dKlineIndStrip" class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] tabular-nums text-slate-500 dark:text-slate-400 pt-0.5"></div>
         </div>
 
+        <!-- v7.11 Fundamental 30s Quick Strip (Non-ETF only, shown when fundamental_api loaded) -->
+        <div id="dFundStrip" class="hidden"></div>
+
         <!-- v4.0 Advanced Chips & Fundamental Strip (當沖 / 集保大戶 / 月營收 / 連買天數) -->
         <div id="dAdvStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
 
@@ -2533,7 +2541,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.10・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀三站生態鏈（tw-backtest-lab／tw-macro-pulse）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.11・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2612,7 +2620,7 @@
       meta: { trade_date: '示範資料集', is_demo: true, history_days: 5 },
       activeTab: 'screener',
       activePreset: 'all',
-      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdExcludeOutlier: true, sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', labScorecard: null, labBrokerDna: null, labLoading: false, pulseData: null, deepLinkHandled: false, cockpitTab: 'overview', cockpitCollapsed: false, cockpitAtrMult: 1.5, cockpitBearPreview: false, cockpitRotSort: 'turnoverShare', cockpitSmartMap: {}, paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
+      stockScope: 'stocks', etfCalcMode: 'invest', etfDivBasis: 'last', etfMonthFilter: 'ALL', etfExcludeMonthly: false, etfSortKey: 'yield', etfSortDir: 'desc', etfCapitalWan: 100, etfTargetMonthly: 10000, etfCombo: [], etfComboView: 'ex', etfComboCollapsed: false, hSubTab: 'avg', hInputMode: 'amount', sdMode: 'invest', sdCapWan: 50, sdTargetMo: 10000, sdPreset: 'all', sdExcludeOutlier: true, sdSortKey: 'yield', sdSortDir: 'desc', holdings: [], historyCache: null, historyLoading: false, chipsHistoryCache: null, chipsHistoryLoading: false, tdccHistoryCache: null, tdccHistoryLoading: false, backtestData: null, archiveIndex: null, archiveCache: {}, archiveSelectedDate: '', pkCodes: [], backupParsedPending: null, kOverlays: { ma5: true, ma10: true, ma20: true, ma60: false, bb: false, flags: true }, kSubPane: 'vol', lwcMain: null, lwcSub: null, lwcResizeObs: null, customPresets: [], journal: [], wSubTab: 'list', riskCapWan: 100, riskPct: 2, closingTradeId: null, etfOddBudget: 5000, etfOddMinFee: 1, sdOddBudget: 5000, sdOddMinFee: 1, newsCache: null, newsLoading: false, newsFilter: 'ALL', heatmapMode: 'sector', groupSortKey: 'tv', groupSortDir: 'desc', selectedGroupId: null, customGroups: [], elmSourceTitle: '', elmCodes: [], elmFmt: 'comma', elmTab: 'export', elmReplaceArmed: false, cgmEditId: null, cgmDeleteArmed: false, sharedWlCodes: [], macroData: null, macroLoading: false, macroTrendMode: 'inst', labScorecard: null, labBrokerDna: null, labLoading: false, pulseData: null, fundData: null, deepLinkHandled: false, cockpitTab: 'overview', cockpitCollapsed: false, cockpitAtrMult: 1.5, cockpitBearPreview: false, cockpitRotSort: 'turnoverShare', cockpitSmartMap: {}, paper: { initialCap: 1000000, withFee: true, orders: [] }, ppStatusFilter: 'all', ppStratFilter: 'ALL', ppChartMode: 'strat', ppResetArmed: false, ppCloseAllArmed: false, pomMode: 'single', pomBatchTop: 5, pomBatchList: [], psmOrderId: null,
       vipThreshold: 500,
       sortKey: 'changePct',
       sortDir: 'desc',
@@ -3635,6 +3643,8 @@
     const LAB_FETCH_TIMEOUT_MS = 5000;
     const PULSE_API_URL = 'https://raw.githubusercontent.com/traderdreamk/tw-macro-pulse/main/data/api/market_pulse_api.json';
     const PULSE_SITE_URL = 'https://traderdreamk.github.io/tw-macro-pulse/';
+    const FUND_API_URL = 'https://raw.githubusercontent.com/traderdreamk/tw-fundamental-lab/main/data/api/fundamental_api.json';
+    const FUND_SITE_URL = 'https://traderdreamk.github.io/tw-fundamental-lab/';
 
     function toFiniteNumOrNull(v) {
       if (v === null || v === undefined || v === '') return null;
@@ -4105,6 +4115,50 @@
         dump_watchlist_top5: dumpWatchlistTop5,
       };
 
+      const rawMargin = (raw.margin_maint_ratio && typeof raw.margin_maint_ratio === 'object' && !Array.isArray(raw.margin_maint_ratio)) ? raw.margin_maint_ratio : null;
+      const marginMaintRatio = rawMargin && toFiniteNumOrNull(rawMargin.all) != null
+        ? {
+            all: toFiniteNumOrNull(rawMargin.all),
+            twse: toFiniteNumOrNull(rawMargin.twse),
+            otc: toFiniteNumOrNull(rawMargin.otc),
+            pctile: toFiniteNumOrNull(rawMargin.pctile),
+            valid_days: toFiniteNumOrNull(rawMargin.valid_days),
+          }
+        : null;
+
+      const rawNuke = (raw.high_board_nuke && typeof raw.high_board_nuke === 'object' && !Array.isArray(raw.high_board_nuke)) ? raw.high_board_nuke : null;
+      const highBoardNuke = rawNuke
+        ? {
+            today_nuke_cnt: toFiniteNumOrNull(rawNuke.today_nuke_cnt) ?? 0,
+            today_base: toFiniteNumOrNull(rawNuke.today_base),
+            alert: rawNuke.alert === true,
+            avg20_nuke_rate: toFiniteNumOrNull(rawNuke.avg20_nuke_rate),
+          }
+        : null;
+
+      const top3Subthemes = Array.isArray(raw.top3_subthemes)
+        ? raw.top3_subthemes
+            .map((x) => {
+              if (typeof x === 'string') {
+                const nm = x.trim();
+                return nm ? { name: nm, avg_pct: null, lu_cnt: null, score: null } : null;
+              }
+              if (x && typeof x === 'object' && !Array.isArray(x)) {
+                const nm = String(x.name || x.label || x.theme || '').trim();
+                if (!nm) return null;
+                return {
+                  name: nm,
+                  avg_pct: toFiniteNumOrNull(x.avg_pct),
+                  lu_cnt: toFiniteNumOrNull(x.lu_cnt),
+                  score: toFiniteNumOrNull(x.score),
+                };
+              }
+              return null;
+            })
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
+
       return {
         schema_version: String(raw.schema_version || ''),
         trade_date: typeof raw.trade_date === 'string' ? raw.trade_date.trim() : '',
@@ -4121,8 +4175,213 @@
         breadth,
         mainline,
         top3_focus_sectors: top3FocusSectors,
+        top3_subthemes: top3Subthemes,
+        margin_maint_ratio: marginMaintRatio,
+        high_board_nuke: highBoardNuke,
         vip,
       };
+    }
+
+    // ==================== v7.11 FUNDAMENTAL LAB ECOSYSTEM SYNC (READ-ONLY v2.0) ====================
+    function decodeFundamentalEntry(arr) {
+      if (!Array.isArray(arr) || arr.length < 4) return null;
+      const vm = toFiniteNumOrNull(arr[0]);
+      if (vm == null) return null;
+      const vmInt = Math.trunc(vm);
+      const verdict = Math.floor(vmInt / 10);
+      const verdictMap = {
+        1: '🔥真業績',
+        2: '🌱轉機',
+        3: '⚖️穩健',
+        4: '⚡鈍化',
+        5: '💨空氣局',
+      };
+      const verdictLabel = Object.prototype.hasOwnProperty.call(verdictMap, verdict) ? verdictMap[verdict] : '';
+      const ruler = ['PE', 'PB', 'PSR'][vmInt % 10] || 'PE';
+      const vpRaw = toFiniteNumOrNull(arr[1]);
+      const vp = vpRaw != null ? Math.max(0, Math.min(100, Math.round(vpRaw))) : null;
+      const rmRaw = toFiniteNumOrNull(arr[2]);
+      const rm = rmRaw != null ? (Math.trunc(rmRaw) & 31) : 0;
+      const ryRaw = toFiniteNumOrNull(arr[3]);
+      const ry = ryRaw != null ? Math.round(ryRaw) : null;
+      const flRaw = arr.length >= 5 ? toFiniteNumOrNull(arr[4]) : 0;
+      const fl = flRaw != null ? Math.trunc(flRaw) : 0;
+
+      const redFlagDefs = [
+        [1, '現金流'],
+        [2, '本業純度'],
+        [4, '高設質'],
+        [8, '內部人賣股'],
+        [16, '財務壓力'],
+      ];
+      const redFlags = redFlagDefs.filter(([bit]) => (rm & bit) !== 0).map(([, label]) => label);
+
+      const db = fl & 3;
+      const dbLabel = db === 1 ? '📦真接單' : (db === 2 ? '⚖️存貨穩' : (db === 3 ? '🚨塞貨' : ''));
+      const hasCb = Boolean(fl & 4);
+      const hasSpo = Boolean(fl & 8);
+      const seps = (fl >> 4) & 3;
+      const sepsLabel = seps === 1 ? '🚀自結優' : (seps === 2 ? '⚖️自結平' : (seps === 3 ? '🚨自結雷' : ''));
+      const seas = (fl >> 6) & 3;
+      const seasLabel = seas === 1 ? '⚡超季節' : (seas === 2 ? '📉旺季不旺' : '');
+
+      const hasDanger = redFlags.length > 0 || db === 3 || seps === 3 || hasSpo;
+      return {
+        vm: vmInt,
+        verdict,
+        verdictLabel,
+        ruler,
+        vp,
+        rm,
+        redFlags,
+        ry,
+        fl,
+        db,
+        dbLabel,
+        hasCb,
+        hasSpo,
+        seps,
+        sepsLabel,
+        seas,
+        seasLabel,
+        hasDanger,
+      };
+    }
+
+    function normalizeFundamentalApi(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const src = raw.s;
+      if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+      const s = Object.create(null);
+      let count = 0;
+      for (const key of Object.keys(src)) {
+        if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+        const cleanCode = key.trim().toUpperCase();
+        if (!/^[0-9A-Z]{4,6}$/.test(cleanCode)) continue;
+        const arr = src[key];
+        if (!Array.isArray(arr) || arr.length < 4) continue;
+        const decoded = decodeFundamentalEntry(arr);
+        if (!decoded) continue;
+        s[cleanCode] = arr.slice(0, 5);
+        count += 1;
+      }
+      if (count === 0) return null;
+      return {
+        schema_version: String(raw.schema_version || raw.v || ''),
+        updated_at: typeof raw.updated_at === 'string' ? raw.updated_at.trim() : '',
+        trade_date: typeof raw.trade_date === 'string' ? raw.trade_date.trim() : '',
+        s,
+      };
+    }
+
+    function buildFundamentalMicroBadgeHtml(code, fundData, isEtfFlag) {
+      if (isEtfFlag || !code || !fundData || !fundData.s) return '';
+      const cleanCode = String(code).trim().toUpperCase();
+      const rawArr = fundData.s[cleanCode];
+      if (!rawArr) return '';
+      const d = decodeFundamentalEntry(rawArr);
+      if (!d) return '';
+
+      let badgeText = '';
+      let badgeCls = '';
+      if (d.hasDanger) {
+        if (d.verdict === 5) {
+          badgeText = '💨雷';
+          badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35';
+        } else if (d.verdict === 1) {
+          badgeText = '🔥⚠️';
+          badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35';
+        } else {
+          badgeText = '⚠️';
+          badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35';
+        }
+      } else if (d.verdict === 1) {
+        badgeText = '🔥';
+        badgeCls = 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30';
+      } else if (d.verdict === 5) {
+        badgeText = '💨';
+        badgeCls = 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/70 dark:border-slate-700';
+      } else {
+        return '';
+      }
+
+      const tipParts = [];
+      if (d.verdictLabel) tipParts.push(d.verdictLabel);
+      if (d.vp != null) tipParts.push(`${d.ruler} P${d.vp}`);
+      if (d.ry != null) tipParts.push(`月營收YoY ${d.ry >= 0 ? '+' : ''}${d.ry}%`);
+      if (d.redFlags.length) tipParts.push(`紅燈:${d.redFlags.join('、')}`);
+      else tipParts.push('無紅燈');
+      if (d.db === 1 || d.db === 3) tipParts.push(d.dbLabel);
+      if (d.hasCb) tipParts.push('🎫CB');
+      if (d.hasSpo) tipParts.push('📢現增');
+      if (d.seps === 1 || d.seps === 3) tipParts.push(d.sepsLabel);
+      if (d.seas === 1 || d.seas === 2) tipParts.push(d.seasLabel);
+
+      return `<span class="text-[10px] px-1 py-0.5 rounded border whitespace-nowrap shrink-0 leading-none font-bold ${badgeCls}" title="${escHtml(tipParts.join(' · '))}">${escHtml(badgeText)}</span>`;
+    }
+
+    function buildFundamentalDetailStripHtml(code, fundData) {
+      if (!code || !fundData || !fundData.s) return '';
+      const cleanCode = String(code).trim().toUpperCase();
+      const rawArr = fundData.s[cleanCode];
+      if (!rawArr) return '';
+      const d = decodeFundamentalEntry(rawArr);
+      if (!d) return '';
+
+      const verdictCls = d.verdict === 1
+        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35'
+        : d.verdict === 5
+          ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300/70 dark:border-slate-700'
+          : d.verdict === 2
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+
+      const pills = [];
+      if (d.verdictLabel) {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${verdictCls}">${escHtml(d.verdictLabel)}</span>`);
+      }
+      if (d.vp != null) {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">${escHtml(d.ruler)} 位階 P${d.vp}</span>`);
+      }
+      if (d.ry != null) {
+        const ryCls = d.ry > 0 ? 'tw-up' : (d.ry < 0 ? 'tw-down' : 'text-slate-500 dark:text-slate-400');
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 tabular-nums whitespace-nowrap">營收YoY <strong class="${ryCls}">${d.ry >= 0 ? '+' : ''}${d.ry}%</strong></span>`);
+      }
+      if (d.redFlags.length > 0) {
+        pills.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 whitespace-nowrap">⚠ ${escHtml(d.redFlags.join('・'))}</span>`);
+      } else {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 whitespace-nowrap">✅無紅燈</span>');
+      }
+      if (d.db === 1) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30 whitespace-nowrap">📦真接單</span>');
+      } else if (d.db === 3) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 whitespace-nowrap">🚨塞貨</span>');
+      }
+      if (d.hasCb) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/30 whitespace-nowrap">🎫CB</span>');
+      }
+      if (d.hasSpo) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 whitespace-nowrap">📢現增</span>');
+      }
+      if (d.seps === 1) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30 whitespace-nowrap">🚀自結優</span>');
+      } else if (d.seps === 3) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 whitespace-nowrap">🚨自結雷</span>');
+      }
+      if (d.seas === 1) {
+        pills.push('<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30 whitespace-nowrap">⚡超季節</span>');
+      }
+
+      const fundUrl = `${FUND_SITE_URL}?code=${encodeURIComponent(cleanCode)}`;
+      return `
+        <div class="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/45 dark:bg-indigo-950/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">📊 基本面 30 秒速覽</span>
+            ${pills.join('')}
+          </div>
+          <a href="${safeHttpUrl(fundUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap transition-colors">看完整河流＆法說 →</a>
+        </div>
+      `;
     }
 
     function lookupPulseDumpRisk(code, pulseData) {
@@ -4151,6 +4410,29 @@
       const bearBadge = pulseData.bear_override === true
         ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/45 whitespace-nowrap">⚠ 空頭反彈</span>'
         : '';
+
+      const mm = pulseData.margin_maint_ratio;
+      let marginMaintHtml = '';
+      if (mm && mm.all != null) {
+        const isLow = mm.all < 140;
+        const pctTxt = mm.pctile != null ? ' (P' + Math.round(mm.pctile) + ')' : '';
+        const cls = isLow
+          ? 'px-1.5 py-0.5 rounded-full font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/40'
+          : 'text-slate-600 dark:text-slate-300';
+        marginMaintHtml = '<span class="text-[11px] whitespace-nowrap ' + cls + '">'
+          + (isLow ? '🚨 ' : '')
+          + '融資維持率 <strong>' + mm.all.toFixed(1) + '%</strong>'
+          + escHtml(pctTxt)
+          + '</span>';
+      }
+
+      const nuke = pulseData.high_board_nuke;
+      let nukeBadgeHtml = '';
+      if (nuke && (nuke.alert === true || (nuke.today_nuke_cnt != null && nuke.today_nuke_cnt > 0))) {
+        const baseTxt = nuke.today_base != null ? '/' + Math.round(nuke.today_base) : '';
+        nukeBadgeHtml = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/40 whitespace-nowrap">💣 高標核按鈕 '
+          + Math.round(nuke.today_nuke_cnt || 0) + baseTxt + '</span>';
+      }
 
       const sent = pulseData.sentiment || {};
       const lockTxt = sent.lock_rate != null ? `${sent.lock_rate.toFixed(1)}%` : 'N/A';
@@ -4184,6 +4466,17 @@
           </div>`
         : '';
 
+      const subthemes = Array.isArray(pulseData.top3_subthemes) ? pulseData.top3_subthemes.slice(0, 3) : [];
+      let subthemesHtml = '';
+      if (subthemes.length) {
+        const subItems = subthemes.map((th, idx) => {
+          const pctBit = th.avg_pct != null ? ' <span class="' + colorClass(th.avg_pct) + ' font-semibold">' + fmtSigned(th.avg_pct, 1) + '%</span>' : '';
+          const luBit = th.lu_cnt != null && th.lu_cnt > 0 ? ' <span class="tw-up font-semibold">' + Math.round(th.lu_cnt) + '漲停</span>' : '';
+          return '<a href="' + safeHttpUrl(PULSE_SITE_URL) + '" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full text-[10px] bg-white/80 dark:bg-slate-900/80 border border-rose-200/80 dark:border-rose-900/50 hover:border-rose-500/60 text-slate-700 dark:text-slate-200 tabular-nums transition-colors whitespace-nowrap">#' + (idx + 1) + ' ' + escHtml(th.name) + pctBit + luBit + '</a>';
+        }).join('');
+        subthemesHtml = '<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Top 3 次題材：</span>' + subItems + '</div>';
+      }
+
       const adviceLine = pulseData.action_advice
         ? `<div class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">${escHtml(pulseData.action_advice)}</div>`
         : '';
@@ -4196,14 +4489,17 @@
               <span class="font-extrabold ${scoreCls}">EMA3 ${ema3Txt} <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">/ 今日 ${todayTxt}</span></span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${stageBadgeCls}">${escHtml(pulseData.stage_label || '觀察')}</span>
               ${bearBadge}
+              ${nukeBadgeHtml}
               <span class="text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">鎖板率 <strong>${lockTxt}</strong></span>
               <span class="text-[11px] text-slate-600 dark:text-slate-300 whitespace-nowrap">昨漲停均報 <strong class="${prevLuCls}">${prevLuTxt}</strong></span>
+              ${marginMaintHtml}
               ${dateTag}
             </div>
             <a href="${safeHttpUrl(PULSE_SITE_URL)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-600/10 hover:bg-rose-600/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 whitespace-nowrap transition-colors">動能水溫與輪動 ↗</a>
           </div>
           ${adviceLine}
           ${sectorsHtml}
+          ${subthemesHtml}
         </div>
       `;
     }
@@ -4212,13 +4508,15 @@
       if (state.labLoading) return;
       state.labLoading = true;
       try {
-        const [scoreRes, dnaRes, pulseRes] = await Promise.allSettled([
+        const [scoreRes, dnaRes, pulseRes, fundRes] = await Promise.allSettled([
           fetchJsonWithTimeout(LAB_SCORECARD_API_URL, LAB_FETCH_TIMEOUT_MS),
           fetchJsonWithTimeout(LAB_BROKER_DNA_API_URL, LAB_FETCH_TIMEOUT_MS),
           fetchJsonWithTimeout(PULSE_API_URL, LAB_FETCH_TIMEOUT_MS),
+          fetchJsonWithTimeout(FUND_API_URL, LAB_FETCH_TIMEOUT_MS),
         ]);
         let needCockpitRefresh = false;
         let needBriefingRefresh = false;
+        let needDetailRefresh = false;
         if (scoreRes.status === 'fulfilled') {
           const normScore = normalizeLabScorecard(scoreRes.value);
           if (normScore) {
@@ -4235,7 +4533,7 @@
             needCockpitRefresh = true;
             if (state.activeTab === 'vipbrokers') renderVipBrokersView();
             else renderActiveBrokerLabDna(state.activeBrokerName);
-            if (state.selectedCode) openDetail(state.selectedCode);
+            needDetailRefresh = true;
           }
         }
         if (pulseRes.status === 'fulfilled') {
@@ -4245,6 +4543,19 @@
             needCockpitRefresh = true;
             needBriefingRefresh = true;
           }
+        }
+        if (fundRes.status === 'fulfilled') {
+          const normFund = normalizeFundamentalApi(fundRes.value);
+          if (normFund) {
+            state.fundData = normFund;
+            if (typeof renderScreener === 'function') renderScreener();
+            if (typeof renderWatchlist === 'function') renderWatchlist();
+            needDetailRefresh = true;
+          }
+        }
+        if (needDetailRefresh && state.selectedCode) {
+          const dm = document.getElementById('detailModal');
+          if (dm && !dm.classList.contains('hidden')) openDetail(state.selectedCode);
         }
         if (needBriefingRefresh) {
           const bm = document.getElementById('briefingModal');
@@ -4710,7 +5021,8 @@
         }
         const pulseDump = lookupPulseDumpRisk(code, pulseData);
         if (pulseDump) {
-          const yiPart = pulseDump.dt_net_yi != null ? ` (${pulseDump.dt_net_yi.toFixed(1)}億)` : '';
+          const effDtYi = pulseDump.dt_pure_net_yi != null ? pulseDump.dt_pure_net_yi : pulseDump.dt_net_yi;
+          const yiPart = effDtYi != null ? ` (${effDtYi.toFixed(1)}億)` : '';
           risks.push({
             category: 'daytrade_dump',
             kind: 'pulse_dump_watchlist',
@@ -5517,6 +5829,7 @@
                 <span class="font-mono text-xs font-bold">${safeCode}</span>
                 <span class="font-semibold">${escHtml(s.name)}</span>
                 <span class="text-[10px] px-1 py-0.5 rounded ${s.market === 'TPEx' ? 'bg-violet-500/10 text-violet-500 dark:text-violet-400' : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'}">${s.market === 'TPEx' ? '櫃' : '市'}</span>
+                ${buildFundamentalMicroBadgeHtml(s.code, state.fundData, isEtf(s))}
                 ${rsPill}
                 ${newsPill}
                 ${buildSignalHtml(s)}
@@ -5761,6 +6074,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">${sc}</span>
                   <span class="text-xs text-slate-400">${escHtml(s.sector)}</span>
+                  ${buildFundamentalMicroBadgeHtml(s.code, state.fundData, isEtf(s))}
                   ${Number(s.newsCount) > 0 ? `<span class="text-[10px] px-1 py-0.5 rounded font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">訊${Number(s.newsCount)}</span>` : ''}
                 </div>
                 <h3 class="text-base font-bold mt-1">${escHtml(s.name)}</h3>
@@ -5822,6 +6136,17 @@
       document.getElementById('dVolumeText').textContent = `量 ${fmtNum(s.volume)} 張・值 ${fmtNum(s.turnover, 1)} 億` + (s.volRatio ? `・量比 ${s.volRatio.toFixed(2)}x` : '');
 
       // v4.0 Advanced Chips/Fundamental Strip + K-Line Chart
+      const fundStripEl = document.getElementById('dFundStrip');
+      if (fundStripEl) {
+        const fundHtml = isEtf(s) ? '' : buildFundamentalDetailStripHtml(s.code, state.fundData);
+        if (fundHtml) {
+          fundStripEl.innerHTML = fundHtml;
+          fundStripEl.classList.remove('hidden');
+        } else {
+          fundStripEl.innerHTML = '';
+          fundStripEl.classList.add('hidden');
+        }
+      }
       renderDetailAdvStrip(s);
       renderDetailKline(s);
 
@@ -5875,7 +6200,10 @@
       const yahooSuffix = s.market === 'TPEx' ? 'TWO' : 'TW';
       const encCode = encodeURIComponent(s.code);
       const encMkt = encodeURIComponent(s.market || 'TWSE');
-      document.getElementById('dBrokerLinks').innerHTML = [
+      const fundLinkHtml = !isEtf(s)
+        ? `<a href="${safeHttpUrl(`${FUND_SITE_URL}?code=${encCode}`)}" target="_blank" rel="noopener noreferrer" class="col-span-2 flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-500/35 transition-colors"><span>📊 白話基本面 30 秒體檢</span><span class="text-indigo-600 dark:text-indigo-300">↗</span></a>`
+        : '';
+      document.getElementById('dBrokerLinks').innerHTML = fundLinkHtml + [
         ['玩股網・主力券商進出', `https://www.wantgoo.com/stock/${encCode}/major-investors/main-trend`],
         ['玩股網・大戶籌碼集中', `https://www.wantgoo.com/stock/${encCode}/major-investors/concentration`],
         ['Yahoo・分點買賣明細', `https://tw.stock.yahoo.com/quote/${encCode}.${yahooSuffix}/broker-trading`],
