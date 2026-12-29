@@ -141,8 +141,13 @@ function buildSandbox(initialState = {}) {
     ['function', 'isTwLimitDownPrice'],
     ['function', 'isStockLimitDown'],
     ['function', 'isEtf'],
+    ['const', 'VIP_DEMO_CONFIG'],
+    ['const', 'BROKER_HQ_NAMES'],
     ['function', 'normalizeBrokerRole'],
     ['function', 'calcVipPurity'],
+    ['const', 'VIP_ROLE_BOARDS'],
+    ['function', 'getBrokerBoardMeta'],
+    ['const', 'BUILTIN_GROUPS'],
     ['function', 'calcShortMarginRatio'],
     ['function', 'parseDisposalEndIso'],
     ['function', 'calcDisposalDaysLeft'],
@@ -182,6 +187,9 @@ function buildSandbox(initialState = {}) {
     ['function', 'colorClass'],
     ['const', 'CHIP_FILTER_OPTIONS'],
     ['const', 'PATTERN_FILTER_OPTIONS'],
+    ['function', 'lookupFundamentalDecoded'],
+    ['function', 'hasFundamentalHardMine'],
+    ['function', 'resolvePulseTop3SubthemeCodes'],
     ['function', 'normalizeFilterArray'],
     ['function', 'normalizeFilterState'],
     ['function', 'normalizeCustomPresetsList'],
@@ -189,6 +197,7 @@ function buildSandbox(initialState = {}) {
     ['function', 'matchesChipCondition'],
     ['function', 'matchesPatternCondition'],
     ['function', 'matchesMultiFilters'],
+    ['function', 'buildFourDimPresetConfig'],
     ['function', 'buildFundamentalsStripHtml'],
     ['function', 'buildFundamentalsPkCellHtml'],
     ['function', 'twAlignPriceToTick'],
@@ -678,12 +687,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.11 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.11[^<]*<\/title>/.test(HTML), 'Missing v7.11 in <title>');
+  // Version v7.12 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.12[^<]*<\/title>/.test(HTML), 'Missing v7.12 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.11[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.11 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.11[\s\S]*<\/footer>/.test(HTML), 'Missing v7.11 in <footer>');
+  assert.ok(/<h1[\s\S]*?v7\.12[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.12 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.12[\s\S]*<\/footer>/.test(HTML), 'Missing v7.12 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1090,7 +1099,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.10');
+  assert.equal(bPayload.version, '7.12');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1763,12 +1772,12 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
   assert.deepEqual(unknownKeys, [], `Unexpected new localStorage keys detected: ${unknownKeys.join(', ')}`);
 });
 
-// ==================== v7.11 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.11, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v7\.11[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.11 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v7\.11<\/h1>/.test(HTML), 'Expected 台股智選 v7.11 in <h1>');
+// ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
+test('v7.11/v7.12 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.12, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v7\.12[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.12 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v7\.12<\/h1>/.test(HTML), 'Expected 台股智選 v7.12 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v7.11') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.11 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v7.12') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.12 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -1930,7 +1939,7 @@ test('v7.11 pulse v2.0 consumes margin_maint_ratio, high_board_nuke, top3_subthe
     margin_maint_ratio: { all: 136.4, twse: 137.1, otc: 133.2, pctile: 8, valid_days: 120 },
     high_board_nuke: { today_nuke_cnt: 4, today_base: 9, alert: true, avg20_nuke_rate: 18.5 },
     top3_subthemes: [
-      { name: 'CPO矽光子', avg_pct: 3.4, lu_cnt: 2 },
+      { id: 'th_cpo', name: 'CPO矽光子', avg_pct: 3.4, lu_cnt: 2 },
       'BBU備援電源',
       { name: 'AI<script>x</script>', avg_pct: 1.2 },
     ],
@@ -1946,6 +1955,7 @@ test('v7.11 pulse v2.0 consumes margin_maint_ratio, high_board_nuke, top3_subthe
   assert.equal(pulseV2.high_board_nuke.alert, true);
   assert.equal(pulseV2.high_board_nuke.today_nuke_cnt, 4);
   assert.equal(pulseV2.top3_subthemes.length, 3);
+  assert.equal(pulseV2.top3_subthemes[0].id, 'th_cpo');
 
   const html = fn.buildPulseSummaryHtml(pulseV2);
   assert.ok(html.includes('融資維持率 <strong>136.4%</strong> (P8)'));
@@ -1978,6 +1988,285 @@ test('v7.11 pulse v2.0 consumes margin_maint_ratio, high_board_nuke, top3_subthe
   assert.equal(v1Html.includes('核按鈕'), false);
   assert.equal(v1Html.includes('次題材'), false);
 });
+
+// ==================== 18. v7.12a FOUR-SITE SINGLE SOURCE OF TRUTH & 4D ACTIVE GATES ====================
+test('v7.12a 14/5 VIP 4-track split excludes 5 HQ brokers from calcVipPurity dayTradePct and labels 總公司避險', () => {
+  assert.deepEqual(
+    [...fn.BROKER_HQ_NAMES].sort(),
+    ['元大', '凱基', '富邦', '統一', '群益金鼎'].sort()
+  );
+  assert.deepEqual(
+    Array.from(fn.VIP_ROLE_BOARDS, (b) => b.key),
+    ['外資券商', '波段型分點', '純隔日沖', '總公司避險']
+  );
+
+  // Verify 27 VIP_DEMO_CONFIG brokers partition cleanly into 5 + 3 + 14 + 5 = 27
+  const trackCounts = { '外資券商': 0, '波段型分點': 0, '純隔日沖': 0, '總公司避險': 0 };
+  for (const [name, role] of fn.VIP_DEMO_CONFIG) {
+    const k = fn.normalizeBrokerRole(role, name);
+    trackCounts[k] = (trackCounts[k] || 0) + 1;
+  }
+  assert.deepEqual(trackCounts, { '外資券商': 5, '波段型分點': 3, '純隔日沖': 14, '總公司避險': 5 });
+  assert.equal(fn.getBrokerBoardMeta('隔日沖', '凱基').label, '總公司避險');
+  assert.equal(fn.getBrokerBoardMeta('隔日沖', '凱基-台北').label, '純隔日沖');
+
+  // HQ-only stock: denominator = 0 -> dayTradePct=0, isDayTradeHeavy=false, isPureSwingForeign=false
+  const hqOnly = fn.calcVipPurity({
+    vipBuyBrokers: [
+      { name: '凱基', role: '隔日沖', net: 3500 },
+      { name: '富邦', role: '隔日沖', net: 1500 },
+    ],
+  });
+  assert.equal(hqOnly.hqLots, 5000);
+  assert.equal(hqOnly.hqCount, 2);
+  assert.equal(hqOnly.pureDayTradeLots, 0);
+  assert.equal(hqOnly.swingForeignLots, 0);
+  assert.equal(hqOnly.dayTradePct, 0);
+  assert.equal(hqOnly.isDayTradeHeavy, false);
+  assert.equal(hqOnly.isPureSwingForeign, false);
+
+  // HQ + Foreign: HQ excluded from numerator & denominator -> pure swing/foreign lock!
+  const hqPlusForeign = fn.calcVipPurity({
+    vipBuyBrokers: [
+      { name: '元大', role: '隔日沖', net: 4000 },
+      { name: '美林', role: '外資券商', net: 600 },
+    ],
+  });
+  assert.equal(hqPlusForeign.hqLots, 4000);
+  assert.equal(hqPlusForeign.hqCount, 1);
+  assert.equal(hqPlusForeign.pureDayTradeLots, 0);
+  assert.equal(hqPlusForeign.swingForeignLots, 600);
+  assert.equal(hqPlusForeign.dayTradePct, 0);
+  assert.equal(hqPlusForeign.isDayTradeHeavy, false);
+  assert.equal(hqPlusForeign.isPureSwingForeign, true);
+
+  // HQ + Pure DT + Foreign: dayTradePct = pureDT / (pureDT + swingForeign) = 700 / (700 + 300) = 70.0%
+  const mixedWithHq = fn.calcVipPurity({
+    vipBuyBrokers: [
+      { name: '統一', role: '隔日沖', net: 2000 },
+      { name: '群益金鼎', role: '隔日沖', net: 1000 },
+      { name: '凱基-台北', role: '隔日沖', net: 700 },
+      { name: '凱基-信義', role: '波段型分點', net: 300 },
+    ],
+  });
+  assert.equal(mixedWithHq.hqLots, 3000);
+  assert.equal(mixedWithHq.hqCount, 2);
+  assert.equal(mixedWithHq.pureDayTradeLots, 700);
+  assert.equal(mixedWithHq.swingForeignLots, 300);
+  assert.equal(mixedWithHq.dayTradePct, 70);
+  assert.equal(mixedWithHq.isDayTradeHeavy, true);
+  assert.equal(mixedWithHq.isPureSwingForeign, false);
+});
+
+test('v7.12a BUILTIN_GROUPS preserves 10 corporate groups + aligns 25 subthemes (35 total) and ?sector= resolves th_cpo & names', () => {
+  const groups = Array.from(fn.BUILTIN_GROUPS);
+  const corpGroups = groups.filter((g) => g.cat === 'group');
+  const themes = groups.filter((g) => g.cat === 'theme');
+  assert.equal(corpGroups.length, 10, `Expected 10 corporate groups, got ${corpGroups.length}`);
+  assert.equal(themes.length, 25, `Expected 25 momentum subthemes, got ${themes.length}`);
+  assert.equal(groups.length, 35);
+
+  const expectedThemeIds = [
+    'th_cpo', 'th_cowos', 'th_aisrv', 'th_thermal', 'th_bbu', 'th_pcb', 'th_robot',
+    'th_leo', 'th_drone', 'th_power', 'th_mem', 'th_ship', 'th_fin',
+    'th_netcom', 'th_security_sw', 'th_silicon_wafer', 'th_optics', 'th_ic_design',
+    'th_spec_chem', 'th_biotech', 'th_machine_tool', 'th_const_asset', 'th_auto_ev',
+    'th_green_energy', 'th_panel_led',
+  ];
+  assert.deepEqual(themes.map((t) => t.id), expectedThemeIds);
+
+  // ?sector=th_cpo and ?sector=<theme name> resolve to built-in theme filter without breaking official sector links
+  const stocks = [
+    { code: '2330', name: '台積電', sector: '半導體業' },
+    { code: '4979', name: '華星光', sector: '通信網路業' },
+  ];
+  const byId = fn.resolveDeepLinkAction('?sector=th_cpo', stocks);
+  assert.equal(byId.matchedSector, null);
+  assert.equal(byId.matchedGroupId, 'th_cpo');
+  assert.equal(byId.matchedGroupName, 'CPO 矽光子／光通訊');
+
+  const byNewId = fn.resolveDeepLinkAction('?sector=th_panel_led', stocks);
+  assert.equal(byNewId.matchedGroupId, 'th_panel_led');
+
+  const byName = fn.resolveDeepLinkAction(`?sector=${encodeURIComponent('網通／Wi-Fi 7')}`, stocks);
+  assert.equal(byName.matchedGroupId, 'th_netcom');
+
+  const byOfficial = fn.resolveDeepLinkAction(`?sector=${encodeURIComponent('半導體業')}`, stocks);
+  assert.equal(byOfficial.matchedSector, '半導體業');
+  assert.equal(byOfficial.matchedGroupId, null);
+
+  const byXss = fn.resolveDeepLinkAction('?sector=%3Cscript%3Ealert(1)%3C/script%3E', stocks);
+  assert.equal(byXss.matchedGroupId, null);
+  assert.equal(byXss.matchedSector, null);
+});
+
+test('v7.12a 4D active gates filter accurately, keep CB (fl&4) safe, degrade gracefully when APIs absent, and configure 1-click 4D preset', () => {
+  const fundData = fn.normalizeFundamentalApi({
+    s: {
+      '2345': [10, 40, 0, 32, 0],       // verdict=1 真業績, 無紅燈
+      '3017': [10, 50, 0, 25, 4],       // verdict=1 真業績, 僅有流通 CB (fl & 4) -> MUST NOT BE EXCLUDED!
+      '6285': [10, 45, 2, 18, 0],       // verdict=1, rm=2 (本業純度紅燈) -> EXCLUDED by fund_no_redflag
+      '3596': [10, 45, 0, 15, 8],       // verdict=1, fl & 8 (現增撥券) -> EXCLUDED by fund_no_redflag
+      '2332': [10, 45, 0, 10, 48],      // verdict=1, seps=3 (自結轉虧) -> EXCLUDED by fund_no_redflag
+      '2419': [10, 45, 0, 10, 3],       // verdict=1, db=3 (深度塞貨) -> EXCLUDED by fund_no_redflag
+      '2330': [30, 55, 0, 20, 0],       // verdict=3 穩健, 無紅燈
+    },
+  });
+  const pulseData = fn.normalizePulseApi({
+    temperature: 60,
+    temp_ema3: 58,
+    stage: 'main_rally',
+    top3_subthemes: [
+      { id: 'th_netcom', name: '網通／Wi-Fi 7', avg_pct: 2.1 },
+      { id: 'th_thermal', name: 'AI 散熱／液冷', avg_pct: 1.8 },
+    ],
+  });
+
+  const mk = (code, brokers, rs = 88) => ({
+    code, name: `股${code}`, sector: '電子業', close: 100, rsRating: rs,
+    vipBuyBrokers: brokers,
+  });
+  const stocks = [
+    mk('2345', [{ name: '美林', role: '外資券商', net: 400 }, { name: '凱基-台北', role: '隔日沖', net: 100 }, { name: '凱基', role: '隔日沖', net: 2000 }]), // pureDT=20%, swingLead=YES, in th_netcom, verdict=1, clean
+    mk('3017', [{ name: '凱基-信義', role: '波段型分點', net: 500 }]), // swingLead=YES, in th_thermal, verdict=1, CB only -> MUST PASS!
+    mk('6285', [{ name: '美林', role: '外資券商', net: 500 }]),        // rm=2 -> EXCLUDED
+    mk('3596', [{ name: '美林', role: '外資券商', net: 500 }]),        // fl&8 SPO -> EXCLUDED
+    mk('2332', [{ name: '美林', role: '外資券商', net: 500 }]),        // seps=3 -> EXCLUDED
+    mk('2419', [{ name: '美林', role: '外資券商', net: 500 }]),        // db=3 -> EXCLUDED
+    mk('2330', [{ name: '美林', role: '外資券商', net: 500 }]),        // not in top3 subthemes, verdict=3
+    mk('4979', [{ name: '凱基-台北', role: '隔日沖', net: 800 }, { name: '美林', role: '外資券商', net: 200 }]), // pureDT=80% >=70 -> swingLead=NO
+    mk('8996', [{ name: '凱基', role: '隔日沖', net: 1000 }]),         // HQ only -> swingLead=NO
+  ];
+
+  // Full 4D combo: vip_swing_lead + pulse_top3_subtheme + fund_real_earnings + fund_no_redflag
+  const matched4D = stocks.filter((s) => fn.matchesMultiFilters(
+    s,
+    { chip: ['vip_swing_lead'], ma5: ['pulse_top3_subtheme', 'fund_real_earnings', 'fund_no_redflag'], minRs: '80' },
+    { fundData, pulseData }
+  ));
+  assert.deepEqual(matched4D.map((s) => s.code), ['2345', '3017']);
+
+  // Verify fl & 4 (CB) explicitly passes fund_no_redflag while all 4 hard mines are blocked
+  assert.equal(fn.matchesPatternCondition(stocks[1], 'fund_no_redflag', { fundData }), true);
+  assert.equal(fn.matchesPatternCondition(stocks[2], 'fund_no_redflag', { fundData }), false);
+  assert.equal(fn.matchesPatternCondition(stocks[3], 'fund_no_redflag', { fundData }), false);
+  assert.equal(fn.matchesPatternCondition(stocks[4], 'fund_no_redflag', { fundData }), false);
+  assert.equal(fn.matchesPatternCondition(stocks[5], 'fund_no_redflag', { fundData }), false);
+
+  // Graceful degradation when external APIs are absent (null): external gates pass through without blocking local filters
+  const degraded = stocks.filter((s) => fn.matchesMultiFilters(
+    s,
+    { chip: ['vip_swing_lead'], ma5: ['pulse_top3_subtheme', 'fund_real_earnings', 'fund_no_redflag'] },
+    { fundData: null, pulseData: null }
+  ));
+  assert.deepEqual(degraded.map((s) => s.code), ['2345', '3017', '6285', '3596', '2332', '2419', '2330']);
+
+  // One-click 4D preset config adapts gracefully with/without fundData
+  const cfgReady = fn.buildFourDimPresetConfig(fundData);
+  assert.equal(cfgReady.fundReady, true);
+  assert.equal(cfgReady.filters.minRs, '80');
+  assert.deepEqual(Array.from(cfgReady.filters.chip), ['vip_swing_lead']);
+  assert.deepEqual(Array.from(cfgReady.filters.ma5), ['fund_real_earnings', 'fund_no_redflag']);
+
+  const cfgFallback = fn.buildFourDimPresetConfig(null);
+  assert.equal(cfgFallback.fundReady, false);
+  assert.equal(cfgFallback.filters.minRs, '80');
+  assert.deepEqual(Array.from(cfgFallback.filters.chip), ['vip_swing_lead']);
+  assert.deepEqual(Array.from(cfgFallback.filters.ma5), []);
+});
+
+test('v7.12a buildSmartOrderCandidates enforces 4D systemic/fundamental minefield defense, preserves CB with note, and forbids sizing', () => {
+  const base = {
+    market: 'TWSE', sector: '電子零組件業', close: 200, changePct: 2.5, ma20: 185, ma10: 192,
+    atr14: 10, rsRating: 90, instAvailable: true, instTotal: 1200, trust: 400, foreign: 800,
+    turnover: 15.0, isDisposal: false, isLimitUp: false,
+    vipBuyBrokers: [{ name: '美林', role: '外資券商', net: 400 }],
+  };
+  const stocks = [
+    { ...base, code: '2368', name: '金像電', rsRating: 92 }, // Clean pass
+    { ...base, code: '3017', name: '奇鋐', rsRating: 91 },   // CB only (fl & 4) -> PASS with hasCb=true
+    { ...base, code: '6213', name: '聯茂', rsRating: 95 },   // rm > 0 -> Excluded
+    { ...base, code: '2383', name: '台光電', rsRating: 94 }, // fl & 8 SPO -> Excluded
+    { ...base, code: '3324', name: '雙鴻', rsRating: 93 },   // seps === 3 -> Excluded
+    { ...base, code: '3653', name: '健策', rsRating: 89 },   // db === 3 -> Excluded
+  ];
+  const fundData = fn.normalizeFundamentalApi({
+    s: {
+      '2368': [10, 40, 0, 28, 0],
+      '3017': [10, 50, 0, 30, 4],   // CB only
+      '6213': [10, 45, 4, 20, 0],   // rm=4 pledge red flag
+      '2383': [10, 45, 0, 20, 8],   // SPO
+      '3324': [10, 45, 0, 20, 48],  // seps=3
+      '3653': [10, 45, 0, 20, 3],   // db=3
+    },
+  });
+  const pulseAlert = fn.normalizePulseApi({
+    temperature: 45,
+    temp_ema3: 48,
+    stage: 'ebb',
+    margin_maint_ratio: { all: 138.2, pctile: 3 },
+    high_board_nuke: { today_nuke_cnt: 2, today_base: 4, alert: true },
+  });
+
+  const res = fn.buildSmartOrderCandidates(stocks, {
+    labScorecard: { current_regime: 'bull', current_regime_zh: '多頭' },
+    pulseData: pulseAlert,
+    fundData,
+  });
+  assert.equal(res.hasSystemicAlert, true);
+  assert.equal(res.systemicAlerts.length, 2);
+  assert.equal(res.fundExcludedCount, 4);
+  assert.deepEqual(res.candidates.map((c) => c.code), ['2368', '3017']);
+  assert.equal(res.candidates[0].hasCb, false);
+  assert.equal(res.candidates[1].hasCb, true);
+
+  // Memo includes CB reminder without ANY sizing/lots wording
+  const cbMemo = fn.formatSmartOrderMemo(res.candidates[1]);
+  assert.ok(cbMemo.includes('🎫 有流通CB（請核對基本面站市價與轉換壓）'));
+  for (const banned of ['建議買進張數', '建議張數', '買進張數', '張數']) {
+    assert.equal(cbMemo.includes(banned), false, `Forbidden sizing wording in CB memo: ${banned}`);
+  }
+
+  // Bear market still strictly returns 0 candidates by default even with systemic alert metadata
+  const bearRes = fn.buildSmartOrderCandidates(stocks, {
+    labScorecard: { current_regime: 'bear', current_regime_zh: '空頭' },
+    pulseData: pulseAlert,
+    fundData,
+  });
+  assert.equal(bearRes.bearBlocked, true);
+  assert.equal(bearRes.candidates.length, 0);
+  assert.equal(bearRes.hasSystemicAlert, true);
+  assert.equal(bearRes.fundExcludedCount, 4);
+});
+
+test('v7.12a frontend and backend TW_MARKET_HOLIDAYS match 100% and preserve 6-tab / 12-col / 12+1-key invariants', () => {
+  const pySrc = fs.readFileSync(path.resolve(__dirname, '..', 'scripts', 'fetch_twse.py'), 'utf-8');
+  const m = pySrc.match(/TW_MARKET_HOLIDAYS:\s*set\[str\]\s*=\s*\{([\s\S]*?)\}/);
+  assert.ok(m, 'Could not locate TW_MARKET_HOLIDAYS in scripts/fetch_twse.py');
+  const pyDates = [...m[1].matchAll(/"(\d{4}-\d{2}-\d{2})"/g)].map((x) => x[1]).sort();
+  const jsDates = [...fn.TW_MARKET_HOLIDAYS].sort();
+  assert.deepEqual(jsDates, pyDates, 'Frontend and backend TW_MARKET_HOLIDAYS diverged!');
+  assert.equal(jsDates.length, 36);
+  for (const h of ['2026-09-28', '2026-10-26', '2027-02-02', '2027-02-03', '2027-09-28', '2027-10-25', '2027-12-24']) {
+    assert.ok(fn.TW_MARKET_HOLIDAYS.has(h), `Missing corrected holiday ${h}`);
+  }
+  for (const openDay of ['2027-02-11', '2027-02-26']) {
+    assert.equal(fn.TW_MARKET_HOLIDAYS.has(openDay), false, `Open trading day ${openDay} wrongly marked holiday`);
+  }
+  assert.equal(fn.prevWeekdayStr('2027-02-11'), '2027-02-01');
+  assert.equal(fn.prevWeekdayStr('2027-03-02'), '2027-02-26');
+
+  // Red-line guard: 6 tabs, 12 screener cols, 4D hooks, zero inline onclick=, zero alert/confirm/prompt
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.ok(HTML.includes('id="cockpitFourDimBtn"'));
+  assert.ok(HTML.includes('id="fourDimGateBar"'));
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+});
+
 
 
 
