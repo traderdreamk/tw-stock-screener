@@ -187,6 +187,8 @@ function buildSandbox(initialState = {}) {
     ['function', 'lookupLabBrokerDna'],
     ['function', 'getLabBrokerDnaBadgeInfo'],
     ['function', 'buildBrokerDnaInlineBadge'],
+    ['function', 'buildBrokerBehaviorBadges'],
+    ['function', 'buildBrokerBehaviorBadgesHtml'],
     ['function', 'getLabStatGradeMeta'],
     ['function', 'getLabRegimeFitMeta'],
     ['function', 'buildLabRegimeRadar'],
@@ -2396,6 +2398,62 @@ test('v7.12b backup modal DOM hooks and safe prune flow enforce backup-first, ze
   assert.ok(exportIdx >= 0 && writeJournalIdx > exportIdx && writePaperIdx > exportIdx, 'Backup download must happen before pruning writes');
   assert.equal(/removeItem|clear\s*\(|tw_lab_|tw_pulse_|tw_fund_|tw_v25_watchlist|tw_v37_holdings|tw_v55_custom_groups/.test(body), false, 'confirmExecuteSafePrune must never touch protected or sister-site keys');
   assert.equal(/removeItem/.test(SCRIPT_SRC.slice(SCRIPT_SRC.indexOf('function renderBackupStorageQuota'), SCRIPT_SRC.indexOf('function openBackupModal'))), false, 'Storage health card must never expose removeItem');
+});
+
+test('v7.12c buildBrokerBehaviorBadges emits 🔥高反手 / ⚠️近期偏短打 / ⭐近期正Alpha badges by threshold and role', () => {
+  const dnaMap = {
+    brokers: {
+      '凱基-城中': { reverse_dump_pct: 42.4, t5_alpha_pct: -0.8 },
+      '統一-城中': { reverse_dump_pct: 35.0, t5_alpha_pct: 0.4 },
+      '凱基-信義': { reverse_dump_pct: 31.6, t5_alpha_pct: -0.2 },
+      '高盛': { reverse_dump_pct: 30.0, t5_alpha_pct: 0.9 },
+      '凱基-市政': { reverse_dump_pct: 18.0, t5_alpha_pct: 1.5 },
+      '純隔日沖觀察': { reverse_dump_pct: 32.0, t5_alpha_pct: 0.0 },
+    },
+  };
+
+  // >= 35% -> 🔥高反手 {pct}% (rose)
+  const kgiCz = [...fn.buildBrokerBehaviorBadges('凱基-城中', '隔日沖', dnaMap)];
+  assert.equal(kgiCz.length, 1);
+  assert.equal(kgiCz[0].label, '🔥高反手 42%');
+  assert.ok(kgiCz[0].html.includes('text-rose-600'));
+
+  // >= 35% + positive alpha -> both badges
+  const uniCz = [...fn.buildBrokerBehaviorBadges('統一-城中', '隔日沖', dnaMap)];
+  assert.deepEqual([...uniCz.map((b) => b.label)], ['🔥高反手 35%', '⭐近期正Alpha']);
+  assert.ok(uniCz[1].html.includes('text-sky-700'));
+
+  // Swing / Foreign broker with 30% <= reverse_dump_pct < 35% -> ⚠️近期偏短打 {pct}% (amber)
+  const kgiXy = [...fn.buildBrokerBehaviorBadges('凱基-信義', '波段型分點', dnaMap)];
+  assert.equal(kgiXy.length, 1);
+  assert.equal(kgiXy[0].label, '⚠️近期偏短打 32%');
+  assert.ok(kgiXy[0].html.includes('text-amber-700'));
+
+  const gs = [...fn.buildBrokerBehaviorBadges('高盛', '外資券商', dnaMap)];
+  assert.deepEqual([...gs.map((b) => b.label)], ['⚠️近期偏短打 30%', '⭐近期正Alpha']);
+
+  // Positive alpha only -> ⭐近期正Alpha (sky)
+  const kgiSz = [...fn.buildBrokerBehaviorBadges('凱基-市政', '波段型分點', dnaMap)];
+  assert.equal(kgiSz.length, 1);
+  assert.equal(kgiSz[0].label, '⭐近期正Alpha');
+
+  // Non-swing/foreign broker at 32% with 0 alpha gets no badge
+  const dtObs = [...fn.buildBrokerBehaviorBadges('純隔日沖觀察', '隔日沖', dnaMap)];
+  assert.equal(dtObs.length, 0);
+});
+
+test('v7.12c broker DNA badges degrade silently when API absent and wire into VIP pills & detail card', () => {
+  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-城中', '隔日沖', null), '');
+  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-城中', '隔日沖', { brokers: {} }), '');
+  assert.equal(fn.buildBrokerBehaviorBadgesHtml('toString', '外資券商', { brokers: {} }), '');
+
+  const pillFnStart = SCRIPT_SRC.indexOf('const renderPill =');
+  const pillFnSlice = SCRIPT_SRC.slice(pillFnStart, pillFnStart + 900);
+  assert.ok(pillFnSlice.includes('buildBrokerBehaviorBadgesHtml'), 'renderPill must render behavior badges');
+
+  const cardFnStart = SCRIPT_SRC.indexOf('function renderActiveBrokerLabDna');
+  const cardFnSlice = SCRIPT_SRC.slice(cardFnStart, cardFnStart + 1600);
+  assert.ok(cardFnSlice.includes('buildBrokerBehaviorBadgesHtml'), 'renderActiveBrokerLabDna must render behavior badges');
 });
 
 
