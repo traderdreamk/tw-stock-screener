@@ -1205,5 +1205,50 @@ class TestV78QuarterlyFundamentals(unittest.TestCase):
             self.assertEqual(fmap_fb["3293"]["grossMargin"], 97.5)
 
 
+class TestV712aSingleSourceSync(unittest.TestCase):
+    """v7.12a: 2026–2027 台灣休市日曆官方勘誤同步 ＋ 27 家 VIP 分點原 role 契約保護"""
+
+    def test_tw_market_holidays_2026_2027_official_errata(self):
+        # 與 tw-macro-pulse 單一真實來源完全一致（36 日，不含純週末）
+        self.assertEqual(len(ft.TW_MARKET_HOLIDAYS), 36)
+        # 2026 新增教師節與光復節補假，且不含純週末 02-28 / 10-10
+        for must_have in (
+            "2026-09-28", "2026-10-26",
+            "2027-02-02", "2027-02-03",  # 結算無交易（2/1 封關）
+            "2027-02-04", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10",
+            "2027-09-28", "2027-10-25", "2027-12-24",
+        ):
+            self.assertIn(must_have, ft.TW_MARKET_HOLIDAYS, f"Missing official holiday {must_have}")
+        for must_not_have in (
+            "2026-02-28", "2026-10-10",  # 純週六不列入
+            "2027-02-11", "2027-02-12",  # 2027-02-11(四) 開紅盤照常交易
+            "2027-02-26",                # 2027-02-26(五) 照常交易
+        ):
+            self.assertNotIn(must_not_have, ft.TW_MARKET_HOLIDAYS, f"Unexpected holiday {must_not_have}")
+
+        # 驗證 prev_weekday_iso 跨連假與開紅盤行為正確
+        # 2026-09-29(二) 前有 09-28 教師節、週末 27/26、09-25 中秋 -> 回推至 2026-09-24
+        self.assertEqual(ft.prev_weekday_iso("2026-09-29"), "2026-09-24")
+        # 2026-10-27(二) 前有 10-26 光復節補假與週末 -> 回推至 2026-10-23
+        self.assertEqual(ft.prev_weekday_iso("2026-10-27"), "2026-10-23")
+        # 2027-02-11(四) 開紅盤前一交易日須略過 02-10..02-02 全部休市與週末 -> 回推至 2027-02-01 封關日
+        self.assertEqual(ft.prev_weekday_iso("2027-02-11"), "2027-02-01")
+        # 2027-03-02(二) 前有 03-01 和平紀念日補假與週末，2027-02-26 照常交易 -> 回推至 2027-02-26
+        self.assertEqual(ft.prev_weekday_iso("2027-03-02"), "2027-02-26")
+
+    def test_vip_brokers_27_backend_role_contract_unchanged(self):
+        # 後端維持 27 家原 role 契約不動（外資券商 5 / 波段型分點 3 / 隔日沖 19，含 5 家總公司）
+        self.assertEqual(len(ft.VIP_BROKERS_CONFIG), 27)
+        role_counts: dict[str, int] = {}
+        by_name: dict[str, str] = {}
+        for name, _b_id, _branch_id, role in ft.VIP_BROKERS_CONFIG:
+            role_counts[role] = role_counts.get(role, 0) + 1
+            by_name[name] = role
+        self.assertEqual(role_counts, {"外資券商": 5, "波段型分點": 3, "隔日沖": 19})
+        # 5 家總公司在後端契約須維持 '隔日沖'，切分由前端 BROKER_HQ_NAMES 執行
+        for hq_name in ("凱基", "元大", "富邦", "統一", "群益金鼎"):
+            self.assertEqual(by_name.get(hq_name), "隔日沖", f"Backend role contract changed for {hq_name}")
+
+
 if __name__ == "__main__":
     unittest.main()

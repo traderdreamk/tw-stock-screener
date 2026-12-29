@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-26（目前上線版本：**v7.10**）  
+> **最後更新**：2026-12-29（目前上線版本：**v7.12**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -21,7 +21,7 @@
 2. **嚴格台灣配色與單位**：**紅漲綠跌**（`tw-up` / `rose-*` 為漲、賺、淨買超；`tw-down` / `emerald-*` 為跌、賠、淨賣超）；單位明確標示 `張`（1 張 = 1,000 股）、`股`、`億`、`口`。
 3. **雙工作流視覺隔離**：
    - 頂部導覽列固定 **6 個分頁 + 右側 `重訊新聞`／`資料備份` 等工具按鈕**，**必須維持在桌面版單行顯示**，不可把新功能硬塞成第 7、第 8 個頂部分頁（新功能優先放子分頁、卡片或抽屜）。
-   - 左側短線動能區：`動能選股`、`VIP 分點`（解除 21 家綁定，目前 27 家分三大板塊：外資券商 5／波段型分點 3／隔日沖 19，預設重押門檻 `≥ 500 張`）、`自選`（內含 3 子分頁：`自選觀察名單` / `交易日誌・績效` / `模擬倉・濾網驗證`）、`統計`。
+   - 左側短線動能區：`動能選股`、`VIP 分點`（後端維持 27 家原 `role` 契約：外資券商 5／波段型分點 3／隔日沖 19；前端依 `BROKER_HQ_NAMES` 切分四軌：外資券商 5／波段型分點 3／純隔日沖 14／總公司避險 5，預設重押門檻 `≥ 500 張`）、`自選`（內含 3 子分頁：`自選觀察名單` / `交易日誌・績效` / `模擬倉・濾網驗證`）、`統計`。
    - 中間分隔線 `|`。
    - 右側獨立長線存股區：`ETF 存股`、`現股存股・攤平`（內含 `均價攤平・解套` / `現股存股排行` / `我的持股帳本`）。
 4. **前端安全與相容規範**：
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.10） | 維持單排 6 分頁與選股表 12 欄不加寬、零新增 `localStorage` 鍵；新增頂部三站生態切換微條、跨站 `?code=`／`?sector=` 深連結、唯讀串接 `tw-macro-pulse` `market_pulse_api.json`（動能水溫／`bear_override` 空頭反彈／鎖板率／昨漲停均報／Top 3 主流族群／隔日沖倒貨高危名單比對自選排雷）；保留首頁可收合「自營盤後戰情室」、交易日記盤勢快照與實驗室 `v5.2` 動態解析 |
-| `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8） | 27 家 VIP 分點；新增上市／上櫃季財報 EPS 與三率週更快取（`t187ap14_L`/`t187ap17_L`/`mopsfin_t187ap14_O`/`mopsfin_t187ap17_O`，平日讀快取 0 外部請求，單源逾時保留舊值，跨季 8 季快照計算 `threeRatesUp`）；含 `--force-fundamentals`、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
+| `index.html` | 單檔完整前端（v7.12） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；前端 VIP 四軌切分（14 純隔日沖＋5 總公司避險）、2026–2027 休市表同步、10 集團＋25 條動能次題材與 `?sector=` 深連結、四維濾網開關、首頁「⚡ 一鍵四維嚴選」與明日智慧單四維自動防雷（嚴禁任何建議張數） |
+| `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.12 休市日曆同步） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`（36 日，與 `tw-macro-pulse` 一致）；含季財報週更快取、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
-| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（45 項） | `python3 -m unittest discover -s tests -v`，新增 v7.8 季財報解析（含 `mopsfin_187ap17_O` 混雜鍵名）、金融股缺三率 `None`、週更快取跳過、跨季 `threeRatesUp` 與 8 季滾動、單源逾時不覆蓋舊快取 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（43 項） | `node --test tests/test_frontend.mjs`，新增 v7.10 三站切換微條／零 GitHub 後台連結契約、`?code=`／`?sector=` 深連結解析與 XSS 防呆、`normalizePulseApi()` 靜默降級與隔日沖高危名單比對自選排雷；保留 v7.9／v7.9.1 全數測試 |
+| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（47 項） | `python3 -m unittest discover -s tests -v`，新增 v7.12a 2026–2027 休市日曆官方勘誤與 27 家 VIP 分點原 `role` 契約保護測試 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（54 項） | `node --test tests/test_frontend.mjs`，新增 v7.11 四站生態鏈與 `fundamental_api` v2.0 測試、v7.12a 14/5 VIP 四軌切分、10 集團＋25 次題材與 `?sector=th_cpo`、四維濾網（含 `fl & 4` CB 不誤殺與缺席放行）、明日智慧單四維防雷無建議張數、前後端休市表一致與 6 分頁／12 欄／12+1 鍵保護 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -191,6 +191,14 @@
   - **② 跨站 URL 深連結（`?code=` 與 `?sector=`）**：資料載入完成後透過 `URLSearchParams` 解析參數——`?code=` 僅放行 4～6 碼英數並比對全市場開啟個股詳情／K 線抽屜；`?sector=` 僅放行安全字串並精準比對官方產業白名單後切換至動能選股、套用產業篩選（若屬純 ETF 產業自動切換範圍）並平滑捲動至選股表；查無資料或異常值一律靜默略過並清除深連結參數（保留 `#wl=` 與其他查詢參數），全程經白名單驗證與 `escHtml()` 防護。
   - **③ 唯讀鬆耦合串接第 3 站 `market_pulse_api.json`**：沿用 `Promise.allSettled` ＋ 5000ms `AbortController` 逾時與靜默降級模式，背景讀取 `tw-macro-pulse` 公開 API；於首頁「自營盤後戰情室」（標題摘要與總覽頁籤）及「3 分鐘戰情 Modal」呈現動能水溫（EMA3 / 今日分數）、階段燈號（`bear_override === true` 時明確亮出 `⚠ 空頭反彈`）、鎖板率、昨漲停均報與 Top 3 主流族群（點擊可套用篩選，附直達外連）；於「自選＆持股盤後排雷體檢雷達」比對 `vip.dump_watchlist_top5`，命中者置頂並亮出醒目 `💣 明日隔日沖倒貨高危` 標籤提醒開盤防倒貨；同步將 `<title>`／`<footer>` 中「雙站實驗室 v5.2」更新為「三站生態鏈」。
   - 前端自動化單元測試擴充至 **43 項**（後端維持 **45 項**），同步更新 `manifest.json` 與 `AGENTS.md`（納入第 3 站唯讀邊界說明）。
+- **v7.11**：**四站生態系合體 ＋ `fundamental_api` v2.0 與 `market_pulse_api` v2.0 唯讀整合（純前端升級）**：
+  - 頂部生態微條升級為四站（新增 `📊 白話基本面` 外連至 `tw-fundamental-lab`）；背景平行唯讀讀取 `fundamental_api.json` 5 欄精簡位元遮罩 `[vm, vp, rm, ry, fl]`，於選股表／自選卡顯示精簡基本面徽章（`🔥`／`💨`／`⚠️`）、個股抽屜顯示「📊 基本面 30 秒速覽」膠囊列與河流圖深連結；同步消費 `market_pulse_api` v2.0 之融資維持率、高標核按鈕、Top 3 次題材與 `dt_pure_net_yi`；前端測試擴充至 **49 項**。
+- **v7.12（v7.12a）**：**四站單一真實來源對齊 ＋ 四維主動閘門與明日智慧單防雷（不動 `data/`、零新增 `localStorage` 鍵、維持單排 6 分頁與 12 欄鎖定）**：
+  - **① VIP 分點四軌前端切分（不動後端 `role` 契約）**：`scripts/fetch_twse.py` 之 27 家 `VIP_BROKERS_CONFIG` 維持原 `role` 契約不變；前端新增 `BROKER_HQ_NAMES = new Set(['凱基', '元大', '富邦', '統一', '群益金鼎'])` 區分四軌（外資券商 5／波段型分點 3／純隔日沖 14／總公司避險 5）；`calcVipPurity()` 計算 `pureDayTradeLots`/`hqLots`/`hqCount`/`swingForeignLots`，`dayTradePct` 分子與分母皆剔除 5 家總公司（分母為 0 時歸零且 `isDayTradeHeavy = false`、`isPureSwingForeign = false`）；VIP 分點頁、個股抽屜、T+1 統計表與冷備份時光機清楚標示 `總公司避險` 角色徽章。
+  - **② 2026–2027 台灣休市日曆雙處同步 ＋ 25 條次題材對齊**：前後端（`scripts/fetch_twse.py` 與 `index.html`）`TW_MARKET_HOLIDAYS` 同步至 `tw-macro-pulse` 官方勘誤版（36 日，含 `2026-09-28`、`2026-10-26`、`2027-02-02/03` 結算無交易、`2027-02-11` 開紅盤、`2027-02-26` 照常交易）；`BUILTIN_GROUPS` 完整保留 10 組台灣集團股並擴充對齊全部 25 條 `SUBTHEMES_SPEC`（共 35 組）；強化 `?sector=` 深連結同時支援官方產業名、次題材 ID（如 `?sector=th_cpo`）與次題材名稱。
+  - **③ 四維主動篩選閘門 ＋ 首頁「⚡ 一鍵四維嚴選」**：選股濾網新增 4 組四維開關（`💎 純波段主導`、`🌊 動能站 Top 3 次題材`、`🔥 真業績助攻`、`🛡️ 排除基本面紅燈`，嚴格不排除 `fl & 4` 一般流通 CB 以免誤殺主流股，外部 API 未就緒時優雅放行）；首頁戰情室標題新增「⚡ 一鍵四維嚴選」捷徑（自動套用 `RS ≥ 80` ＋純波段主導＋真業績助攻＋排除紅燈，未就緒時降級本機條件並 Toast 提示）。
+  - **④ 明日開盤智慧單四維自動防雷**：`buildSmartOrderCandidates()` 結合 `pulseData`（大盤融資維持率 `< 140%` 或 `high_board_nuke.alert`／`today_nuke_cnt > 0` 亮系統性降溫警示）與 `fundData`（自動排除 `rm > 0`/`fl & 8`/`seps === 3`/`db === 3` 硬地雷並於副標顯示排除家數；僅命中 `fl & 4` 流通 CB 不排除並標示 `🎫 有流通CB（請核對基本面站市價與轉換壓）`），嚴守空頭預設 0 檔保護與畫面／備忘零建議張數。
+  - 前後端測試擴充至 Python **47 項**＋Node **54 項**全數通過，同步更新 `manifest.json` 與 `AGENTS.md`（註記四站唯讀契約）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
