@@ -143,6 +143,8 @@ function buildSandbox(initialState = {}) {
     ['function', 'isEtf'],
     ['const', 'VIP_DEMO_CONFIG'],
     ['const', 'BROKER_HQ_NAMES'],
+    ['const', 'TOP4_DT_TOXIC_BROKERS'],
+    ['function', 'calcTop4ToxicDumpRisk'],
     ['function', 'normalizeBrokerRole'],
     ['function', 'calcVipPurity'],
     ['const', 'VIP_ROLE_BOARDS'],
@@ -198,6 +200,7 @@ function buildSandbox(initialState = {}) {
     ['const', 'PATTERN_FILTER_OPTIONS'],
     ['function', 'lookupFundamentalDecoded'],
     ['function', 'hasFundamentalHardMine'],
+    ['function', 'passesPitBasic'],
     ['function', 'resolvePulseTop3SubthemeCodes'],
     ['function', 'normalizeFilterArray'],
     ['function', 'normalizeFilterState'],
@@ -212,6 +215,7 @@ function buildSandbox(initialState = {}) {
     ['function', 'twAlignPriceToTick'],
     ['function', 'fmtTwTickPrice'],
     ['function', 'hasHighDumpLabBroker'],
+    ['function', 'normalizeSmartStopSpec'],
     ['function', 'calcSmartOrderLevels'],
     ['function', 'buildSmartOrderCandidates'],
     ['function', 'formatSmartOrderMemo'],
@@ -229,6 +233,7 @@ function buildSandbox(initialState = {}) {
     ['const', 'PULSE_SITE_URL'],
     ['function', 'normalizePulseApi'],
     ['function', 'lookupPulseDumpRisk'],
+    ['function', 'buildPositionGuideStripHtml'],
     ['function', 'buildPulseSummaryHtml'],
     ['function', 'parseDeepLinkParams'],
     ['function', 'resolveDeepLinkAction'],
@@ -696,12 +701,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.12 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.12[^<]*<\/title>/.test(HTML), 'Missing v7.12 in <title>');
+  // Version v7.13 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.13[^<]*<\/title>/.test(HTML), 'Missing v7.13 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.12[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.12 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.12[\s\S]*<\/footer>/.test(HTML), 'Missing v7.12 in <footer>');
+  assert.ok(/<h1[\s\S]*?v7\.13[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.13 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.13[\s\S]*<\/footer>/.test(HTML), 'Missing v7.13 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1108,7 +1113,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.12');
+  assert.equal(bPayload.version, '7.13');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1782,11 +1787,11 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v7.12 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.12, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v7\.12[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.12 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v7\.12<\/h1>/.test(HTML), 'Expected 台股智選 v7.12 in <h1>');
+test('v7.11/v7.13 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.13, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v7\.13[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.13 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v7\.13<\/h1>/.test(HTML), 'Expected 台股智選 v7.13 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v7.12') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.12 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v7.13') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.13 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -2400,7 +2405,7 @@ test('v7.12b backup modal DOM hooks and safe prune flow enforce backup-first, ze
   assert.equal(/removeItem/.test(SCRIPT_SRC.slice(SCRIPT_SRC.indexOf('function renderBackupStorageQuota'), SCRIPT_SRC.indexOf('function openBackupModal'))), false, 'Storage health card must never expose removeItem');
 });
 
-test('v7.12c buildBrokerBehaviorBadges emits 🔥高反手 / ⚠️近期偏短打 / ⭐近期正Alpha badges by threshold and role', () => {
+test('v7.12c/v7.13 buildBrokerBehaviorBadges emits ☠️高反手 / ⚠️近期偏短打 / ⭐近期正Alpha badges by threshold and role', () => {
   const dnaMap = {
     brokers: {
       '凱基-城中': { reverse_dump_pct: 42.4, t5_alpha_pct: -0.8 },
@@ -2412,15 +2417,15 @@ test('v7.12c buildBrokerBehaviorBadges emits 🔥高反手 / ⚠️近期偏短�
     },
   };
 
-  // >= 35% -> 🔥高反手 {pct}% (rose)
+  // >= 35% or TOP4 toxic -> ☠️高反手 {pct}% (rose)
   const kgiCz = [...fn.buildBrokerBehaviorBadges('凱基-城中', '隔日沖', dnaMap)];
   assert.equal(kgiCz.length, 1);
-  assert.equal(kgiCz[0].label, '🔥高反手 42%');
+  assert.equal(kgiCz[0].label, '☠️高反手 42%');
   assert.ok(kgiCz[0].html.includes('text-rose-600'));
 
   // >= 35% + positive alpha -> both badges
   const uniCz = [...fn.buildBrokerBehaviorBadges('統一-城中', '隔日沖', dnaMap)];
-  assert.deepEqual([...uniCz.map((b) => b.label)], ['🔥高反手 35%', '⭐近期正Alpha']);
+  assert.deepEqual([...uniCz.map((b) => b.label)], ['☠️高反手 35%', '⭐近期正Alpha']);
   assert.ok(uniCz[1].html.includes('text-sky-700'));
 
   // Swing / Foreign broker with 30% <= reverse_dump_pct < 35% -> ⚠️近期偏短打 {pct}% (amber)
@@ -2442,10 +2447,12 @@ test('v7.12c buildBrokerBehaviorBadges emits 🔥高反手 / ⚠️近期偏短�
   assert.equal(dtObs.length, 0);
 });
 
-test('v7.12c broker DNA badges degrade silently when API absent and wire into VIP pills & detail card', () => {
-  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-城中', '隔日沖', null), '');
-  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-城中', '隔日沖', { brokers: {} }), '');
+test('v7.12c/v7.13 broker DNA badges degrade silently for non-toxic brokers when API absent and flag TOP4 offline', () => {
+  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-台北', '隔日沖', null), '');
+  assert.equal(fn.buildBrokerBehaviorBadgesHtml('凱基-市政', '隔日沖', { brokers: {} }), '');
   assert.equal(fn.buildBrokerBehaviorBadgesHtml('toString', '外資券商', { brokers: {} }), '');
+  // TOP4 toxic broker still displays offline badge without API
+  assert.ok(fn.buildBrokerBehaviorBadgesHtml('凱基-城中', '隔日沖', null).includes('☠️高反手 毒王'));
 
   const pillFnStart = SCRIPT_SRC.indexOf('const renderPill =');
   const pillFnSlice = SCRIPT_SRC.slice(pillFnStart, pillFnStart + 900);
@@ -2456,8 +2463,194 @@ test('v7.12c broker DNA badges degrade silently when API absent and wire into VI
   assert.ok(cardFnSlice.includes('buildBrokerBehaviorBadgesHtml'), 'renderActiveBrokerLabDna must render behavior badges');
 });
 
+// ==================== 19. v7.13 (2027 PLAYBOOK SYNC) TESTS ====================
+test('v7.13 smart-order -15% / -20% catastrophe stop aligns 6-tier ticks, works without ATR14, and forbids sizing', () => {
+  assert.equal(fn.normalizeSmartStopSpec('pct_20'), 'pct_20');
+  assert.equal(fn.normalizeSmartStopSpec('-20%'), 'pct_20');
+  assert.equal(fn.normalizeSmartStopSpec('pct_15'), 'pct_15');
+  assert.equal(fn.normalizeSmartStopSpec(-15), 'pct_15');
+  assert.equal(fn.normalizeSmartStopSpec('2'), 2.0);
+  assert.equal(fn.normalizeSmartStopSpec('unknown'), 1.5);
 
+  const stock = { code: '8996', name: '高力', close: 1245.0, atr14: null, ma10: 1180.0, ma20: 1120.0 };
+  const lv20 = fn.calcSmartOrderLevels(stock, 'pct_20');
+  assert.equal(lv20.isCatastropheStop, true);
+  assert.equal(lv20.stopMode, 'pct_20');
+  assert.equal(lv20.stopFixedPct, 20);
+  assert.equal(lv20.atrMult, null);
+  // 1245 * 0.8 = 996.0 -> tick 1.0 -> 996.0
+  assert.equal(lv20.stopLossPrice, 996.0);
+  assert.equal(lv20.stopLossPct, -20.0);
+  assert.ok(lv20.stopLabel.includes('-20% 災難停損（無封頂）'));
+  assert.ok(lv20.exitNote.includes('時間出場 T+20～T+60'));
+  assert.ok(lv20.exitNote.includes('不設 +15% 封頂'));
 
+  const lv15 = fn.calcSmartOrderLevels({ code: '2368', name: '金像電', close: 254.5, atr14: 11.2, ma10: 233.5, ma20: 229.0 }, 'pct_15');
+  assert.equal(lv15.isCatastropheStop, true);
+  assert.equal(lv15.stopFixedPct, 15);
+  // 254.5 * 0.85 = 216.325 -> floor 0.5 tick = 216.0
+  assert.equal(lv15.stopLossPrice, 216.0);
+  assert.ok(lv15.stopLossPct <= -15.0);
 
+  // Strict zero sizing keys & memo text
+  for (const key of Object.keys(lv20)) {
+    assert.equal(/lot|share|qty|size|position/i.test(key), false, `Forbidden sizing field: ${key}`);
+  }
+  const memo20 = fn.formatSmartOrderMemo({ code: '8996', name: '高力', levels: lv20 });
+  assert.ok(memo20.includes('-20% 災難停損價（無封頂）'));
+  assert.ok(memo20.includes('時間出場 T+20～T+60、不設 +15% 封頂'));
+  for (const banned of ['建議買進張數', '建議張數', '買進張數', '張數', '建議股數', '股數']) {
+    assert.equal(memo20.includes(banned), false, `Forbidden sizing wording in memo: ${banned}`);
+  }
 
+  // buildSmartOrderCandidates propagates stopMode
+  const candRes = fn.buildSmartOrderCandidates([
+    {
+      code: '2368', name: '金像電', market: 'TWSE', sector: '電子零組件業',
+      close: 254.5, changePct: 2.5, rsRating: 92, instAvailable: true, instTotal: 900, trust: 300,
+      ma20: 230, ma10: 240, turnover: 10, atr14: null, isDisposal: false, isLimitUp: false, vipBuyBrokers: [],
+    },
+  ], { labScorecard: { current_regime: 'bull' }, stopMode: 'pct_20' });
+  assert.equal(candRes.stopMode, 'pct_20');
+  assert.equal(candRes.candidates.length, 1);
+  assert.equal(candRes.candidates[0].levels.stopLossPrice, 203.5); // 254.5 * 0.8 = 203.6 -> floor 0.5 tick = 203.5
+});
 
+test('v7.13 passesPitBasic enforces revenue/TTM/opMargin offline & with fundData, and exempts financials', () => {
+  // Clean manufacturing pass (offline stocks.json only)
+  assert.equal(fn.passesPitBasic({ code: '2330', sector: '半導體業', revYoy: 25.4, pe: 22.1, opMargin: 45.2 }), true);
+  // Pass via epsYtd + netMargin fallback when pe missing
+  assert.equal(fn.passesPitBasic({ code: '3017', sector: '電腦及週邊設備業', revYoy: 18.0, pe: null, epsYtd: 12.5, netMargin: 10.2, opMargin: 14.1 }), true);
+  // Pass via fundEntry verdict===1 + missing opMargin without rm&2 red flag
+  assert.equal(fn.passesPitBasic({ code: '6669', sector: '電腦及週邊設備業', revYoy: -5.0, pe: null, opMargin: null }, { ry: 32, verdict: 1, rm: 0 }), true);
+  // Fail when missing opMargin and rm&2 (本業純度) red flag set
+  assert.equal(fn.passesPitBasic({ code: '6669', sector: '電腦及週邊設備業', revYoy: 10.0, pe: 15, opMargin: null }, { ry: 12, verdict: 3, rm: 2 }), false);
+  // Financial/insurance/securities sector exempts opMargin
+  assert.equal(fn.passesPitBasic({ code: '2881', sector: '金融保險業', revYoy: 12.3, pe: 11.2, opMargin: null }), true);
+  assert.equal(fn.passesPitBasic({ code: '6005', sector: '證券期貨業', revYoy: 8.0, pe: 10.0, opMargin: null }), true);
+  // Blocks negative revenue, negative opMargin, loss-making stock, and ETF
+  assert.equal(fn.passesPitBasic({ code: '2317', sector: '其他電子業', revYoy: -2.0, pe: 14.0, opMargin: 3.1 }), false);
+  assert.equal(fn.passesPitBasic({ code: '2409', sector: '光電業', revYoy: 5.0, pe: 18.0, opMargin: -1.5 }), false);
+  assert.equal(fn.passesPitBasic({ code: '3481', sector: '光電業', revYoy: 5.0, pe: -5.0, epsYtd: -1.2, netMargin: -3.0, opMargin: 1.0 }), false);
+  assert.equal(fn.passesPitBasic({ code: '0050', sector: 'ETF', revYoy: 20, pe: 15, opMargin: 10 }), false);
+
+  // Wired into matchesMultiFilters without breaking existing four-dim preset
+  const fundData = fn.normalizeFundamentalApi({ s: { '2330': [10, 40, 0, 28, 0], '2409': [50, 20, 2, -3, 0] } });
+  assert.equal(fn.matchesMultiFilters({ code: '2330', sector: '半導體業', revYoy: 25, pe: 22, opMargin: 45 }, { ma5: ['pit_basic'] }, { fundData }), true);
+  assert.equal(fn.matchesMultiFilters({ code: '2409', sector: '光電業', revYoy: 5, pe: 18, opMargin: -1.5 }, { ma5: ['pit_basic'] }, { fundData }), false);
+  const preset = fn.buildFourDimPresetConfig(fundData);
+  assert.deepEqual([...preset.filters.ma5], ['fund_real_earnings', 'fund_no_redflag']);
+});
+
+test('v7.13 TOP4_DT_TOXIC_BROKERS & calcTop4ToxicDumpRisk flag >=5% toxic buying without swing/foreign co-buy', () => {
+  assert.deepEqual([...fn.TOP4_DT_TOXIC_BROKERS].sort(), ['凱基-城中', '凱基-站前', '統一-城中', '群益金鼎-大安'].sort());
+
+  // Surge >=5% + toxic >=5% volume + only HQ hedge (not swing/foreign) -> HIT
+  const hitStock = {
+    code: '8996', name: '高力', close: 1245, changePct: 9.69, isLimitUp: false, volume: 2000,
+    vipBuyBrokers: [
+      { name: '凱基-城中', role: '隔日沖', net: 80 },
+      { name: '統一-城中', role: '隔日沖', net: 30 }, // 110 / 2000 = 5.5%
+      { name: '凱基', role: '隔日沖', net: 200 },      // HQ hedge excluded from swing/foreign
+    ],
+  };
+  const rHit = fn.calcTop4ToxicDumpRisk(hitStock);
+  assert.equal(rHit.hit, true);
+  assert.equal(rHit.toxicLots, 110);
+  assert.equal(rHit.toxicVolPct, 5.5);
+  assert.equal(rHit.hasSwingForeign, false);
+  assert.equal(rHit.label, '☠️ 4大毒王倒貨高危（開高0~5%慎防倒貨｜≥+5%禁空防鎖死）');
+
+  // Co-buy by foreign broker cancels alarm
+  const withForeign = { ...hitStock, vipBuyBrokers: [...hitStock.vipBuyBrokers, { name: '美林', role: '外資券商', net: 50 }] };
+  assert.equal(fn.calcTop4ToxicDumpRisk(withForeign).hit, false);
+  assert.equal(fn.calcTop4ToxicDumpRisk(withForeign).hasSwingForeign, true);
+
+  // <5% volume ratio does not trigger
+  assert.equal(fn.calcTop4ToxicDumpRisk({ ...hitStock, volume: 3000 }).hit, false); // 110 / 3000 = 3.67%
+
+  // <5% daily change (and not limit up) does not trigger
+  assert.equal(fn.calcTop4ToxicDumpRisk({ ...hitStock, changePct: 4.9, isLimitUp: false }).hit, false);
+
+  // Even if broker is listed in TOP4 with low revDump in DNA, still emits ☠️高反手 badge
+  const lowRevDna = { brokers: { '凱基-站前': { reverse_dump_pct: 28, t5_alpha_pct: -0.5 } } };
+  const bList = [...fn.buildBrokerBehaviorBadges('凱基-站前', '隔日沖', lowRevDna)];
+  assert.equal(bList.length, 1);
+  assert.equal(bList[0].label, '☠️高反手 28%');
+});
+
+test('v7.13 normalizePulseApi parses position_guide v2.2 with silent fallback when absent', () => {
+  const full = fn.normalizePulseApi({
+    temperature: 62.5,
+    temp_ema3: 58.2,
+    stage: 'main_rally',
+    position_guide: {
+      tier: 'green',
+      label: '積極進攻',
+      pct_label: '70-90%',
+      max_slots: 6.4,
+      reason: '水溫站穩主升區且廣度擴張',
+      capitulation_override: true,
+      override_note: '投降抄底啟動',
+    },
+  });
+  assert.ok(full.position_guide);
+  assert.equal(full.position_guide.tier, 'green');
+  assert.equal(full.position_guide.label, '積極進攻');
+  assert.equal(full.position_guide.pct_label, '70-90%');
+  assert.equal(full.position_guide.max_slots, 6);
+  assert.equal(full.position_guide.reason, '水溫站穩主升區且廣度擴張');
+  assert.equal(full.position_guide.capitulation_override, true);
+  assert.equal(full.position_guide.override_note, '投降抄底啟動');
+
+  // Legacy API without position_guide returns null & renders empty string silently
+  const legacy = fn.normalizePulseApi({ temperature: 50, temp_ema3: 48, stage: 'fade' });
+  assert.equal(legacy.position_guide, null);
+  assert.equal(fn.buildPositionGuideStripHtml(legacy.position_guide), '');
+
+  // Malformed position_guide ignored gracefully
+  const bad = fn.normalizePulseApi({ temperature: 50, position_guide: ['bad'] });
+  assert.equal(bad.position_guide, null);
+  assert.equal(fn.buildPositionGuideStripHtml({}), '');
+});
+
+test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and escapes XSS payloads', () => {
+  const pulse = fn.normalizePulseApi({
+    temperature: 34.0,
+    temp_ema3: 36.2,
+    stage: 'fade',
+    position_guide: {
+      tier: 'red',
+      label: '警戒空手',
+      pct_label: '0-20% <script>alert(1)</script>',
+      max_slots: 0,
+      reason: '廣度急凍 <img src=x onerror=alert(2)>',
+      capitulation_override: true,
+      override_note: '觀察反彈 <b>ok</b>',
+    },
+  });
+  const html = fn.buildPulseSummaryHtml(pulse, { sectorAttr: 'data-cockpit-sector' });
+  assert.ok(html.includes('🚦 建議倉位：'));
+  assert.ok(html.includes('最多 <strong class="tabular-nums">0</strong> 檔'));
+  assert.ok(html.includes('bg-rose-500/15'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('&lt;img src=x onerror=alert(2)&gt;'));
+  assert.ok(html.includes('&lt;b&gt;ok&lt;/b&gt;'));
+  assert.equal(html.includes('<script>'), false);
+  assert.equal(html.includes('<img src=x'), false);
+});
+
+test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
+  assert.ok(manifest.name.includes('v7.13'), `Expected v7.13 in manifest.json name, got ${manifest.name}`);
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+  assert.ok(SCRIPT_SRC.includes('data-atr-mult="pct_20"'));
+  assert.ok(SCRIPT_SRC.includes('data-atr-mult="pct_15"'));
+  assert.ok(SCRIPT_SRC.includes("val: 'pit_basic'"));
+  assert.ok(SCRIPT_SRC.includes('calcTop4ToxicDumpRisk'));
+});

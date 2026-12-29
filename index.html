@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.12｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <title>台股智選 TW-Screener v7.13｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -134,7 +134,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.12</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.13</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -2582,7 +2582,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.12・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.13・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2830,8 +2830,9 @@
       return bSum + sSum;
     }
 
-    // ==================== v7.5 / v7.12a PURE QUANT, ALERTS & BACKUP HELPERS ====================
+    // ==================== v7.5 / v7.12a / v7.13 PURE QUANT, ALERTS & BACKUP HELPERS ====================
     const BROKER_HQ_NAMES = new Set(['凱基', '元大', '富邦', '統一', '群益金鼎']);
+    const TOP4_DT_TOXIC_BROKERS = new Set(['凱基-城中', '統一-城中', '群益金鼎-大安', '凱基-站前']);
 
     function normalizeBrokerRole(role, name = '') {
       const n = String(name || '').trim();
@@ -2875,6 +2876,43 @@
         dayTradePct,
         isDayTradeHeavy: denomLots > 0 && dayTradePct >= 70,
         isPureSwingForeign: denomLots > 0 && swingForeignLots > 0 && pureDayTradeLots === 0
+      };
+    }
+
+    // v7.13: 4 major high-reverse-dump day-trade brokers (>=5% of volume, no swing/foreign co-buying)
+    function calcTop4ToxicDumpRisk(s) {
+      const label = '☠️ 4大毒王倒貨高危（開高0~5%慎防倒貨｜≥+5%禁空防鎖死）';
+      if (!s || typeof s !== 'object') {
+        return { hit: false, surgeOk: false, toxicLots: 0, toxicVolPct: 0, toxicBrokers: [], hasSwingForeign: false, label };
+      }
+      const chg = toFiniteNumOrNull(s.changePct);
+      const surgeOk = Boolean(isStockLimitUp(s) || (chg != null && chg >= 5));
+      const buys = Array.isArray(s.vipBuyBrokers) ? s.vipBuyBrokers : [];
+      let toxicLots = 0;
+      const toxicBrokers = [];
+      buys.forEach((b) => {
+        if (!b) return;
+        const name = String(b.name || '').trim();
+        const net = Number(b.net ?? b.netK) || 0;
+        if (net > 0 && TOP4_DT_TOXIC_BROKERS.has(name)) {
+          toxicLots += net;
+          toxicBrokers.push({ name, net });
+        }
+      });
+      const vol = toFiniteNumOrNull(s.volume);
+      const exactPct = (vol != null && vol > 0 && toxicLots > 0) ? (toxicLots / vol) * 100 : 0;
+      const toxicVolPct = Number(exactPct.toFixed(1));
+      const ratioOk = exactPct >= 5;
+      const purity = calcVipPurity(s, 0);
+      const hasSwingForeign = purity.swingForeignLots > 0;
+      return {
+        hit: Boolean(surgeOk && ratioOk && !hasSwingForeign),
+        surgeOk,
+        toxicLots,
+        toxicVolPct,
+        toxicBrokers,
+        hasSwingForeign,
+        label,
       };
     }
 
@@ -3128,7 +3166,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '7.12',
+        version: '7.13',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -3593,6 +3631,7 @@
     ];
 
     const PATTERN_FILTER_OPTIONS = [
+      { value: 'pit_basic', group: '四維外部閘門（動能／基本面）', label: '✅ 基礎獲利營收（PIT_Basic・4年實證最強）', shortLabel: '✅ PIT_Basic' },
       { value: 'pulse_top3_subtheme', group: '四維外部閘門（動能／基本面）', label: '🌊 動能站 Top 3 次題材（主流題材聯集）', shortLabel: '🌊 動能Top3題材', extApi: 'pulse' },
       { value: 'fund_real_earnings', group: '四維外部閘門（動能／基本面）', label: '🔥 真業績助攻（基本面站真業績判定）', shortLabel: '🔥 真業績助攻', extApi: 'fund' },
       { value: 'fund_no_redflag', group: '四維外部閘門（動能／基本面）', label: '🛡️ 排除基本面紅燈（財報紅燈／現增／自結雷／塞貨）', shortLabel: '🛡️ 排除基本面紅燈', extApi: 'fund' },
@@ -3625,6 +3664,29 @@
       // 硬排除：rm > 0 (財報紅燈) OR fl & 8 (現增撥券) OR seps === 3 (自結轉虧) OR db === 3 (深度存貨塞貨)
       // 注意：fl & 4 (hasCb 流通 CB) 全台逾 300 檔，嚴禁列入硬排除！
       return (Number(d.rm) > 0) || Boolean(d.hasSpo || ((Number(d.fl) || 0) & 8)) || Number(d.seps) === 3 || Number(d.db) === 3;
+    }
+
+    // v7.13: 4-year empirically strongest basic filter (works offline with stocks.json + optional fundEntry)
+    function passesPitBasic(s, fundEntry = null) {
+      if (!s || isEtf(s)) return false;
+      const ryFund = fundEntry && typeof fundEntry === 'object' ? toFiniteNumOrNull(fundEntry.ry) : null;
+      const revVal = ryFund != null ? ryFund : toFiniteNumOrNull(s.revYoy);
+      const revOk = revVal != null && revVal > 0;
+
+      const pe = toFiniteNumOrNull(s.pe);
+      const epsYtd = toFiniteNumOrNull(s.epsYtd);
+      const netMargin = toFiniteNumOrNull(s.netMargin);
+      const ttmProfitOk = (pe != null && pe > 0)
+        || (epsYtd != null && epsYtd > 0 && netMargin != null && netMargin > 0)
+        || Boolean(fundEntry && Number(fundEntry.verdict) === 1);
+
+      const isFinancial = /金融|金控|保險|證券/.test(String(s.sector || ''));
+      const opMargin = toFiniteNumOrNull(s.opMargin);
+      const opOk = isFinancial
+        || (opMargin != null && opMargin > 0)
+        || (opMargin == null && Boolean(fundEntry) && (((Number(fundEntry.rm) || 0) & 2) === 0));
+
+      return Boolean(revOk && ttmProfitOk && opOk);
     }
 
     function resolvePulseTop3SubthemeCodes(pulseData, groups) {
@@ -3773,6 +3835,10 @@
       const groups = isWrapped && Array.isArray(ctx.groups) ? ctx.groups : (typeof BUILTIN_GROUPS !== 'undefined' ? BUILTIN_GROUPS : []);
       const top3SubthemeInfo = isWrapped && ctx.top3SubthemeInfo ? ctx.top3SubthemeInfo : null;
 
+      if (cond === 'pit_basic') {
+        const fd = lookupFundamentalDecoded(s.code, fundData);
+        return passesPitBasic(s, fd);
+      }
       if (cond === 'pulse_top3_subtheme') {
         const info = top3SubthemeInfo || resolvePulseTop3SubthemeCodes(pulseData, groups);
         if (!info || !info.ready) return true; // 外部動能站 API 未就緒時優雅放行不誤擋
@@ -4063,48 +4129,64 @@
       return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] tabular-nums whitespace-nowrap ${info.badgeCls}" title="${title}">[${escHtml(info.grade)} · T+5 α ${alphaTxt}${dumpTxt}${sampleTxt}]</span>`;
     }
 
-    // v7.12c: Dynamic broker behavior reminder micro-badges from read-only state.labBrokerDna
+    // v7.12c / v7.13: Dynamic broker behavior reminder micro-badges (TOP4 toxic + read-only state.labBrokerDna)
     function buildBrokerBehaviorBadges(brokerName, brokerRole, labBrokerDna, opts = {}) {
+      const cleanName = String(brokerName || '').trim();
+      const isTop4Toxic = typeof TOP4_DT_TOXIC_BROKERS !== 'undefined' && TOP4_DT_TOXIC_BROKERS.has(cleanName);
       const dna = lookupLabBrokerDna(brokerName, labBrokerDna);
-      if (!dna || typeof dna !== 'object') return [];
       const compact = !!(opts && opts.compact);
       const onActive = !!(opts && opts.active);
-      const revDump = toFiniteNumOrNull(dna.reverse_dump_pct);
-      const alpha = toFiniteNumOrNull(dna.t5_alpha_pct);
-      const boardKey = normalizeBrokerRole(brokerRole, brokerName);
-      const isSwingOrForeign = boardKey === '波段型分點' || boardKey === '外資券商';
-      const pctText = revDump != null ? `${Math.round(revDump)}%` : '';
       const badges = [];
 
-      if (revDump != null && revDump >= 35) {
+      if (!dna || typeof dna !== 'object') {
+        if (!isTop4Toxic) return [];
         badges.push({
           kind: 'high_reverse',
-          label: `🔥高反手 ${pctText}`,
+          label: '☠️高反手 毒王',
           cls: onActive
             ? 'bg-white/95 text-rose-700 border-white/70'
             : 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35',
-          title: `隔日反手倒貨率 ${revDump.toFixed(1)}%（≥35%）`,
+          title: '4 大高反手毒王分點（開高≥+5%慎防倒貨與禁空鎖死）',
         });
-      } else if (isSwingOrForeign && revDump != null && revDump >= 30) {
-        badges.push({
-          kind: 'swing_short_term',
-          label: `⚠️近期偏短打 ${pctText}`,
-          cls: onActive
-            ? 'bg-white/95 text-amber-800 border-white/70'
-            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40',
-          title: `${boardKey}近期隔日反手率達 ${revDump.toFixed(1)}%（≥30%）`,
-        });
-      }
+      } else {
+        const revDump = toFiniteNumOrNull(dna.reverse_dump_pct);
+        const alpha = toFiniteNumOrNull(dna.t5_alpha_pct);
+        const boardKey = normalizeBrokerRole(brokerRole, brokerName);
+        const isSwingOrForeign = boardKey === '波段型分點' || boardKey === '外資券商';
+        const pctText = revDump != null ? `${Math.round(revDump)}%` : '毒王';
 
-      if (alpha != null && alpha > 0) {
-        badges.push({
-          kind: 'pos_alpha',
-          label: '⭐近期正Alpha',
-          cls: onActive
-            ? 'bg-white/95 text-sky-700 border-white/70'
-            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
-          title: `T+5 超額 Alpha +${alpha.toFixed(2)}%`,
-        });
+        if ((revDump != null && revDump >= 35) || isTop4Toxic) {
+          badges.push({
+            kind: 'high_reverse',
+            label: `☠️高反手 ${pctText}`,
+            cls: onActive
+              ? 'bg-white/95 text-rose-700 border-white/70'
+              : 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35',
+            title: revDump != null
+              ? `${isTop4Toxic ? '4 大毒王・' : ''}隔日反手倒貨率 ${revDump.toFixed(1)}%`
+              : '4 大高反手毒王分點',
+          });
+        } else if (isSwingOrForeign && revDump != null && revDump >= 30) {
+          badges.push({
+            kind: 'swing_short_term',
+            label: `⚠️近期偏短打 ${Math.round(revDump)}%`,
+            cls: onActive
+              ? 'bg-white/95 text-amber-800 border-white/70'
+              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40',
+            title: `${boardKey}近期隔日反手率達 ${revDump.toFixed(1)}%（≥30%）`,
+          });
+        }
+
+        if (alpha != null && alpha > 0) {
+          badges.push({
+            kind: 'pos_alpha',
+            label: '⭐近期正Alpha',
+            cls: onActive
+              ? 'bg-white/95 text-sky-700 border-white/70'
+              : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
+            title: `T+5 超額 Alpha +${alpha.toFixed(2)}%`,
+          });
+        }
       }
 
       return badges.map((bd) => ({
@@ -4487,6 +4569,29 @@
             .slice(0, 3)
         : [];
 
+      const rawPg = (raw.position_guide && typeof raw.position_guide === 'object' && !Array.isArray(raw.position_guide)) ? raw.position_guide : null;
+      let positionGuide = null;
+      if (rawPg) {
+        const pgTier = (typeof rawPg.tier === 'string' || typeof rawPg.tier === 'number') ? String(rawPg.tier).trim() : '';
+        const pgLabel = typeof rawPg.label === 'string' ? rawPg.label.trim() : '';
+        const pgPctLabel = typeof rawPg.pct_label === 'string' ? rawPg.pct_label.trim() : '';
+        const pgMaxSlotsRaw = toFiniteNumOrNull(rawPg.max_slots);
+        const pgMaxSlots = (pgMaxSlotsRaw != null && pgMaxSlotsRaw >= 0) ? Math.round(pgMaxSlotsRaw) : null;
+        const pgReason = typeof rawPg.reason === 'string' ? rawPg.reason.trim() : '';
+        const pgOverrideNote = typeof rawPg.override_note === 'string' ? rawPg.override_note.trim() : '';
+        if (pgPctLabel || pgLabel || pgTier) {
+          positionGuide = {
+            tier: pgTier,
+            label: pgLabel,
+            pct_label: pgPctLabel,
+            max_slots: pgMaxSlots,
+            reason: pgReason,
+            capitulation_override: rawPg.capitulation_override === true,
+            override_note: pgOverrideNote,
+          };
+        }
+      }
+
       return {
         schema_version: String(raw.schema_version || ''),
         trade_date: typeof raw.trade_date === 'string' ? raw.trade_date.trim() : '',
@@ -4506,6 +4611,7 @@
         top3_subthemes: top3Subthemes,
         margin_maint_ratio: marginMaintRatio,
         high_board_nuke: highBoardNuke,
+        position_guide: positionGuide,
         vip,
       };
     }
@@ -4719,6 +4825,42 @@
       return pulseData.vip.dump_watchlist_top5.find((item) => item && item.code === clean) || null;
     }
 
+    function buildPositionGuideStripHtml(positionGuide) {
+      if (!positionGuide || typeof positionGuide !== 'object') return '';
+      const pctOrLabel = positionGuide.pct_label || positionGuide.label || positionGuide.tier || '';
+      if (!pctOrLabel) return '';
+      const tierLow = String(positionGuide.tier || '').toLowerCase();
+      const labelTxt = String(positionGuide.label || '');
+      let toneCls = 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/40';
+      if (positionGuide.max_slots === 0 || /red|cash|halt|zero|t0|tier_?0/.test(tierLow) || /警戒|空手|防守停止/.test(labelTxt)) {
+        toneCls = 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/45';
+      } else if (/orange|caution|defen|light|t1|tier_?1/.test(tierLow) || /輕倉|減碼|防禦/.test(labelTxt)) {
+        toneCls = 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/40';
+      } else if (/green|full|attack|aggress|t3|tier_?3/.test(tierLow) || /積極|進攻|滿倉|重押/.test(labelTxt)) {
+        toneCls = 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/40';
+      }
+      const slotsTxt = positionGuide.max_slots != null
+        ? `（最多 <strong class="tabular-nums">${positionGuide.max_slots}</strong> 檔）`
+        : '';
+      const labelBadge = positionGuide.label && positionGuide.pct_label && positionGuide.label !== positionGuide.pct_label
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/70 dark:bg-slate-900/60 border border-current/20 whitespace-nowrap">${escHtml(positionGuide.label)}</span>`
+        : '';
+      const overrideBadge = positionGuide.capitulation_override === true
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/40 whitespace-nowrap">⚡ ${escHtml(positionGuide.override_note || '投降抄底豁免')}</span>`
+        : '';
+      const reasonHtml = positionGuide.reason
+        ? `<span class="text-[10px] opacity-90 leading-snug">${escHtml(positionGuide.reason)}</span>`
+        : '';
+      return `
+        <div class="rounded-lg border px-2.5 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] ${toneCls}">
+          <span class="font-bold whitespace-nowrap">🚦 建議倉位：<strong>${escHtml(pctOrLabel)}</strong>${slotsTxt}</span>
+          ${labelBadge}
+          ${overrideBadge}
+          ${reasonHtml}
+        </div>
+      `;
+    }
+
     function buildPulseSummaryHtml(pulseData, opts = {}) {
       if (!pulseData || typeof pulseData !== 'object') return '';
       const sectorAttr = opts && opts.sectorAttr === 'data-brief-sector' ? 'data-brief-sector' : 'data-cockpit-sector';
@@ -4835,6 +4977,7 @@
             </div>
             <a href="${safeHttpUrl(PULSE_SITE_URL)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-600/10 hover:bg-rose-600/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 whitespace-nowrap transition-colors">動能水溫與輪動 ↗</a>
           </div>
+          ${buildPositionGuideStripHtml(pulseData.position_guide)}
           ${adviceLine}
           ${sectorsHtml}
           ${subthemesHtml}
@@ -5100,12 +5243,34 @@
       return { hit: brokers.length > 0, brokers };
     }
 
-    // Pure smart-order reference level calculator (price levels only; no position sizing)
-    function calcSmartOrderLevels(stock, atrMult = 1.5) {
+    // v7.13: Normalize smart-order stop mode (supports 1.5x/2.0x ATR and -15%/-20% catastrophe stops)
+    function normalizeSmartStopSpec(spec) {
+      if (spec === 'pct_20' || spec === -20 || spec === '-20%') return 'pct_20';
+      if (spec === 'pct_15' || spec === -15 || spec === '-15%') return 'pct_15';
+      const s = String(spec ?? '').trim().toLowerCase();
+      if (s === 'pct_20' || s === '-20' || s === '-20%') return 'pct_20';
+      if (s === 'pct_15' || s === '-15' || s === '-15%') return 'pct_15';
+      if (s === '2' || s === '2.0' || s === 'atr_2') return 2.0;
+      if (spec === 2) return 2.0;
+      return 1.5;
+    }
+
+    // Pure smart-order reference level calculator (price levels only; no sizing fields)
+    function calcSmartOrderLevels(stock, stopSpec = 1.5) {
       if (!stock || !(Number(stock.close) > 0) || !Number.isFinite(Number(stock.close))) return null;
       const prevClose = Number(stock.close);
-      const rawMult = Number(atrMult);
-      const mult = rawMult === 2 ? 2.0 : (Number.isFinite(rawMult) && rawMult > 0 ? rawMult : 1.5);
+      const mode = normalizeSmartStopSpec(stopSpec);
+      const isCat20 = mode === 'pct_20';
+      const isCat15 = mode === 'pct_15';
+      const isCatastropheStop = isCat20 || isCat15;
+      const stopFixedPct = isCat20 ? 20 : (isCat15 ? 15 : null);
+      const mult = isCatastropheStop ? null : (mode === 2 ? 2.0 : 1.5);
+      const stopMode = isCatastropheStop ? mode : (mult === 2 ? 'atr_2' : 'atr_1_5');
+      const stopLabel = isCatastropheStop
+        ? `-${stopFixedPct}% 災難停損（無封頂）`
+        : `${String(mult).replace(/\.0$/, '')}×ATR 動態停損`;
+      const exitNote = isCatastropheStop ? '時間出場 T+20～T+60、不設 +15% 封頂' : '';
+
       const chaseLimitPrice = twAlignPriceToTick(prevClose * 1.035, 'floor');
       const chaseLimitPct = chaseLimitPrice != null ? Number((((chaseLimitPrice - prevClose) / prevClose) * 100).toFixed(2)) : null;
 
@@ -5115,10 +5280,18 @@
       let stopLossPct = null;
       let target2AtrPrice = null;
       let target2AtrPct = null;
-      if (atr14 != null) {
+
+      if (isCatastropheStop) {
+        const rawStop = Math.max(0.01, prevClose * (1 - stopFixedPct / 100));
+        stopLossPrice = twAlignPriceToTick(rawStop, 'floor');
+        stopLossPct = stopLossPrice != null ? Number((((stopLossPrice - prevClose) / prevClose) * 100).toFixed(2)) : null;
+      } else if (atr14 != null) {
         const rawStop = Math.max(0.01, prevClose - mult * atr14);
         stopLossPrice = twAlignPriceToTick(rawStop, 'floor');
         stopLossPct = stopLossPrice != null ? Number((((stopLossPrice - prevClose) / prevClose) * 100).toFixed(2)) : null;
+      }
+
+      if (atr14 != null) {
         target2AtrPrice = twAlignPriceToTick(prevClose + 2 * atr14, 'nearest');
         target2AtrPct = target2AtrPrice != null ? Number((((target2AtrPrice - prevClose) / prevClose) * 100).toFixed(2)) : null;
       }
@@ -5129,6 +5302,11 @@
       return {
         prevClose,
         atrMult: mult,
+        stopMode,
+        stopFixedPct,
+        isCatastropheStop,
+        stopLabel,
+        exitNote,
         atr14,
         chaseLimitPrice,
         chaseLimitPct,
@@ -5148,10 +5326,13 @@
         pulseData = null,
         fundData = null,
         atrMult = 1.5,
+        stopMode = null,
         allowBearPreview = false,
         limit = 5,
       } = opts || {};
-      const mult = Number(atrMult) === 2 ? 2.0 : 1.5;
+      const stopSpec = normalizeSmartStopSpec(stopMode != null ? stopMode : atrMult);
+      const mult = typeof stopSpec === 'number' ? stopSpec : null;
+      const resolvedStopMode = typeof stopSpec === 'string' ? stopSpec : (stopSpec === 2 ? 'atr_2' : 'atr_1_5');
       const regime = (labScorecard && ['bull', 'sideways', 'bear'].includes(labScorecard.current_regime)) ? labScorecard.current_regime : '';
       const regimeZh = (labScorecard && labScorecard.current_regime_zh) || (regime === 'bull' ? '多頭' : regime === 'bear' ? '空頭' : regime === 'sideways' ? '震盪' : '');
       const isBearRegime = regime === 'bear';
@@ -5240,7 +5421,7 @@
           instStreak: Number(s.instStreak) || 0,
           vipPure: calcVipPurity(s, 0).isPureSwingForeign,
           hasCb: Boolean(fd && fd.hasCb),
-          levels: calcSmartOrderLevels(s, mult),
+          levels: calcSmartOrderLevels(s, stopSpec),
         };
       });
 
@@ -5252,6 +5433,7 @@
           bearBlocked: true,
           bearPreviewActive: false,
           atrMult: mult,
+          stopMode: resolvedStopMode,
           hasSystemicAlert,
           systemicAlerts,
           fundExcludedCount,
@@ -5268,6 +5450,7 @@
         bearBlocked: false,
         bearPreviewActive: isBearRegime && allowBearPreview,
         atrMult: mult,
+        stopMode: resolvedStopMode,
         hasSystemicAlert,
         systemicAlerts,
         fundExcludedCount,
@@ -5281,22 +5464,27 @@
     function formatSmartOrderMemo(item) {
       if (!item || !item.levels) return '';
       const lv = item.levels;
-      const multTxt = Number(lv.atrMult).toFixed(1).replace(/\.0$/, '');
       const stopTxt = lv.stopLossPrice != null
         ? `${fmtTwTickPrice(lv.stopLossPrice)}（${fmtSigned(lv.stopLossPct, 2)}%）`
-        : 'N/A（缺 ATR14）';
+        : (lv.isCatastropheStop ? 'N/A' : 'N/A（缺 ATR14）');
       const ma10Txt = lv.ma10Price != null ? fmtTwTickPrice(lv.ma10Price) : 'N/A';
       const ma20Txt = lv.ma20Price != null ? fmtTwTickPrice(lv.ma20Price) : 'N/A';
-      const tgtTxt = lv.target2AtrPrice != null
-        ? `${fmtTwTickPrice(lv.target2AtrPrice)}（+${lv.target2AtrPct.toFixed(1)}%）`
-        : 'N/A';
       const lines = [
         `【明日智慧單價位參考】${item.code} ${item.name}`,
         `昨收：${fmtTwTickPrice(lv.prevClose)} 元`,
         `開盤追價上限：${fmtTwTickPrice(lv.chaseLimitPrice)} 元（${lv.chaseLimitPct != null ? fmtSigned(lv.chaseLimitPct, 2) + '%' : 'N/A'}）`,
-        `${multTxt}×ATR 動態停損價：${stopTxt}`,
-        `移動停利防守線：10MA ${ma10Txt} / 20MA ${ma20Txt}｜+2×ATR 參考 ${tgtTxt}`,
       ];
+      if (lv.isCatastropheStop) {
+        lines.push(`🛡️ -${lv.stopFixedPct}% 災難停損價（無封頂）：${stopTxt}`);
+        lines.push(`出場策略：時間出場 T+20～T+60、不設 +15% 封頂（防守參考 10MA ${ma10Txt} / 20MA ${ma20Txt}）`);
+      } else {
+        const multTxt = Number(lv.atrMult).toFixed(1).replace(/\.0$/, '');
+        const tgtTxt = lv.target2AtrPrice != null
+          ? `${fmtTwTickPrice(lv.target2AtrPrice)}（+${lv.target2AtrPct.toFixed(1)}%）`
+          : 'N/A';
+        lines.push(`${multTxt}×ATR 動態停損價：${stopTxt}`);
+        lines.push(`移動停利防守線：10MA ${ma10Txt} / 20MA ${ma20Txt}｜+2×ATR 參考 ${tgtTxt}`);
+      }
       if (item.hasCb) {
         lines.push('提醒：🎫 有流通CB（請核對基本面站市價與轉換壓）');
       }
@@ -5698,6 +5886,25 @@
             return `<span class="px-2 py-0.5 rounded-full border font-bold tabular-nums whitespace-nowrap ${pc}">🌡️ 水溫 ${valTxt}・${escHtml(pd.stage_label || '觀察')}${bearTag}</span>`;
           })()
         : '';
+      const posGuidePillHtml = state.pulseData && state.pulseData.position_guide
+        ? (() => {
+            const pg = state.pulseData.position_guide;
+            const pgText = pg.pct_label || pg.label || pg.tier;
+            if (!pgText) return '';
+            const tierLow = String(pg.tier || '').toLowerCase();
+            const lblTxt = String(pg.label || '');
+            let pgCls = 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/40';
+            if (pg.max_slots === 0 || /red|cash|halt|zero|t0|tier_?0/.test(tierLow) || /警戒|空手|防守停止/.test(lblTxt)) {
+              pgCls = 'bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/40';
+            } else if (/orange|caution|defen|light|t1|tier_?1/.test(tierLow) || /輕倉|減碼|防禦/.test(lblTxt)) {
+              pgCls = 'bg-orange-500/15 text-orange-800 dark:text-orange-200 border-orange-500/40';
+            } else if (/green|full|attack|aggress|t3|tier_?3/.test(tierLow) || /積極|進攻|滿倉|重押/.test(lblTxt)) {
+              pgCls = 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/40';
+            }
+            const slotTxt = pg.max_slots != null ? `・≤${pg.max_slots}檔` : '';
+            return `<span class="px-2 py-0.5 rounded-full border font-bold tabular-nums whitespace-nowrap ${pgCls}" title="${escHtml(pg.reason || pg.label || '')}">🚦 倉位 ${escHtml(pgText)}${slotTxt}</span>`;
+          })()
+        : '';
       const riskPillHtml = riskRadar.alertItems.length > 0
         ? `<button type="button" data-cockpit-tab="radar" class="px-2 py-0.5 rounded-full border font-bold tabular-nums bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-500/35 whitespace-nowrap transition-colors" title="展開自選與持股排雷清單">排雷警訊 ${riskRadar.alertItems.length}</button>`
         : (riskRadar.scannedCount > 0 ? `<button type="button" data-cockpit-tab="radar" class="px-2 py-0.5 rounded-full border font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 whitespace-nowrap transition-colors" title="檢視自選與持股排雷狀態">排雷 0 警訊</button>` : '');
@@ -5706,6 +5913,7 @@
           <span class="px-2 py-0.5 rounded-full border font-bold tabular-nums whitespace-nowrap ${moodCls}">情緒 ${step1.score}・${escHtml(step1.moodLabel)}</span>
           ${regimeBadgeHtml}
           ${pulseBadgeHtml}
+          ${posGuidePillHtml}
           ${riskPillHtml}
         `;
       }
@@ -5823,10 +6031,13 @@
 
       // Tab 2: Tomorrow Open Smart Order Levels (NO position sizing!)
       if (state.cockpitTab === 'smartorder') {
-        const mult = Number(state.cockpitAtrMult) === 2 ? 2.0 : 1.5;
+        const stopSpec = normalizeSmartStopSpec(state.cockpitAtrMult);
         const multBtnCls = (on) => on
           ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-sm'
           : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+        const catBtnCls = (on) => on
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white border border-emerald-600 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35';
 
         const systemicBanner = smartRes.hasSystemicAlert && Array.isArray(smartRes.systemicAlerts) && smartRes.systemicAlerts.length
           ? `<div class="rounded-xl border border-rose-500/45 bg-rose-500/10 dark:bg-rose-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -5869,7 +6080,13 @@
             : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 ${smartRes.candidates.map((c) => {
                   const lv = c.levels;
-                  const multTxt = Number(lv.atrMult).toFixed(1).replace(/\.0$/, '');
+                  const stopTileTitle = lv.stopLabel || `${Number(lv.atrMult).toFixed(1).replace(/\.0$/, '')}×ATR 動態停損`;
+                  const stopTileSub = lv.isCatastropheStop
+                    ? `${lv.stopLossPct != null ? fmtSigned(lv.stopLossPct, 2) + '%' : 'N/A'}・Tick對齊`
+                    : (lv.stopLossPct != null ? fmtSigned(lv.stopLossPct, 2) + '%' : '缺 ATR14');
+                  const targetRowHtml = lv.isCatastropheStop
+                    ? `<div class="flex justify-between gap-2"><span>出場策略</span><strong class="text-emerald-700 dark:text-emerald-300 text-right">${escHtml(lv.exitNote)}</strong></div>`
+                    : `<div class="flex justify-between"><span>+2×ATR 參考區間</span><strong class="tw-up">${lv.target2AtrPrice != null ? `${fmtTwTickPrice(lv.target2AtrPrice)} (+${lv.target2AtrPct.toFixed(1)}%)` : 'N/A'}</strong></div>`;
                   const cbAlertHtml = c.hasCb
                     ? '<div class="rounded-lg bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-300/70 dark:border-indigo-700/60 px-2 py-1 text-[10px] font-semibold text-indigo-700 dark:text-indigo-200">🎫 有流通CB（請核對基本面站市價與轉換壓）</div>'
                     : '';
@@ -5894,14 +6111,14 @@
                           <div class="text-[9px] text-slate-500 dark:text-slate-400">${lv.chaseLimitPct != null ? fmtSigned(lv.chaseLimitPct, 2) + '%' : 'N/A'}・Tick對齊</div>
                         </div>
                         <div class="rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 px-2.5 py-1.5">
-                          <div class="text-[10px] text-slate-500 dark:text-slate-400">${multTxt}×ATR 動態停損</div>
+                          <div class="text-[10px] text-slate-500 dark:text-slate-400">${escHtml(stopTileTitle)}</div>
                           <div class="text-sm font-extrabold tw-down">${lv.stopLossPrice != null ? fmtTwTickPrice(lv.stopLossPrice) : 'N/A'}</div>
-                          <div class="text-[9px] text-slate-500 dark:text-slate-400">${lv.stopLossPct != null ? fmtSigned(lv.stopLossPct, 2) + '%' : '缺 ATR14'}</div>
+                          <div class="text-[9px] text-slate-500 dark:text-slate-400">${escHtml(stopTileSub)}</div>
                         </div>
                       </div>
                       <div class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-300 tabular-nums space-y-0.5">
                         <div class="flex justify-between"><span>移動停利防守線</span><span>10MA <strong>${lv.ma10Price != null ? fmtTwTickPrice(lv.ma10Price) : 'N/A'}</strong> / 20MA <strong>${lv.ma20Price != null ? fmtTwTickPrice(lv.ma20Price) : 'N/A'}</strong></span></div>
-                        <div class="flex justify-between"><span>+2×ATR 參考區間</span><strong class="tw-up">${lv.target2AtrPrice != null ? `${fmtTwTickPrice(lv.target2AtrPrice)} (+${lv.target2AtrPct.toFixed(1)}%)` : 'N/A'}</strong></div>
+                        ${targetRowHtml}
                         <div class="flex justify-between text-slate-500 dark:text-slate-400"><span>三大法人／投信</span><span>${fmtSigned(c.instTotal)}張 / 投 ${fmtSigned(c.trust)}張</span></div>
                       </div>
                       <div class="flex items-center gap-1.5 pt-0.5">
@@ -5917,9 +6134,11 @@
           <div class="space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">動態停損係數：</span>
-                <button type="button" data-atr-mult="1.5" class="${multBtnCls(mult === 1.5)}">1.5× ATR</button>
-                <button type="button" data-atr-mult="2" class="${multBtnCls(mult === 2)}">2.0× ATR</button>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">停損模式：</span>
+                <button type="button" data-atr-mult="1.5" class="${multBtnCls(stopSpec === 1.5)}">1.5× ATR</button>
+                <button type="button" data-atr-mult="2" class="${multBtnCls(stopSpec === 2)}">2.0× ATR</button>
+                <button type="button" data-atr-mult="pct_20" class="${catBtnCls(stopSpec === 'pct_20')}" title="8年實證推薦：寬幅 -20% 災難停損，時間出場 T+20～T+60 不設 +15% 封頂">🛡️ -20% 災難停損（推薦・無封頂）</button>
+                <button type="button" data-atr-mult="pct_15" class="${catBtnCls(stopSpec === 'pct_15')}" title="8年實證推薦：寬幅 -15% 災難停損，時間出場 T+20～T+60 不設 +15% 封頂">🛡️ -15% 災難停損（無封頂）</button>
               </div>
               <span class="text-[10px] text-slate-500 dark:text-slate-400">台股 6 階 Tick 精準對齊・僅提供關鍵價位參考，倉位大小請自行決定${escHtml(fundExclSub)}</span>
             </div>
@@ -6350,6 +6569,7 @@
         grid.innerHTML = consensus.map((s) => {
           const qb = getQualBuy(s);
           const purity = calcVipPurity(s, 0);
+          const toxicRisk = calcTop4ToxicDumpRisk(s);
           const hasForeign = qb.some((b) => normalizeBrokerRole(b.role, b.name) === '外資券商');
           const hasSwing = qb.some((b) => normalizeBrokerRole(b.role, b.name) === '波段型分點');
           const hasHq = qb.some((b) => normalizeBrokerRole(b.role, b.name) === '總公司避險');
@@ -6372,6 +6592,7 @@
               </div>
               <span class="text-xs font-bold px-2 py-0.5 rounded-md tabular-nums ${badgeClass(s.changePct, isStockLimitUp(s))}">${fmtSigned(s.changePct, 2)}%</span>
             </div>
+            ${toxicRisk.hit ? `<div class="rounded-lg bg-rose-500/25 border border-rose-400/60 px-2 py-1 text-[10px] font-bold text-rose-100 leading-snug" title="${escHtml(`4大毒王合計買超 ${fmtNum(toxicRisk.toxicLots)} 張（佔量 ${toxicRisk.toxicVolPct}%），無波段/外資同買`)}">${escHtml(toxicRisk.label)}</div>` : ''}
             <div class="flex items-center justify-between text-xs pt-1 border-t border-white/10">
               <span class="text-amber-300 font-bold">${qb.length} 家合買 (≥${state.vipThreshold}張)</span>
               <span class="text-rose-300 font-bold tabular-nums">${fmtLots(getQualVipNet(s))}</span>
@@ -6638,6 +6859,11 @@
         const hqNote = dPurity.hqLots > 0 ? `（已剔除總公司避險 ${fmtNum(dPurity.hqLots)} 張）` : '';
         riskHtml += `<div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 mb-2"><strong>⚠ 純隔日沖警訊：</strong>今日 VIP 買超中純隔日沖佔比達 <strong>${dPurity.dayTradePct}%</strong>（${fmtNum(dPurity.pureDayTradeLots)}/${fmtNum(dPurity.pureDayTradeLots + dPurity.swingForeignLots)} 張${hqNote}），請留意次日開高獲利了結賣壓。</div>`;
       }
+      const dToxic = calcTop4ToxicDumpRisk(s);
+      if (dToxic.hit) {
+        const tNames = dToxic.toxicBrokers.map((tb) => `${tb.name} +${fmtNum(tb.net)}張`).join('、');
+        riskHtml += `<div class="p-2 rounded-lg bg-rose-500/15 border border-rose-500/45 text-rose-700 dark:text-rose-200 mb-2 text-[11px] leading-relaxed"><strong>${escHtml(dToxic.label)}</strong><div class="text-[10px] opacity-90 mt-0.5 tabular-nums">4 大毒王合計買超 ${fmtNum(dToxic.toxicLots)} 張（佔當日量 <strong>${dToxic.toxicVolPct}%</strong>，無波段／外資同買）｜${escHtml(tNames)}</div></div>`;
+      }
 
       if (!qBuys.length && !qSells.length && !smallBuys.length && !smallSells.length) {
         hitsEl.innerHTML = riskHtml + `<div class="text-slate-400">今日 ${state.brokers.length} 家追蹤 VIP 分點前 50 大買賣超中未出現本股。</div>`;
@@ -6855,6 +7081,12 @@
       if (fourDimBar) {
         const top3Names = extPulseTop3.matchedGroups.map((g) => g.name).join('、');
         const gateDefs = [
+          {
+            key: 'ma5', val: 'pit_basic', label: '✅ 基礎獲利營收（PIT_Basic）',
+            on: f.ma5.includes('pit_basic'), pending: '',
+            onCls: 'bg-teal-600 text-white border-teal-600 shadow-xs',
+            title: '4 年實證最強基礎排雷：月營收年增 > 0 ＋ TTM 獲利為正 ＋ 非金融本業營益率 > 0（離線 stocks.json 即生效並整合基本面站）',
+          },
           {
             key: 'chip', val: 'vip_swing_lead', label: '💎 純波段主導',
             on: f.chip.includes('vip_swing_lead'), pending: '',
@@ -13054,8 +13286,8 @@
       document.getElementById('fourDimGateBar')?.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-toggle-4d-key][data-toggle-4d-val]');
         if (!btn) return;
-        const fKey = btn.dataset.toggle4dKey;
-        const val = btn.dataset.toggle4dVal;
+        const fKey = btn.getAttribute('data-toggle-4d-key');
+        const val = btn.getAttribute('data-toggle-4d-val');
         if (fKey !== 'chip' && fKey !== 'ma5') return;
         const cur = normalizeFilterArray(state.filters[fKey]);
         const idx = cur.indexOf(val);
@@ -14590,7 +14822,7 @@
         }
         const atrBtn = e.target.closest('[data-atr-mult]');
         if (atrBtn) {
-          state.cockpitAtrMult = Number(atrBtn.dataset.atrMult) === 2 ? 2.0 : 1.5;
+          state.cockpitAtrMult = normalizeSmartStopSpec(atrBtn.dataset.atrMult);
           renderHomeCockpit();
           return;
         }
