@@ -1250,5 +1250,102 @@ class TestV712aSingleSourceSync(unittest.TestCase):
             self.assertEqual(by_name.get(hq_name), "隔日沖", f"Backend role contract changed for {hq_name}")
 
 
+class TestV712bCrossSiteReadOnlyContracts(unittest.TestCase):
+    """v7.12b: 跨站唯讀契約守衛測試（守護動能站與基本面站讀取之 stocks.json / brokers.json / macro.json 核心欄位）"""
+
+    STOCKS_TOP_REQUIRED = {
+        "trade_date", "updated_at", "version", "schema_version",
+        "data_quality", "count", "stocks",
+    }
+    STOCKS_ITEM_REQUIRED = {
+        "code", "name", "market", "sector", "open", "high", "low", "close",
+        "change", "changePct", "volume", "turnover",
+        "ma5", "ma10", "ma20", "ma60", "volRatio", "rsi14", "atr14", "rsRating",
+        "instAvailable", "foreign", "trust", "dealer", "instTotal",
+        "marginAvailable", "marginBalance", "marginChg", "shortBalance", "shortChg",
+        "dayTradeAvailable", "dayTradeLots", "dayTradeRatio",
+        "sblAvailable", "sblBalance", "sblChg",
+        "vipBuyCount", "vipNetLots", "vipBuyBrokers", "vipSellBrokers",
+        "isLimitUp", "isLimitDown", "isDisposal", "isNotice",
+        "finPeriod", "epsYtd", "grossMargin", "opMargin", "netMargin", "threeRatesUp",
+        "pe", "pb", "yield",
+    }
+    BROKERS_TOP_REQUIRED = {
+        "trade_date", "market_trade_date", "date_aligned_with_market",
+        "updated_at", "unit", "quality", "branches",
+    }
+    BROKERS_ITEM_REQUIRED = {
+        "name", "b", "hq", "role", "status", "dataDate", "dataDateIso",
+        "buy", "sell", "buyCount", "sellCount",
+    }
+    MACRO_TOP_REQUIRED = {
+        "version", "trade_date", "updated_at", "is_demo",
+        "source_status", "field_dates", "latest", "us_market", "history",
+    }
+    MACRO_LATEST_REQUIRED = {
+        "taiex", "taiexChg", "taiexPct", "taiexTurnoverYi",
+        "otc", "otcChg", "otcPct",
+        "twseForeignYi", "twseTrustYi", "twseDealerYi", "twseInstTotalYi",
+        "otcForeignYi", "otcTrustYi", "otcDealerYi", "otcInstTotalYi",
+        "txForeignOiNet", "pcOiRatio", "top10SpecNearNet",
+    }
+
+    def test_fetch_twse_source_declares_all_cross_site_contract_keys(self):
+        src = SCRIPT_PATH.read_text(encoding="utf-8")
+        # 驗證 payload 結構鍵名未遭更名或刪除（同時支援 dict 字面量 `"key":` 與索引賦值 `["key"] =`）
+        for label, keys in (
+            ("stocks.json top", self.STOCKS_TOP_REQUIRED),
+            ("stocks.json item", self.STOCKS_ITEM_REQUIRED),
+            ("brokers.json top", self.BROKERS_TOP_REQUIRED),
+            ("brokers.json branch", self.BROKERS_ITEM_REQUIRED),
+            ("macro.json top", self.MACRO_TOP_REQUIRED),
+        ):
+            for k in sorted(keys):
+                found = re.search(rf'"{re.escape(k)}"\s*[:\]]', src) is not None
+                self.assertTrue(found, f"{label} key missing in fetch_twse.py: {k}")
+        for k in sorted(self.MACRO_LATEST_REQUIRED):
+            found = re.search(rf'"{re.escape(k)}"', src) is not None
+            self.assertTrue(found, f"macro.json latest/history key missing in fetch_twse.py: {k}")
+
+    def test_live_or_snapshot_data_json_satisfies_cross_site_contracts(self):
+        data_dir = SCRIPT_PATH.parent.parent / "data"
+        if not data_dir.exists():
+            self.skipTest("data/ directory not present")
+
+        stocks_path = data_dir / "stocks.json"
+        if stocks_path.exists():
+            sp = json.loads(stocks_path.read_text(encoding="utf-8"))
+            self.assertTrue(self.STOCKS_TOP_REQUIRED.issubset(sp.keys()),
+                            f"stocks.json missing top keys: {self.STOCKS_TOP_REQUIRED - set(sp.keys())}")
+            self.assertIsInstance(sp["stocks"], list)
+            if sp["stocks"]:
+                sample = sp["stocks"][0]
+                self.assertTrue(self.STOCKS_ITEM_REQUIRED.issubset(sample.keys()),
+                                f"stocks.json item missing keys: {self.STOCKS_ITEM_REQUIRED - set(sample.keys())}")
+
+        brokers_path = data_dir / "brokers.json"
+        if brokers_path.exists():
+            bp = json.loads(brokers_path.read_text(encoding="utf-8"))
+            self.assertTrue(self.BROKERS_TOP_REQUIRED.issubset(bp.keys()),
+                            f"brokers.json missing top keys: {self.BROKERS_TOP_REQUIRED - set(bp.keys())}")
+            self.assertIsInstance(bp["branches"], list)
+            if bp["branches"]:
+                br = bp["branches"][0]
+                self.assertTrue(self.BROKERS_ITEM_REQUIRED.issubset(br.keys()),
+                                f"brokers.json branch missing keys: {self.BROKERS_ITEM_REQUIRED - set(br.keys())}")
+
+        macro_path = data_dir / "macro.json"
+        if macro_path.exists():
+            mp = json.loads(macro_path.read_text(encoding="utf-8"))
+            self.assertTrue(self.MACRO_TOP_REQUIRED.issubset(mp.keys()),
+                            f"macro.json missing top keys: {self.MACRO_TOP_REQUIRED - set(mp.keys())}")
+            self.assertIsInstance(mp["history"], list)
+            self.assertIsInstance(mp["latest"], dict)
+            self.assertTrue(self.MACRO_LATEST_REQUIRED.issubset(mp["latest"].keys()) or
+                            all(k in (mp["history"][-1] if mp["history"] else {}) or k in mp["latest"]
+                                for k in ("taiex", "otc", "twseInstTotalYi", "otcInstTotalYi")),
+                            "macro.json missing core market keys")
+
+
 if __name__ == "__main__":
     unittest.main()

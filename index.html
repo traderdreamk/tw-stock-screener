@@ -2454,6 +2454,45 @@
         </div>
       </div>
 
+      <!-- v7.12b: Same-Origin 5 MB localStorage Quota Health & Safe 180-Day Pruning -->
+      <div id="bkStorageHealthCard" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-sky-500"></i>
+            <span>同源瀏覽器儲存空間健檢</span>
+          </div>
+          <span id="bkQuotaSummary" class="text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-300">計算中...</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div id="bkQuotaBar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width:0%"></div>
+        </div>
+        <div id="bkQuotaWarnBanner" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+          提醒：同源儲存空間使用率已達 70% 以上，建議先下載 JSON 備份，並考慮清理 180 天前舊紀錄以維持瀏覽器穩定。
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+            <span>前 6 大佔用鍵（UTF-16 容量估算）</span>
+            <span id="bkQuotaKeyCount" class="tabular-nums">0 個鍵</span>
+          </div>
+          <div id="bkTopKeysList" class="space-y-1 text-[11px]"></div>
+        </div>
+        <div class="pt-1 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+          <button type="button" id="bkOpenPruneBtn" class="w-full sm:w-auto px-3 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold inline-flex items-center justify-center gap-1.5">
+            <span>📦 安全封存瘦身（清理 180 天前舊紀錄）</span>
+          </button>
+          <div id="bkPruneConfirmPanel" class="hidden rounded-xl border border-amber-500/35 bg-amber-500/5 p-3 space-y-2">
+            <div id="bkPrunePreviewText" class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400">
+              安全範圍：僅清理 <span class="font-mono">tw_v45_journal</span>（180 天前舊日記）與 <span class="font-mono">tw_v65_paper</span>（已平倉且平倉日超過 180 天）。絕不動未平倉模擬倉、自選股、持股成本、自訂群組與任何姊妹站鍵。
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button type="button" id="bkPruneCancelBtn" class="px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">取消</button>
+              <button type="button" id="bkPruneConfirmBtn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold disabled:opacity-40">確認先備份再清理</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Restore / Import -->
       <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2951,6 +2990,131 @@
         if (triggers.length) out.push({ code: s.code, name: s.name, close: c, changePct: Number(s.changePct) || 0, triggers });
       });
       return out;
+    }
+
+    // ==================== v7.12b SAME-ORIGIN STORAGE QUOTA & SAFE 180D PRUNING ====================
+    const STORAGE_QUOTA_KB = 5120; // 5 MB (UTF-16 byte estimate baseline)
+    const STORAGE_WARN_PCT = 70;
+    const SAFE_PRUNE_DAYS = 180;
+
+    function classifyStorageKey(key) {
+      const k = String(key || '');
+      if (k.startsWith('tw_v')) return 'main';
+      if (k.startsWith('tw_lab_') || k.startsWith('tw_pulse_') || k.startsWith('tw_fund_')) return 'sister';
+      return 'other';
+    }
+
+    function measureLocalStorageQuota(storageObj, quotaKb = STORAGE_QUOTA_KB) {
+      const safeQuotaKb = Math.max(1, Number(quotaKb) || STORAGE_QUOTA_KB);
+      const items = [];
+      let totalBytes = 0;
+      if (storageObj && typeof storageObj.length === 'number' && typeof storageObj.key === 'function') {
+        const len = storageObj.length;
+        for (let i = 0; i < len; i++) {
+          let k = '';
+          let v = '';
+          try {
+            k = storageObj.key(i);
+            if (k == null) continue;
+            v = storageObj.getItem(k);
+            if (v == null) v = '';
+          } catch (e) {
+            continue;
+          }
+          const keyStr = String(k);
+          const valStr = String(v);
+          const bytes = (keyStr.length + valStr.length) * 2;
+          const kb = bytes / 1024;
+          const scope = classifyStorageKey(keyStr);
+          totalBytes += bytes;
+          items.push({
+            key: keyStr,
+            bytes,
+            kb,
+            scope,
+            scopeLabel: scope === 'main' ? '主站' : '姊妹站（唯讀）',
+            readOnly: scope !== 'main'
+          });
+        }
+      }
+      items.sort((a, b) => b.bytes - a.bytes || a.key.localeCompare(b.key));
+      const totalKb = totalBytes / 1024;
+      const pct = (totalKb / safeQuotaKb) * 100;
+      return {
+        totalBytes,
+        totalKb,
+        quotaKb: safeQuotaKb,
+        pct,
+        isWarning: pct >= STORAGE_WARN_PCT,
+        keyCount: items.length,
+        topKeys: items.slice(0, 6),
+        items
+      };
+    }
+
+    function parseIsoDateUtcMs(dateStr) {
+      const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      if (!y || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const ms = Date.UTC(y, mo - 1, d);
+      const dt = new Date(ms);
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return ms;
+    }
+
+    function computeSafePrunePreview(journal, paper, refDateIso = '', days = SAFE_PRUNE_DAYS) {
+      const keepDays = Math.max(1, Number(days) || SAFE_PRUNE_DAYS);
+      const refMs = parseIsoDateUtcMs(refDateIso) ?? (() => {
+        const now = new Date();
+        return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+      })();
+      const cutoffMs = refMs - keepDays * 86400000;
+      const cutoffDt = new Date(cutoffMs);
+      const cutoffIso = `${cutoffDt.getUTCFullYear()}-${String(cutoffDt.getUTCMonth() + 1).padStart(2, '0')}-${String(cutoffDt.getUTCDate()).padStart(2, '0')}`;
+
+      const jArr = Array.isArray(journal) ? journal : [];
+      const keptJournal = [];
+      const prunedJournal = [];
+      for (const entry of jArr) {
+        const dMs = entry && typeof entry === 'object' ? parseIsoDateUtcMs(entry.date) : null;
+        if (dMs !== null && dMs < cutoffMs) {
+          prunedJournal.push(entry);
+        } else {
+          keptJournal.push(entry);
+        }
+      }
+
+      const pObj = (paper && typeof paper === 'object') ? paper : { initialCap: 1000000, withFee: true, orders: [] };
+      const pOrders = Array.isArray(pObj.orders) ? pObj.orders : [];
+      const keptOrders = [];
+      const prunedOrders = [];
+      for (const o of pOrders) {
+        const isClosed = !!(o && typeof o === 'object' && o.status === 'closed');
+        const exMs = isClosed ? parseIsoDateUtcMs(o.exitDate) : null;
+        if (isClosed && exMs !== null && exMs < cutoffMs) {
+          prunedOrders.push(o);
+        } else {
+          keptOrders.push(o);
+        }
+      }
+
+      const journalCount = prunedJournal.length;
+      const paperCount = prunedOrders.length;
+      return {
+        cutoffIso,
+        keepDays,
+        journalCount,
+        paperCount,
+        totalCount: journalCount + paperCount,
+        keptJournal,
+        keptPaper: {
+          ...pObj,
+          orders: keptOrders
+        }
+      };
     }
 
     const FULL_BACKUP_CORE_KEYS = [
@@ -11487,11 +11651,111 @@
       `).join('');
     }
 
+    function renderBackupStorageQuota() {
+      const sumEl = document.getElementById('bkQuotaSummary');
+      const barEl = document.getElementById('bkQuotaBar');
+      const warnEl = document.getElementById('bkQuotaWarnBanner');
+      const cntEl = document.getElementById('bkQuotaKeyCount');
+      const listEl = document.getElementById('bkTopKeysList');
+      if (!sumEl || !barEl || !listEl) return;
+
+      let ls = null;
+      try { ls = window.localStorage; } catch (e) { ls = null; }
+      const q = measureLocalStorageQuota(ls, STORAGE_QUOTA_KB);
+      const pctClamped = Math.min(100, Math.max(0, q.pct));
+      const pctDisplay = q.pct > 0 && q.pct < 0.1 ? '<0.1%' : `${q.pct.toFixed(1)}%`;
+
+      sumEl.textContent = `${q.totalKb.toFixed(1)} KB / ${fmtNum(q.quotaKb)} KB（${pctDisplay}）`;
+      sumEl.className = q.isWarning
+        ? 'text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400'
+        : 'text-[11px] font-semibold tabular-nums text-slate-600 dark:text-slate-300';
+      barEl.style.width = `${q.totalBytes > 0 ? Math.max(1.5, pctClamped) : 0}%`;
+      barEl.className = q.isWarning
+        ? 'h-full rounded-full bg-amber-500 transition-all duration-300'
+        : 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+      if (warnEl) warnEl.classList.toggle('hidden', !q.isWarning);
+      if (cntEl) cntEl.textContent = `共 ${q.keyCount} 個鍵`;
+
+      if (!q.topKeys.length) {
+        listEl.innerHTML = '<div class="text-slate-400 py-1">目前同源瀏覽器尚無儲存任何資料鍵。</div>';
+        return;
+      }
+      listEl.innerHTML = q.topKeys.map((it) => {
+        const badgeCls = it.scope === 'main'
+          ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'
+          : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700';
+        const barPct = q.totalBytes > 0 ? Math.max(2, (it.bytes / q.totalBytes) * 100) : 0;
+        const sizeLabel = it.kb >= 1 ? `${it.kb.toFixed(1)} KB` : `${it.bytes} B`;
+        return `
+          <div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-2.5 py-1.5 space-y-1">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-bold ${badgeCls}">${escHtml(it.scopeLabel)}</span>
+                <span class="font-mono text-[10px] text-slate-700 dark:text-slate-200 truncate" title="${escHtml(it.key)}">${escHtml(it.key)}</span>
+              </div>
+              <span class="shrink-0 text-[10px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escHtml(sizeLabel)}</span>
+            </div>
+            <div class="w-full h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${it.scope === 'main' ? 'bg-indigo-500/75' : 'bg-slate-400/75'}" style="width:${barPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSafePrunePanel() {
+      const panel = document.getElementById('bkPruneConfirmPanel');
+      const textEl = document.getElementById('bkPrunePreviewText');
+      const confirmBtn = document.getElementById('bkPruneConfirmBtn');
+      if (!panel || !textEl || !confirmBtn) return;
+
+      const preview = computeSafePrunePreview(state.journal, state.paper, getCurrentTradeDateIso(), SAFE_PRUNE_DAYS);
+      if (preview.totalCount === 0) {
+        textEl.innerHTML = `<span class="font-semibold text-emerald-600 dark:text-emerald-400">目前沒有超過 ${preview.keepDays} 天（早於 ${escHtml(preview.cutoffIso)}）的舊交易日記或已平倉模擬倉紀錄可清理。</span><br><span class="text-slate-500 dark:text-slate-400">你的本機資料已相當精簡，不會進行任何異動。</span>`;
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add('hidden');
+      } else {
+        textEl.innerHTML = `將清理早於 <span class="font-mono font-semibold">${escHtml(preview.cutoffIso)}</span> 的舊紀錄：交易日誌 <span class="font-bold text-amber-600 dark:text-amber-400 tabular-nums">${preview.journalCount}</span> 筆、已平倉模擬倉 <span class="font-bold text-amber-600 dark:text-amber-400 tabular-nums">${preview.paperCount}</span> 筆（合計 <span class="font-bold tabular-nums">${preview.totalCount}</span> 筆）。點擊確認後將<strong>先自動下載完整 JSON 備份檔</strong>，再執行安全清理。`;
+        confirmBtn.disabled = false;
+        confirmBtn.classList.remove('hidden');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    function closeSafePrunePanel() {
+      document.getElementById('bkPruneConfirmPanel')?.classList.add('hidden');
+    }
+
+    function confirmExecuteSafePrune() {
+      const preview = computeSafePrunePreview(state.journal, state.paper, getCurrentTradeDateIso(), SAFE_PRUNE_DAYS);
+      if (preview.totalCount === 0) {
+        closeSafePrunePanel();
+        showToast('目前無 180 天前舊紀錄可清理，未更動任何資料', 'info');
+        return;
+      }
+      // Always export full JSON backup first before pruning any record
+      exportFullBackupJson();
+      state.journal = preview.keptJournal;
+      state.paper = preview.keptPaper;
+      safeWriteStorage('tw_v45_journal', JSON.stringify(state.journal));
+      safeWriteStorage('tw_v65_paper', JSON.stringify(state.paper));
+
+      renderBackupCurrentStats();
+      renderBackupStorageQuota();
+      renderJournalView();
+      syncPaperBadge();
+      if (state.activeTab === 'watchlist' && state.wSubTab === 'paper') renderPaperView(false);
+      closeSafePrunePanel();
+      showToast(`已先下載備份，並安全清理 ${preview.totalCount} 筆 180 天前舊紀錄（日記 ${preview.journalCount}／模擬倉 ${preview.paperCount}）`, 'success');
+    }
+
     function openBackupModal() {
       const m = document.getElementById('backupSyncModal');
       if (!m) return;
       state.backupParsedPending = null;
       renderBackupCurrentStats();
+      renderBackupStorageQuota();
+      closeSafePrunePanel();
       document.getElementById('bkSyncOutWrap')?.classList.add('hidden');
       document.getElementById('bkPreviewBox')?.classList.add('hidden');
       const stEl = document.getElementById('bkParseStatus');
@@ -14171,6 +14435,13 @@
       });
       document.getElementById('bkParseBtn')?.addEventListener('click', parseAndPreviewBackupInput);
       document.getElementById('bkConfirmRestoreBtn')?.addEventListener('click', confirmApplyBackupRestore);
+      document.getElementById('bkOpenPruneBtn')?.addEventListener('click', () => {
+        const panel = document.getElementById('bkPruneConfirmPanel');
+        if (panel && !panel.classList.contains('hidden')) closeSafePrunePanel();
+        else openSafePrunePanel();
+      });
+      document.getElementById('bkPruneCancelBtn')?.addEventListener('click', closeSafePrunePanel);
+      document.getElementById('bkPruneConfirmBtn')?.addEventListener('click', confirmExecuteSafePrune);
 
       document.getElementById('pkFloatingBar')?.addEventListener('click', (e) => {
         const rm = e.target.closest('[data-pk-rm]');

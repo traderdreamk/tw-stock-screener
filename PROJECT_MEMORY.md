@@ -40,8 +40,8 @@
 | `index.html` | 單檔完整前端（v7.12） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；前端 VIP 四軌切分（14 純隔日沖＋5 總公司避險）、2026–2027 休市表同步、10 集團＋25 條動能次題材與 `?sector=` 深連結、四維濾網開關、首頁「⚡ 一鍵四維嚴選」與明日智慧單四維自動防雷（嚴禁任何建議張數） |
 | `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.12 休市日曆同步） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`（36 日，與 `tw-macro-pulse` 一致）；含季財報週更快取、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
-| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（47 項） | `python3 -m unittest discover -s tests -v`，新增 v7.12a 2026–2027 休市日曆官方勘誤與 27 家 VIP 分點原 `role` 契約保護測試 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（54 項） | `node --test tests/test_frontend.mjs`，新增 v7.11 四站生態鏈與 `fundamental_api` v2.0 測試、v7.12a 14/5 VIP 四軌切分、10 集團＋25 次題材與 `?sector=th_cpo`、四維濾網（含 `fl & 4` CB 不誤殺與缺席放行）、明日智慧單四維防雷無建議張數、前後端休市表一致與 6 分頁／12 欄／12+1 鍵保護 |
+| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（49 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a 2026–2027 休市日曆官方勘誤／27 家 VIP 分點原 `role` 契約保護、v7.12b `stocks.json`／`brokers.json`／`macro.json` 跨站唯讀契約守衛測試 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（57 項） | `node --test tests/test_frontend.mjs`，含 v7.11 四站生態鏈與 `fundamental_api` v2.0、v7.12a 14/5 VIP 四軌／10+25 題材／四維濾網／智慧單防雷、v7.12b UTF-16 同源儲存空間健檢、前 6 大鍵主站／姊妹站分類、安全 180 天瘦身測試與 6 分頁／12 欄／12+1 鍵保護 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -199,6 +199,10 @@
   - **③ 四維主動篩選閘門 ＋ 首頁「⚡ 一鍵四維嚴選」**：選股濾網新增 4 組四維開關（`💎 純波段主導`、`🌊 動能站 Top 3 次題材`、`🔥 真業績助攻`、`🛡️ 排除基本面紅燈`，嚴格不排除 `fl & 4` 一般流通 CB 以免誤殺主流股，外部 API 未就緒時優雅放行）；首頁戰情室標題新增「⚡ 一鍵四維嚴選」捷徑（自動套用 `RS ≥ 80` ＋純波段主導＋真業績助攻＋排除紅燈，未就緒時降級本機條件並 Toast 提示）。
   - **④ 明日開盤智慧單四維自動防雷**：`buildSmartOrderCandidates()` 結合 `pulseData`（大盤融資維持率 `< 140%` 或 `high_board_nuke.alert`／`today_nuke_cnt > 0` 亮系統性降溫警示）與 `fundData`（自動排除 `rm > 0`/`fl & 8`/`seps === 3`/`db === 3` 硬地雷並於副標顯示排除家數；僅命中 `fl & 4` 流通 CB 不排除並標示 `🎫 有流通CB（請核對基本面站市價與轉換壓）`），嚴守空頭預設 0 檔保護與畫面／備忘零建議張數。
   - 前後端測試擴充至 Python **47 項**＋Node **54 項**全數通過，同步更新 `manifest.json` 與 `AGENTS.md`（註記四站唯讀契約）。
+- **v7.12（v7.12b）**：**同源 5 MB `localStorage` 空間健檢、安全封存瘦身與跨站唯讀契約守衛（收尾版，零新增 `localStorage` 鍵、不動 `data/` 與任何姊妹站）**：
+  - **① 資料備份 Modal「同源瀏覽器儲存空間健檢」**：掃描同源 `localStorage` 全部鍵並以 UTF-16 byte（`(key.length + value.length) * 2`）計算佔用 KB／`5,120 KB`，呈現總使用率進度條（`>= 70%` 轉琥珀警示色並顯示溫和提醒）與前 6 大佔用鍵（明確徽章區分 `主站`〔`tw_v*`〕vs `姊妹站（唯讀）`〔`tw_lab_*`、`tw_pulse_*`、`tw_fund_*` 或其他〕，絕不提供任何刪除或修改姊妹站鍵之按鈕）。
+  - **② 安全封存瘦身（清理 180 天前舊紀錄）**：點擊開啟頁內確認面板（嚴禁 `confirm()`），預覽將清理筆數（僅掃描 `tw_v45_journal` 早於 180 天前舊日記與 `tw_v65_paper` **已平倉且平倉日超過 180 天**之舊紀錄；絕不動未平倉模擬倉、自選、持股成本、自訂群組與任何姊妹站鍵）；若為 `0` 筆顯示友善提示不改動資料，若 `> 0` 確認後**先自動觸發下載完整 JSON 備份檔**，再逐鍵 `try/catch` 寫回並即時刷新配額進度條與帳本統計。
+  - **③ 跨站唯讀契約守衛測試與文件收尾**：`tests/test_fetch_twse.py` 補齊 `stocks.json`、`brokers.json`、`macro.json` 核心欄位鍵名契約斷言（守護動能站與基本面站唯讀契約）；`tests/test_frontend.mjs` 補齊 UTF-16 配額、主站／姊妹站分類、180 天安全瘦身與備份優先流程測試；前後端測試總數更新為 Python **49 項**＋Node **57 項**全數通過。
 
 ## 8. 未來候選擴充方向（尚未實作）
 

@@ -153,6 +153,13 @@ function buildSandbox(initialState = {}) {
     ['function', 'calcDisposalDaysLeft'],
     ['function', 'calcEtfFillStats'],
     ['function', 'evaluateWatchlistAlerts'],
+    ['const', 'STORAGE_QUOTA_KB'],
+    ['const', 'STORAGE_WARN_PCT'],
+    ['const', 'SAFE_PRUNE_DAYS'],
+    ['function', 'classifyStorageKey'],
+    ['function', 'measureLocalStorageQuota'],
+    ['function', 'parseIsoDateUtcMs'],
+    ['function', 'computeSafePrunePreview'],
     ['const', 'FULL_BACKUP_CORE_KEYS'],
     ['function', 'buildFullBackupPayload'],
     ['function', 'parseFullBackupPayload'],
@@ -2266,6 +2273,131 @@ test('v7.12a frontend and backend TW_MARKET_HOLIDAYS match 100% and preserve 6-t
   assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
   assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
 });
+
+test('v7.12b measureLocalStorageQuota calculates UTF-16 bytes, warns >=70%, and classifies top-6 main vs sister keys', () => {
+  const makeMockStorage = (entries) => {
+    const keys = Object.keys(entries);
+    return {
+      length: keys.length,
+      key: (i) => (i >= 0 && i < keys.length ? keys[i] : null),
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(entries, k) ? entries[k] : null),
+    };
+  };
+
+  assert.equal(fn.STORAGE_QUOTA_KB, 5120);
+  assert.equal(fn.STORAGE_WARN_PCT, 70);
+  assert.equal(fn.classifyStorageKey('tw_v45_journal'), 'main');
+  assert.equal(fn.classifyStorageKey('tw_v75_alerts'), 'main');
+  assert.equal(fn.classifyStorageKey('tw_lab_cache'), 'sister');
+  assert.equal(fn.classifyStorageKey('tw_pulse_state'), 'sister');
+  assert.equal(fn.classifyStorageKey('tw_fund_prefs'), 'sister');
+  assert.equal(fn.classifyStorageKey('other_app_key'), 'other');
+
+  const ls = makeMockStorage({
+    tw_v45_journal: 'a'.repeat(500),
+    tw_lab_cache: 'b'.repeat(400),
+    tw_pulse_state: 'c'.repeat(300),
+    tw_fund_notes: 'd'.repeat(200),
+    tw_v65_paper: 'e'.repeat(150),
+    tw_v25_watchlist: 'f'.repeat(100),
+    tw_v37_holdings: 'g'.repeat(10),
+    misc_other_key: 'h'.repeat(50),
+  });
+
+  const q = fn.measureLocalStorageQuota(ls, 5120);
+  assert.equal(q.keyCount, 8);
+  assert.equal(q.topKeys.length, 6);
+  // UTF-16 bytes = (key.length + value.length) * 2
+  const expectedTopKeyBytes = ('tw_v45_journal'.length + 500) * 2;
+  assert.equal(q.topKeys[0].key, 'tw_v45_journal');
+  assert.equal(q.topKeys[0].bytes, expectedTopKeyBytes);
+  assert.equal(q.topKeys[0].scope, 'main');
+  assert.equal(q.topKeys[0].scopeLabel, '主站');
+  assert.equal(q.topKeys[0].readOnly, false);
+
+  assert.equal(q.topKeys[1].key, 'tw_lab_cache');
+  assert.equal(q.topKeys[1].scope, 'sister');
+  assert.equal(q.topKeys[1].scopeLabel, '姊妹站（唯讀）');
+  assert.equal(q.topKeys[1].readOnly, true);
+
+  assert.equal(q.topKeys[2].key, 'tw_pulse_state');
+  assert.equal(q.topKeys[2].scopeLabel, '姊妹站（唯讀）');
+  assert.equal(q.topKeys[2].readOnly, true);
+
+  assert.equal(q.topKeys[3].key, 'tw_fund_notes');
+  assert.equal(q.topKeys[3].scopeLabel, '姊妹站（唯讀）');
+  assert.equal(q.topKeys[3].readOnly, true);
+
+  assert.equal(q.isWarning, false);
+
+  // Simulate >= 70% threshold warning
+  const bigStr = 'x'.repeat(1024 * 1800); // ~3,600 KB UTF-16 > 70% of 5,120 KB
+  const qWarn = fn.measureLocalStorageQuota(makeMockStorage({ tw_lab_huge: bigStr }), 5120);
+  assert.equal(qWarn.isWarning, true);
+  assert.ok(qWarn.pct >= 70);
+  assert.equal(qWarn.topKeys[0].scopeLabel, '姊妹站（唯讀）');
+});
+
+test('v7.12b computeSafePrunePreview only prunes >180d journal & closed paper orders and preserves everything else', () => {
+  const refDate = '2026-12-29';
+  const journal = [
+    { id: 'j_old', date: '2026-06-01', code: '2330', entry: 900, exit: 950, lots: 1 }, // >180d -> prune
+    { id: 'j_exact', date: '2026-07-02', code: '2317', entry: 200, exit: 210, lots: 1 }, // exactly 180d -> KEEP
+    { id: 'j_new', date: '2026-12-10', code: '2454', entry: 1200, exit: null, lots: 1 }, // recent -> KEEP
+    { id: 'j_bad', date: '', code: '2881', entry: 80, exit: 85, lots: 1 }, // invalid date -> KEEP
+  ];
+  const paper = {
+    initialCap: 1000000,
+    withFee: true,
+    orders: [
+      { id: 'p_closed_old', code: '2330', status: 'closed', signalDate: '2026-05-01', exitDate: '2026-05-10', exitPrice: 920 }, // prune
+      { id: 'p_open_old', code: '3017', status: 'open', signalDate: '2026-01-15', exitDate: '', exitPrice: null }, // open -> KEEP
+      { id: 'p_closed_recent', code: '6213', status: 'closed', signalDate: '2026-06-01', exitDate: '2026-09-01', exitPrice: 120 }, // exit < 180d -> KEEP
+      { id: 'p_closed_nodate', code: '2383', status: 'closed', signalDate: '2026-01-01', exitDate: '', exitPrice: 400 }, // missing exitDate -> KEEP
+    ],
+  };
+
+  const preview = fn.computeSafePrunePreview(journal, paper, refDate, 180);
+  assert.equal(preview.cutoffIso, '2026-07-02');
+  assert.equal(preview.journalCount, 1);
+  assert.equal(preview.paperCount, 1);
+  assert.equal(preview.totalCount, 2);
+  assert.deepEqual([...preview.keptJournal.map((x) => x.id)], ['j_exact', 'j_new', 'j_bad']);
+  assert.deepEqual([...preview.keptPaper.orders.map((x) => x.id)], ['p_open_old', 'p_closed_recent', 'p_closed_nodate']);
+  assert.equal(preview.keptPaper.initialCap, 1000000);
+  assert.equal(preview.keptPaper.withFee, true);
+  // Original inputs must not be mutated
+  assert.equal(journal.length, 4);
+  assert.equal(paper.orders.length, 4);
+
+  // When 0 records are prunable, returns 0 and preserves everything intact
+  const none = fn.computeSafePrunePreview(preview.keptJournal, preview.keptPaper, refDate, 180);
+  assert.equal(none.totalCount, 0);
+  assert.equal(none.journalCount, 0);
+  assert.equal(none.paperCount, 0);
+  assert.equal(none.keptJournal.length, 3);
+  assert.equal(none.keptPaper.orders.length, 3);
+});
+
+test('v7.12b backup modal DOM hooks and safe prune flow enforce backup-first, zero sister-key deletes, zero new localStorage keys', () => {
+  for (const id of [
+    'bkStorageHealthCard', 'bkQuotaSummary', 'bkQuotaBar', 'bkQuotaWarnBanner',
+    'bkQuotaKeyCount', 'bkTopKeysList', 'bkOpenPruneBtn', 'bkPruneConfirmPanel',
+    'bkPrunePreviewText', 'bkPruneCancelBtn', 'bkPruneConfirmBtn',
+  ]) {
+    assert.ok(HTML.includes(`id="${id}"`), `Missing DOM hook #${id}`);
+  }
+  const fnMatch = SCRIPT_SRC.match(/function\s+confirmExecuteSafePrune\s*\(\)\s*\{([\s\S]*?)\n    \}/);
+  assert.ok(fnMatch, 'Could not find confirmExecuteSafePrune');
+  const body = fnMatch[1];
+  const exportIdx = body.indexOf('exportFullBackupJson()');
+  const writeJournalIdx = body.indexOf("safeWriteStorage('tw_v45_journal'");
+  const writePaperIdx = body.indexOf("safeWriteStorage('tw_v65_paper'");
+  assert.ok(exportIdx >= 0 && writeJournalIdx > exportIdx && writePaperIdx > exportIdx, 'Backup download must happen before pruning writes');
+  assert.equal(/removeItem|clear\s*\(|tw_lab_|tw_pulse_|tw_fund_|tw_v25_watchlist|tw_v37_holdings|tw_v55_custom_groups/.test(body), false, 'confirmExecuteSafePrune must never touch protected or sister-site keys');
+  assert.equal(/removeItem/.test(SCRIPT_SRC.slice(SCRIPT_SRC.indexOf('function renderBackupStorageQuota'), SCRIPT_SRC.indexOf('function openBackupModal'))), false, 'Storage health card must never expose removeItem');
+});
+
 
 
 
