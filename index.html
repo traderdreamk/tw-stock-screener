@@ -4063,6 +4063,61 @@
       return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] tabular-nums whitespace-nowrap ${info.badgeCls}" title="${title}">[${escHtml(info.grade)} · T+5 α ${alphaTxt}${dumpTxt}${sampleTxt}]</span>`;
     }
 
+    // v7.12c: Dynamic broker behavior reminder micro-badges from read-only state.labBrokerDna
+    function buildBrokerBehaviorBadges(brokerName, brokerRole, labBrokerDna, opts = {}) {
+      const dna = lookupLabBrokerDna(brokerName, labBrokerDna);
+      if (!dna || typeof dna !== 'object') return [];
+      const compact = !!(opts && opts.compact);
+      const onActive = !!(opts && opts.active);
+      const revDump = toFiniteNumOrNull(dna.reverse_dump_pct);
+      const alpha = toFiniteNumOrNull(dna.t5_alpha_pct);
+      const boardKey = normalizeBrokerRole(brokerRole, brokerName);
+      const isSwingOrForeign = boardKey === '波段型分點' || boardKey === '外資券商';
+      const pctText = revDump != null ? `${Math.round(revDump)}%` : '';
+      const badges = [];
+
+      if (revDump != null && revDump >= 35) {
+        badges.push({
+          kind: 'high_reverse',
+          label: `🔥高反手 ${pctText}`,
+          cls: onActive
+            ? 'bg-white/95 text-rose-700 border-white/70'
+            : 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35',
+          title: `隔日反手倒貨率 ${revDump.toFixed(1)}%（≥35%）`,
+        });
+      } else if (isSwingOrForeign && revDump != null && revDump >= 30) {
+        badges.push({
+          kind: 'swing_short_term',
+          label: `⚠️近期偏短打 ${pctText}`,
+          cls: onActive
+            ? 'bg-white/95 text-amber-800 border-white/70'
+            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40',
+          title: `${boardKey}近期隔日反手率達 ${revDump.toFixed(1)}%（≥30%）`,
+        });
+      }
+
+      if (alpha != null && alpha > 0) {
+        badges.push({
+          kind: 'pos_alpha',
+          label: '⭐近期正Alpha',
+          cls: onActive
+            ? 'bg-white/95 text-sky-700 border-white/70'
+            : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
+          title: `T+5 超額 Alpha +${alpha.toFixed(2)}%`,
+        });
+      }
+
+      return badges.map((bd) => ({
+        ...bd,
+        html: `<span class="inline-flex items-center px-1.5 py-0.5 rounded border font-bold whitespace-nowrap tabular-nums ${compact ? 'text-[9px] leading-none' : 'text-[10px]'} ${bd.cls}" title="${escHtml(bd.title)}">${escHtml(bd.label)}</span>`,
+      }));
+    }
+
+    function buildBrokerBehaviorBadgesHtml(brokerName, brokerRole, labBrokerDna, opts = {}) {
+      const list = buildBrokerBehaviorBadges(brokerName, brokerRole, labBrokerDna, opts);
+      return list.length ? list.map((b) => b.html).join('') : '';
+    }
+
     function getLabStatGradeMeta(grade) {
       switch (grade) {
         case 'robust':
@@ -4182,7 +4237,7 @@
       return { key, strategy: scorecard.strategies[key] };
     }
 
-    function renderActiveBrokerLabDna(brokerName) {
+    function renderActiveBrokerLabDna(brokerName, brokerRole = '') {
       const box = document.getElementById('activeBrokerLabDna');
       if (!box) return;
       const dna = lookupLabBrokerDna(brokerName, state.labBrokerDna);
@@ -4192,6 +4247,8 @@
         box.innerHTML = '';
         return;
       }
+      const roleVal = brokerRole || ((state.brokers || []).find((x) => x.name === brokerName)?.role || '');
+      const behaviorBadgesHtml = buildBrokerBehaviorBadgesHtml(brokerName, roleVal, state.labBrokerDna, { compact: false });
       const alphaStr = info.t5AlphaPct != null ? `${info.t5AlphaPct >= 0 ? '+' : ''}${info.t5AlphaPct.toFixed(2)}%` : 'N/A';
       const alphaCls = info.t5AlphaPct != null ? (info.t5AlphaPct >= 0 ? 'tw-up' : 'tw-down') : 'text-slate-400';
       const beatStr = info.beatMarketRate != null ? `${info.beatMarketRate.toFixed(1)}%` : 'N/A';
@@ -4206,6 +4263,7 @@
           <div class="flex flex-wrap items-center gap-2 min-w-0">
             <span class="font-bold text-indigo-700 dark:text-indigo-300">🔬 實驗室 DNA</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${info.badgeCls}">${escHtml(info.grade)}</span>
+            ${behaviorBadgesHtml}
             ${info.styleTag ? `<span class="text-[11px] text-slate-600 dark:text-slate-300 truncate">${escHtml(info.styleTag)}</span>` : ''}
             ${lowSampleTag}
           </div>
@@ -6356,15 +6414,13 @@
         const on = b.name === state.activeBrokerName;
         const dna = lookupLabBrokerDna(b.name, state.labBrokerDna);
         const dnaInfo = getLabBrokerDnaBadgeInfo(dna);
-        const dnaDot = dnaInfo
-          ? (dnaInfo.isHighDump ? ' <span class="text-amber-500 text-[10px]" title="隔日反手倒貨率偏高">⚠</span>' : (dnaInfo.gradeCode === 'swing_star' ? ' <span class="text-indigo-400 text-[10px]" title="抗跌穩健分點">★</span>' : ''))
-          : '';
+        const behaviorBadgesHtml = buildBrokerBehaviorBadgesHtml(b.name, b.role, state.labBrokerDna, { compact: true, active: on });
         const dnaTitle = dnaInfo
           ? ` title="${escHtml(`${dnaInfo.grade}｜T+5 α ${dnaInfo.t5AlphaPct != null ? (dnaInfo.t5AlphaPct >= 0 ? '+' : '') + dnaInfo.t5AlphaPct.toFixed(1) + '%' : 'N/A'}｜樣本 ${dnaInfo.t5Samples} 筆`)}"`
           : '';
         return `
-          <button type="button" data-select-broker="${escHtml(b.name)}"${dnaTitle} class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
-            ${escHtml(b.name)}${dnaDot} <span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>
+          <button type="button" data-select-broker="${escHtml(b.name)}"${dnaTitle} class="inline-flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${on ? boardMeta.activePill : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-rose-400'}">
+            <span>${escHtml(b.name)}</span><span class="opacity-70 text-[10px]">(${(b.buy || []).length})</span>${behaviorBadgesHtml}
           </button>
         `;
       };
@@ -6392,7 +6448,7 @@
       document.getElementById('activeBrokerExtLink').href = curUrl;
       document.getElementById('brokerBuyTitle').textContent = `${cur.name}・今日買超排行`;
       document.getElementById('brokerSellTitle').textContent = `${cur.name}・今日賣超排行`;
-      renderActiveBrokerLabDna(cur.name);
+      renderActiveBrokerLabDna(cur.name, cur.role);
 
       const stockMap = Object.fromEntries(state.stocks.map((s) => [s.code, s]));
       const renderRows = (list, isBuy) => {
