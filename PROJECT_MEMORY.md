@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-30（目前上線版本：**v7.14**）  
+> **最後更新**：2026-12-30（目前上線版本：**v8.0**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.14） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；v7.14 新增 `MACD` 綠轉紅／零軸上金叉、`KD` 真金叉、季線／四線多排、創 20 日高、帶量攻擊與抽屜技術徽章（舊資料缺失時優雅降級） |
+| `index.html` | 單檔完整前端（v8.0） | Quiet Luxury 靜奢私人機構終端雙主題（暖象牙雪花石膏淺色 × 啞光黑曜石暗色）、維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵、四站生態鏈唯讀對齊；預設收合 `#advancedFilters`、手機端預設收合 `#homeCockpitBody`；含 v7.14 技術指標篩選與抽屜徽章 |
 | `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.14 技術指標補齊） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`；v7.14 零額外請求補齊 `macdDif`/`macdDem`/`macdOsc`/`macdPrevOsc`（對齊前端 `calcMacdSeries`）、`prevK9`/`prevD9` 與 `isNewHigh20`/`isNewHigh60` |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（53 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a/b 契約守衛與 v7.14 `_compute_macd`、`_compute_kd9_with_prev`、`isNewHigh20/60` 單元測試 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（71 項） | `node --test tests/test_frontend.mjs`，含 v7.13 實證功能與 v7.14 `macd_gold`／`macd_gold_above0`／`kd_gold_low` 真金叉／`above_ma60`／`ma_bull_4`／`new_high_20`／`vol_surge_15` 與詳情徽章測試 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（74 項） | `node --test tests/test_frontend.mjs`，含 v7.13/v7.14 功能測試與 v8.0 Quiet Luxury 主題變數、預設收合與紅線守護測試 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -216,6 +216,12 @@
   - **② 前端複選篩選強化與舊資料優雅降級（`index.html`）**：`均線／動能型態` 新增 `macd_gold`（MACD 綠轉紅翻紅第 1 天）、`macd_gold_above0`（MACD 零軸上金叉）、`above_ma60`（站上季線）、`ma_bull_4`（四線多頭排列 5>10>20>60）、`new_high_20`（創 20 日收盤新高）、`vol_surge_15`（帶量攻擊量比 `>= 1.5x` 且有效天數 `>= 3`）；既有 `kd_gold_low` 升級為真正的今日低檔金叉（有 `prevK9/prevD9` 時須滿足昨日 `K<=D`、今日 `K>D` 且 `K<35`；舊資料缺 `prevK9/prevD9` 時向下相容退回原判）。
   - **③ 個股詳情抽屜 `openDetail(code)` 精簡技術徽章**：新增 `buildDetailTechBadgesHtml(s)`，依序顯示 `✨ MACD零軸上金叉`／`✨ MACD綠轉紅` 與 `🏔️ 創60日高`／`🏔️ 創20日高`（全程 `escHtml()` 跳脫）。
   - 同步更新 `manifest.json`、`AGENTS.md`、`tests/test_fetch_twse.py`（**53 項**）與 `tests/test_frontend.mjs`（**71 項**）。
+- **v8.0**：**Quiet Luxury 靜奢私人機構終端（全站美編去 AI 味換皮 ＋ 首屏減法與手機順手化，零後端／`data/`／姊妹站異動、零新增 `localStorage` 鍵、維持單排 6 分頁與選股表 12 欄鎖定）**：
+  - **永久舊版備份與一鍵回滾**：改版前已於 `main`（`b9ee516`）建立並推送標籤 `v7.14-classic-ui-backup` 與分支 `backup/v7.14-classic-ui`；若需隨時還原舊版經典介面，可執行：`git checkout v7.14-classic-ui-backup -- index.html manifest.json`。
+  - **① 雙主題 Quiet Luxury 設計系統（Alabaster Light × Matte Obsidian Dark）**：於 `<head>` 新增 `<meta name="color-scheme" content="light dark" />`、動態 `#themeColorMeta`、`Inter`／`Noto Sans TC`／`JetBrains Mono` 字體、`tabular-nums` 與集中式 `:root`／`html.dark` 設計變數層（淺色暖象牙雪花石膏 `#F6F5F1`／絲白 `#FFFFFF`／墨黑主鈕 `#141518`；暗色啞光黑曜石 `#090A0D`／`#111318`／象牙白主鈕 `#F3F2EE`），全面移除藍紫暗底與厚重 `bg-gradient-*` 漸層，統一「主行動 1 顆墨黑／象牙白 CTA ＋ 中性 `1px` 外框工具鈕」，收斂圓角至 `12px`／`8px` 並加入 `scrollbar-color`（含 `@supports not` 回退）、`forced-colors` 與高對比 `focus-visible`。
+  - **② 導覽、英雄卡、全分頁／彈窗與圖表色票對齊**：`#ecoSwitcherBar` 改為極簡分段樣式、桌面 6 主分頁改為水平細底線分頁列；VIP 雷達／ETF／現股存股英雄卡統一為啞光黑曜石 `.ql-hero-dark`；所有抽屜／彈窗補齊 `100dvh`／`90dvh` 防止手機切頂；同步對齊 Lightweight Charts K 線圖與全部 Chart.js 圖表之深淺雙主題網格與字色。
+  - **③ 首屏漸進式減法與手機端（`375×620`）順手化**：`#advancedFilters` 預設收合（點擊 `#toggleAdvancedBtn` 展開並同步 `aria-expanded` 與文字）；`loadCockpitCollapsedPref()` 在未設定 `sessionStorage` 時於手機寬度（`< 640px`）預設收合 `#homeCockpitBody`（桌機預設展開）；手機端常用按鈕與導覽列高度 `>= 36px`，選股表首欄（星／PK）固定 sticky 方便橫滑。
+  - 同步更新 `manifest.json`（`#090A0D`）、`AGENTS.md` 與 `tests/test_frontend.mjs`（新增 3 項 v8.0 測試，總計前端 **74 項**＋後端 **53 項**全數通過）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 

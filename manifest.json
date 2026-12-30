@@ -1,11 +1,11 @@
 {
-  "name": "台股智選 TW-Screener v7.14",
+  "name": "台股智選 TW-Screener v8.0",
   "short_name": "台股智選",
-  "description": "免費全自動台股盤後動能選股、四站生態鏈（盤後選股／回測實驗室／動能水溫與輪動／白話基本面）、MACD 紅綠柱金叉、KD 真金叉、四線多頭排列、20/60 日創高、四階倉位紅綠燈、寬幅災難停損智慧單（-15%/-20%無封頂）、PIT_Basic基礎排雷、4大毒王專標、VIP四軌分點與現股存股帳本",
+  "description": "Quiet Luxury 靜奢私人機構終端雙主題介面（暖雪花石膏淺色 × 啞光黑曜石暗色）、免費全自動台股盤後動能選股、四站生態鏈、MACD 紅綠柱金叉、KD 真金叉、四線多頭排列、20/60 日創高、四階倉位紅綠燈、寬幅災難停損智慧單（-15%/-20%無封頂）、PIT_Basic基礎排雷、4大毒王專標、VIP四軌分點與現股存股帳本",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#090A0D",
+  "theme_color": "#090A0D",
   "lang": "zh-Hant",
   "icons": [
     {

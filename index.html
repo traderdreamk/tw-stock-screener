@@ -1,13 +1,17 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="zh-Hant" class="dark ql-theme">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.14｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
-  <meta name="theme-color" content="#020617" />
+  <title>台股智選 TW-Screener v8.0｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta id="themeColorMeta" name="theme-color" content="#090A0D" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="台股智選" />
@@ -30,69 +34,314 @@
   <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
+    /* v8.0 Quiet Luxury Design System: Alabaster Light x Matte Obsidian Dark */
+    :root {
+      color-scheme: light;
+      --ql-bg: #F6F5F1;
+      --ql-surface: #FFFFFF;
+      --ql-surface-2: #F0EFEA;
+      --ql-surface-hover: #ECEAE3;
+      --ql-header: rgba(246, 245, 241, 0.90);
+      --ql-border: #E6E4DD;
+      --ql-border-subtle: #EEEDE7;
+      --ql-text: #141518;
+      --ql-text-2: #6F6D66;
+      --ql-text-3: #9A978E;
+      --ql-cta-bg: #141518;
+      --ql-cta-hover: #2A2C32;
+      --ql-cta-fg: #FFFFFF;
+      --ql-up: #B91C1C;
+      --ql-up-bg: #FEF2F2;
+      --ql-up-border: #FECACA;
+      --ql-down: #15803D;
+      --ql-down-bg: #F0FDF4;
+      --ql-down-border: #BBF7D0;
+      --ql-amber: #B45309;
+      --ql-amber-bg: #FFFBEB;
+      --ql-amber-border: #FDE68A;
+      --ql-shadow-card: 0 1px 2px rgba(20, 21, 24, 0.04);
+      --ql-focus: rgba(20, 21, 24, 0.45);
+      --ql-scroll-thumb: rgba(111, 109, 102, 0.30);
+    }
+    html.dark {
+      color-scheme: dark;
+      --ql-bg: #090A0D;
+      --ql-surface: #111318;
+      --ql-surface-2: #161820;
+      --ql-surface-hover: #1C1F28;
+      --ql-header: rgba(9, 10, 13, 0.90);
+      --ql-border: #23262F;
+      --ql-border-subtle: #1B1E26;
+      --ql-text: #F3F4F6;
+      --ql-text-2: #9499A6;
+      --ql-text-3: #626773;
+      --ql-cta-bg: #F3F2EE;
+      --ql-cta-hover: #E5E3DC;
+      --ql-cta-fg: #090A0D;
+      --ql-up: #F87171;
+      --ql-up-bg: rgba(239, 68, 68, 0.12);
+      --ql-up-border: rgba(248, 113, 113, 0.22);
+      --ql-down: #4ADE80;
+      --ql-down-bg: rgba(34, 197, 94, 0.12);
+      --ql-down-border: rgba(74, 222, 128, 0.22);
+      --ql-amber: #FBBF24;
+      --ql-amber-bg: rgba(245, 158, 11, 0.12);
+      --ql-amber-border: rgba(251, 191, 36, 0.24);
+      --ql-shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --ql-focus: rgba(243, 242, 238, 0.55);
+      --ql-scroll-thumb: rgba(148, 153, 166, 0.28);
+    }
+
     * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
     body {
-      font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+      background-color: var(--ql-bg);
+      color: var(--ql-text);
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    .tw-up { color: #f43f5e; }
-    .dark .tw-up { color: #fb7185; }
-    .tw-down { color: #059669; }
-    .dark .tw-down { color: #34d399; }
-    .tw-flat { color: #64748b; }
-    .dark .tw-flat { color: #94a3b8; }
-    .tw-up-bg { background-color: rgba(244, 63, 94, 0.14); color: #e11d48; }
-    .dark .tw-up-bg { background-color: rgba(244, 63, 94, 0.18); color: #fda4af; }
-    .tw-down-bg { background-color: rgba(16, 185, 129, 0.14); color: #047857; }
-    .dark .tw-down-bg { background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
-    .tw-flat-bg { background-color: rgba(100, 116, 139, 0.14); color: #475569; }
-    .dark .tw-flat-bg { background-color: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
-    .limit-up-pill { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+
+    /* Taiwan Red-Up / Green-Down Signal Palette (restrained luxury tones) */
+    .tw-up { color: var(--ql-up); }
+    .dark .tw-up { color: var(--ql-up); }
+    .tw-down { color: var(--ql-down); }
+    .dark .tw-down { color: var(--ql-down); }
+    .tw-flat { color: var(--ql-text-2); }
+    .dark .tw-flat { color: var(--ql-text-2); }
+    .tw-up-bg { background-color: var(--ql-up-bg); color: var(--ql-up); border: 1px solid var(--ql-up-border); }
+    .dark .tw-up-bg { background-color: var(--ql-up-bg); color: var(--ql-up); border: 1px solid var(--ql-up-border); }
+    .tw-down-bg { background-color: var(--ql-down-bg); color: var(--ql-down); border: 1px solid var(--ql-down-border); }
+    .dark .tw-down-bg { background-color: var(--ql-down-bg); color: var(--ql-down); border: 1px solid var(--ql-down-border); }
+    .tw-flat-bg { background-color: var(--ql-surface-2); color: var(--ql-text-2); border: 1px solid var(--ql-border); }
+    .dark .tw-flat-bg { background-color: var(--ql-surface-2); color: var(--ql-text-2); border: 1px solid var(--ql-border); }
+    .limit-up-pill { background-color: #B91C1C; color: #FFFFFF; border: 1px solid #991B1B; }
+    html.dark .limit-up-pill { background-color: rgba(220, 38, 38, 0.24); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.35); }
+
+    /* Semantic Quiet Luxury Components */
+    .ql-cta {
+      background-color: var(--ql-cta-bg);
+      color: var(--ql-cta-fg);
+      border: 1px solid var(--ql-cta-bg);
+      border-radius: 8px;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .ql-cta:hover { background-color: var(--ql-cta-hover); }
+    .ql-btn {
+      background-color: var(--ql-surface);
+      color: var(--ql-text);
+      border: 1px solid var(--ql-border);
+      border-radius: 8px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .ql-btn:hover { background-color: var(--ql-surface-2); }
+    .ql-eco-active {
+      color: var(--ql-text);
+      background-color: var(--ql-surface);
+      border: 1px solid var(--ql-border);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .ql-hero-dark {
+      background-color: #111318;
+      color: #F3F4F6;
+      border: 1px solid #23262F;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(9, 10, 13, 0.12);
+    }
+    html.ql-theme.dark .ql-hero-dark {
+      background-color: #111318;
+      border-color: #23262F;
+    }
+    .ql-modal-panel {
+      max-height: 90vh;
+      max-height: 90dvh;
+    }
+    .ql-drawer-panel {
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* Typography & Radii Convergence */
+    html.ql-theme .rounded-2xl { border-radius: 12px; }
+    html.ql-theme input:not([type="checkbox"]):not([type="radio"]).rounded-xl,
+    html.ql-theme select.rounded-xl,
+    html.ql-theme button.rounded-xl,
+    html.ql-theme textarea.rounded-xl { border-radius: 8px; }
+    html.ql-theme h1, html.ql-theme h2, html.ql-theme h3 { letter-spacing: -0.015em; }
+    html.ql-theme th { font-weight: 500; letter-spacing: 0.01em; }
+    html.ql-theme .shadow-md, html.ql-theme .shadow-sm { box-shadow: var(--ql-shadow-card); }
+
+    /* Surface & Utility Token Overrides (all 6 tabs & modals) */
+    html.ql-theme header {
+      background-color: var(--ql-header);
+      border-color: var(--ql-border);
+      box-shadow: none;
+    }
+    html.ql-theme #ecoSwitcherBar {
+      background-color: var(--ql-surface-2);
+      border-color: var(--ql-border);
+    }
+    html.ql-theme:not(.dark) body,
+    html.ql-theme:not(.dark) body.bg-slate-50 { background-color: var(--ql-bg); color: var(--ql-text); }
+    html.ql-theme:not(.dark) .bg-white,
+    html.ql-theme:not(.dark) .bg-white\/90,
+    html.ql-theme:not(.dark) .bg-white\/95,
+    html.ql-theme:not(.dark) .bg-white\/85,
+    html.ql-theme:not(.dark) .bg-white\/80 { background-color: var(--ql-surface); }
+    html.ql-theme:not(.dark) .bg-slate-50,
+    html.ql-theme:not(.dark) .bg-slate-50\/90,
+    html.ql-theme:not(.dark) .bg-slate-100,
+    html.ql-theme:not(.dark) .bg-slate-100\/80 { background-color: var(--ql-surface-2); }
+    html.ql-theme:not(.dark) .border-slate-200,
+    html.ql-theme:not(.dark) .border-slate-200\/80,
+    html.ql-theme:not(.dark) .border-slate-200\/70,
+    html.ql-theme:not(.dark) .border-slate-300\/70,
+    html.ql-theme:not(.dark) .border-slate-100 { border-color: var(--ql-border); }
+    html.ql-theme:not(.dark) .text-slate-900 { color: var(--ql-text); }
+    html.ql-theme:not(.dark) .text-slate-700,
+    html.ql-theme:not(.dark) .text-slate-600 { color: var(--ql-text-2); }
+    html.ql-theme:not(.dark) .text-slate-500,
+    html.ql-theme:not(.dark) .text-slate-400 { color: var(--ql-text-2); }
+    html.ql-theme:not(.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--ql-border-subtle); }
+
+    html.ql-theme.dark body { background-color: var(--ql-bg); color: var(--ql-text); }
+    html.ql-theme.dark .dark\:bg-slate-950,
+    html.ql-theme.dark .dark\:bg-slate-950\/90,
+    html.ql-theme.dark .dark\:bg-slate-950\/95,
+    html.ql-theme.dark .dark\:bg-slate-950\/80,
+    html.ql-theme.dark .dark\:bg-slate-950\/70,
+    html.ql-theme.dark .dark\:bg-slate-950\/60,
+    html.ql-theme.dark .dark\:bg-slate-950\/50 { background-color: var(--ql-bg); }
+    html.ql-theme.dark .dark\:bg-slate-900,
+    html.ql-theme.dark .dark\:bg-slate-900\/95,
+    html.ql-theme.dark .dark\:bg-slate-900\/90,
+    html.ql-theme.dark .dark\:bg-slate-900\/80,
+    html.ql-theme.dark .dark\:bg-slate-900\/70,
+    html.ql-theme.dark .dark\:bg-slate-900\/60,
+    html.ql-theme.dark .dark\:bg-slate-900\/50 { background-color: var(--ql-surface); }
+    html.ql-theme.dark .dark\:bg-slate-800,
+    html.ql-theme.dark .dark\:bg-slate-800\/80,
+    html.ql-theme.dark .dark\:bg-slate-800\/70,
+    html.ql-theme.dark .dark\:bg-slate-800\/60,
+    html.ql-theme.dark .dark\:bg-slate-800\/50 { background-color: var(--ql-surface-2); }
+    html.ql-theme.dark .dark\:bg-indigo-950\/50,
+    html.ql-theme.dark .dark\:bg-indigo-950\/35,
+    html.ql-theme.dark .dark\:bg-indigo-950\/30,
+    html.ql-theme.dark .dark\:bg-indigo-950\/25,
+    html.ql-theme.dark .dark\:bg-indigo-950\/20,
+    html.ql-theme.dark .dark\:bg-rose-950\/25,
+    html.ql-theme.dark .dark\:bg-amber-950\/35 { background-color: var(--ql-surface-2); }
+    html.ql-theme.dark .dark\:border-slate-800,
+    html.ql-theme.dark .dark\:border-slate-800\/80,
+    html.ql-theme.dark .dark\:border-slate-800\/70,
+    html.ql-theme.dark .dark\:border-slate-700,
+    html.ql-theme.dark .dark\:border-slate-700\/80,
+    html.ql-theme.dark .dark\:border-indigo-900\/60,
+    html.ql-theme.dark .dark\:border-rose-900\/50 { border-color: var(--ql-border); }
+    html.ql-theme.dark .dark\:text-slate-100,
+    html.ql-theme.dark .dark\:text-slate-200 { color: var(--ql-text); }
+    html.ql-theme.dark .dark\:text-slate-300,
+    html.ql-theme.dark .dark\:text-slate-400 { color: var(--ql-text-2); }
+    html.ql-theme.dark .dark\:divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]),
+    html.ql-theme.dark .dark\:divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color: var(--ql-border-subtle); }
+    html.ql-theme.dark .dark\:hover\:bg-slate-800:hover,
+    html.ql-theme.dark .dark\:hover\:bg-slate-800\/50:hover,
+    html.ql-theme.dark .dark\:hover\:bg-slate-700:hover { background-color: var(--ql-surface-hover); }
+    html.ql-theme:not(.dark) .hover\:bg-slate-50:hover,
+    html.ql-theme:not(.dark) .hover\:bg-slate-100:hover,
+    html.ql-theme:not(.dark) .hover\:bg-slate-200:hover { background-color: var(--ql-surface-hover); }
+
+    /* Keep readable text on modals/inputs */
+    html.ql-theme footer {
+      background-color: var(--ql-bg);
+      border-color: var(--ql-border);
+      color: var(--ql-text-2);
+    }
+
+    /* Sticky first column on screener table for mobile horizontal scroll */
+    #screenerTableCard table th:first-child,
+    #screenerTableCard table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: var(--ql-surface);
+      box-shadow: 1px 0 0 var(--ql-border-subtle);
+    }
+    #screenerTableCard table thead th:first-child {
+      z-index: 3;
+      background-color: var(--ql-surface-2);
+    }
+    #screenerTableCard table tbody tr:hover td:first-child {
+      background-color: var(--ql-surface-hover);
+    }
+
+    /* Minimal table hover & desktop hairline underline nav */
+    table tbody tr { transition: background-color 0.12s ease; }
+    .ql-desktop-nav .nav-tab {
+      border-radius: 6px;
+      border-bottom: 2px solid transparent;
+    }
+    .ql-desktop-nav .nav-tab.ql-tab-active {
+      color: var(--ql-text);
+      border-bottom-color: var(--ql-text);
+      border-radius: 6px 6px 0 0;
+      background-color: transparent;
+    }
+
+    /* Scrollbars (standard properties, no transitions) */
+    .scroll-thin, * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--ql-scroll-thumb) transparent;
+    }
+    @supports not (scrollbar-color: auto) {
+      .scroll-thin, * { scrollbar-width: auto; }
+      ::-webkit-scrollbar { width: 7px; height: 7px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: var(--ql-scroll-thumb); border-radius: 9999px; }
+    }
+
+    /* Focus visibility & accessibility */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--ql-focus);
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      .ql-cta, .ql-btn, .ql-eco-active, .ql-hero-dark, .rounded-2xl {
+        border: 1px solid CanvasText;
+      }
+      button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+        outline: 2px solid Highlight;
+      }
+    }
+
+    /* Mobile 375x620 ergonomic touch targets */
+    @media (max-width: 639px) {
+      .nav-tab-mobile,
+      .preset-btn,
+      .scope-btn,
+      .cockpit-tab-btn,
+      #openNewsHubBtn,
+      #openBackupModalBtn,
+      #themeToggleBtn,
+      #toggleAdvancedBtn,
+      #cockpitCollapseBtn,
+      #cockpitFourDimBtn {
+        min-height: 36px;
+      }
+    }
+
     .toast-enter { animation: slideInUp 0.22s ease-out forwards; }
     @keyframes slideInUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-    /* v7.1 Institutional Dual-Theme Quantitative Terminal Polish */
-    body {
-      font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-    html:not(.dark) body {
-      background-color: #f4f6f9;
-      color: #0f172a;
-    }
-    html.dark body {
-      background-color: #050914;
-      color: #e2e8f0;
-    }
-    html:not(.dark) header {
-      background-color: rgba(255, 255, 255, 0.88);
-      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
-    }
-    html.dark header {
-      background-color: rgba(8, 13, 28, 0.86);
-      box-shadow: 0 1px 0 rgba(148, 163, 184, 0.09);
-    }
-    html:not(.dark) .rounded-2xl.shadow-sm {
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-    }
-    html.dark .rounded-2xl.shadow-sm {
-      box-shadow: 0 1px 0 rgba(148, 163, 184, 0.06) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
-    }
-    table tbody tr {
-      transition: background-color 0.12s ease;
-    }
-    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
-      outline: 2px solid rgba(244, 63, 94, 0.55);
-      outline-offset: 1px;
-    }
-    .scroll-thin {
-      scrollbar-width: thin;
     }
   </style>
 </head>
@@ -104,20 +353,20 @@
     <div id="ecoSwitcherBar" class="border-b border-slate-200/70 dark:border-slate-800/70 bg-slate-100/80 dark:bg-slate-900/70">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2">
         <nav aria-label="台股生態系切換" class="flex items-center gap-1.5 min-w-0 overflow-x-auto scroll-thin whitespace-nowrap text-[11px] sm:text-xs">
-          <span aria-current="page" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-semibold shadow-sm shrink-0">📡 盤後選股</span>
+          <span aria-current="page" class="px-2.5 py-1 rounded-md ql-eco-active font-semibold shrink-0">📡 盤後選股</span>
           <a href="https://traderdreamk.github.io/tw-backtest-lab/"
              target="_blank" rel="noopener noreferrer"
-             class="px-2.5 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition shrink-0">
+             class="px-2.5 py-1 rounded-md border border-transparent hover:border-slate-300/70 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition shrink-0">
             🧪 回測實驗室
           </a>
           <a href="https://traderdreamk.github.io/tw-macro-pulse/"
              target="_blank" rel="noopener noreferrer"
-             class="px-2.5 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition shrink-0">
+             class="px-2.5 py-1 rounded-md border border-transparent hover:border-slate-300/70 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition shrink-0">
             🌡️ 動能水溫與輪動
           </a>
           <a href="https://traderdreamk.github.io/tw-fundamental-lab/"
              target="_blank" rel="noopener noreferrer"
-             class="px-2.5 py-0.5 rounded-full border border-slate-300/70 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium transition shrink-0">
+             class="px-2.5 py-1 rounded-md border border-transparent hover:border-slate-300/70 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition shrink-0">
             📊 白話基本面
           </a>
         </nav>
@@ -126,23 +375,23 @@
     </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-amber-500 flex items-center justify-center shadow-sm shrink-0">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <div class="w-9 h-9 ql-cta flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
             <polyline points="16 7 22 7 22 13"></polyline>
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.14</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.0</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ql-btn">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
         </div>
       </div>
 
       <!-- Desktop Tabs (動能短線區 ｜ 存股解套區 獨立分離) -->
-      <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800 whitespace-nowrap">
+      <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 whitespace-nowrap ql-desktop-nav">
         <button type="button" data-tab="screener" class="nav-tab px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all flex items-center gap-1">
           <i data-lucide="flame" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i><span>動能選股</span>
         </button>
@@ -168,18 +417,18 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="openNewsHubBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition-all whitespace-nowrap" title="開啟官方重大訊息＆財經新聞速看">
+        <button type="button" id="openNewsHubBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium ql-btn whitespace-nowrap" title="開啟官方重大訊息＆財經新聞速看">
           <i data-lucide="newspaper" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">重訊新聞</span>
-          <span id="newsHubCountPill" class="hidden px-1 rounded text-[10px] bg-amber-500/25 tabular-nums">0</span>
+          <span id="newsHubCountPill" class="hidden px-1 rounded text-[10px] bg-slate-200/80 dark:bg-slate-700 tabular-nums">0</span>
         </button>
-        <button type="button" id="openBackupModalBtn" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 transition-all whitespace-nowrap" title="全站 12 組本機帳本一鍵備份／還原與跨裝置同步碼">
+        <button type="button" id="openBackupModalBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium ql-btn whitespace-nowrap" title="全站 12 組本機帳本一鍵備份／還原與跨裝置同步碼">
           <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">資料備份</span>
         </button>
-        <label for="fileImportInput" class="cursor-pointer inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700" title="匯入 stocks.json">
+        <label for="fileImportInput" class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] text-xs font-medium ql-btn whitespace-nowrap" title="匯入 stocks.json">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">匯入</span>
         </label>
         <input id="fileImportInput" type="file" accept=".json" class="hidden" />
-        <button type="button" id="themeToggleBtn" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700" aria-label="切換深淺色">
+        <button type="button" id="themeToggleBtn" class="p-2 min-h-[36px] min-w-[36px] inline-flex items-center justify-center ql-btn" aria-label="切換深淺色">
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
           <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
         </button>
@@ -217,10 +466,10 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
     <!-- Mode Banner -->
-    <div id="modeBanner" class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-      <div class="flex items-center gap-2 text-rose-900 dark:text-rose-200">
-        <span id="modeDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-        <span id="modeBannerMsg">目前為<strong>動能＋VIP 分點示範模式</strong>；更新至 GitHub 後將每日自動抓取專屬追蹤分點買賣超（<code class="px-1 py-0.5 rounded bg-rose-100 dark:bg-rose-900/50 font-mono text-xs">data/brokers.json</code>）與全市場行情。</span>
+    <div id="modeBanner" class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+        <span id="modeDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+        <span id="modeBannerMsg">目前為<strong>動能＋VIP 分點示範模式</strong>；更新至 GitHub 後將每日自動抓取專屬追蹤分點買賣超（<code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">data/brokers.json</code>）與全市場行情。</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -246,7 +495,7 @@
       <!-- v6.0 Compact Macro & US Overnight Ticker Strip -->
       <div id="macroMiniStrip" class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/80 px-3 py-2 flex items-center justify-between gap-2 text-[11px] overflow-x-auto shadow-xs">
         <div id="macroMiniItems" class="flex items-center gap-3 whitespace-nowrap tabular-nums"></div>
-        <button type="button" id="jumpMacroWarRoomBtn" class="shrink-0 px-2 py-0.5 rounded-lg font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 whitespace-nowrap">總經戰情室 ↗</button>
+        <button type="button" id="jumpMacroWarRoomBtn" class="shrink-0 px-2.5 py-1 text-[11px] font-medium ql-btn whitespace-nowrap">總經戰情室 ↗</button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
@@ -316,19 +565,19 @@
       </div>
 
       <!-- v7.9: Collapsible Homepage Prop-Desk Cockpit (4 sub-tabs, sessionStorage collapse state) -->
-      <div id="homeCockpitCard" class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-br from-indigo-50/70 via-white to-white dark:from-indigo-950/30 dark:via-slate-900/90 dark:to-slate-900/80 shadow-sm overflow-hidden">
-        <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100/80 dark:border-slate-800/80">
+      <div id="homeCockpitCard" class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-800">
           <div class="flex flex-wrap items-center gap-2 min-w-0">
-            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 shrink-0">
+            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 shrink-0">
               <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
               <span>自營盤後戰情室</span>
             </span>
             <div id="cockpitHeaderSummary" class="flex flex-wrap items-center gap-1.5 text-[11px] min-w-0"></div>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" id="cockpitFourDimBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition-colors whitespace-nowrap" title="自動套用 RS≥80 ＋ 純波段主導 ＋ 真業績助攻 ＋ 排除基本面紅燈">⚡ 一鍵四維嚴選</button>
-            <button type="button" data-open-briefing="1" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 transition-colors whitespace-nowrap" title="開啟 3 分鐘完整戰情彈窗">📋 完整戰情</button>
-            <button type="button" id="cockpitCollapseBtn" aria-expanded="true" aria-controls="homeCockpitBody" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap">
+            <button type="button" id="cockpitFourDimBtn" class="px-3 py-1.5 text-[11px] font-semibold ql-cta whitespace-nowrap" title="自動套用 RS≥80 ＋ 純波段主導 ＋ 真業績助攻 ＋ 排除基本面紅燈">⚡ 一鍵四維嚴選</button>
+            <button type="button" data-open-briefing="1" class="px-2.5 py-1.5 text-[11px] font-medium ql-btn whitespace-nowrap" title="開啟 3 分鐘完整戰情彈窗">📋 完整戰情</button>
+            <button type="button" id="cockpitCollapseBtn" aria-expanded="true" aria-controls="homeCockpitBody" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium ql-btn whitespace-nowrap">
               <span id="cockpitCollapseLabel">收合</span>
               <i data-lucide="chevron-up" id="cockpitCollapseIcon" class="w-3.5 h-3.5 transition-transform"></i>
             </button>
@@ -358,21 +607,21 @@
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-rose-500"></i>
             <h2 class="text-sm font-bold">動能、流動性、三大法人與 VIP 分點篩選</h2>
             <button type="button" id="miniMoodPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-all tabular-nums" title="點擊前往「統計」查看完整大盤情緒儀表板">情緒 --</button>
-            <button type="button" id="openBriefingBtn" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-all whitespace-nowrap" title="盤後 3 分鐘自營室決策戰情摘要（純本機即時彙整）">📋 3分鐘戰情</button>
+            <button type="button" id="openBriefingBtn" class="px-2.5 py-1 text-[11px] font-medium ql-btn whitespace-nowrap" title="盤後 3 分鐘自營室決策戰情摘要（純本機即時彙整）">📋 3分鐘戰情</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" id="toggleAdvancedBtn" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-500 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <i data-lucide="chevron-down" id="advChevron" class="w-3.5 h-3.5 transition-transform"></i><span>收合／展開參數</span>
+            <button type="button" id="toggleAdvancedBtn" aria-expanded="false" aria-controls="advancedFilters" class="text-xs font-medium flex items-center gap-1 px-2.5 py-1.5 ql-btn">
+              <i data-lucide="chevron-down" id="advChevron" class="w-3.5 h-3.5 transition-transform"></i><span id="advToggleLabel">展開進階參數</span>
             </button>
-            <button type="button" id="openSavePresetBtn" class="text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 px-2.5 py-1 rounded-lg border border-indigo-500/30">+ 存成我的策略</button>
-            <button type="button" id="openPaperBatchBtn" class="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1 rounded-lg border border-amber-500/35 flex items-center gap-1" title="將目前濾網篩出的標的整批放入模擬倉，隔日盤後自動驗證勝率">
+            <button type="button" id="openSavePresetBtn" class="text-xs font-medium px-2.5 py-1.5 ql-btn">+ 存成我的策略</button>
+            <button type="button" id="openPaperBatchBtn" class="text-xs font-medium px-2.5 py-1.5 ql-btn flex items-center gap-1" title="將目前濾網篩出的標的整批放入模擬倉，隔日盤後自動驗證勝率">
               <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i><span>模擬買進</span>
             </button>
-            <button type="button" id="resetFiltersBtn" class="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-rose-500 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">重設</button>
-            <button type="button" id="openScrExportModalBtn" class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-lg border border-emerald-500/30 flex items-center gap-1" title="複製或匯出 TradingView / XQ / 三竹代號名單">
+            <button type="button" id="resetFiltersBtn" class="text-xs font-medium px-2.5 py-1.5 ql-btn">重設</button>
+            <button type="button" id="openScrExportModalBtn" class="text-xs font-medium px-2.5 py-1.5 ql-btn flex items-center gap-1" title="複製或匯出 TradingView / XQ / 三竹代號名單">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>匯出代號</span>
             </button>
-            <button type="button" id="exportCsvBtn" class="text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 px-3 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+            <button type="button" id="exportCsvBtn" class="text-xs font-medium px-3 py-1.5 ql-btn flex items-center gap-1">
               <i data-lucide="download" class="w-3.5 h-3.5"></i><span>匯出 CSV</span>
             </button>
           </div>
@@ -413,7 +662,7 @@
           </div>
         </div>
 
-        <div id="advancedFilters" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        <div id="advancedFilters" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
           <div><label for="minChangePct" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">漲跌幅 ≥ (%)</label><input id="minChangePct" type="number" step="0.5" placeholder="例：9.5" class="w-full px-3 py-1.5 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" /></div>
           <div><label for="minVolRatio" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">量比 ≥ (倍)</label><input id="minVolRatio" type="number" step="0.5" min="0" placeholder="例：2.0" class="w-full px-3 py-1.5 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" /></div>
           <div><label for="minVolume" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">成交量 ≥ (張)</label><input id="minVolume" type="number" step="500" min="0" placeholder="例：1500" class="w-full px-3 py-1.5 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" /></div>
@@ -489,7 +738,7 @@
     <!-- ==================== VIEW 2: VIP BROKERS LEADERBOARD ==================== -->
     <section id="view-vipbrokers" class="hidden space-y-5">
       <!-- Multi-Broker Consensus Radar -->
-      <div class="rounded-2xl border border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-slate-900 to-slate-900 text-white p-5 shadow-md space-y-3">
+      <div class="rounded-2xl ql-hero-dark p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
@@ -804,7 +1053,7 @@
       <!-- Sub-view C: Paper Trading & Strategy Filter Verification Lab (v6.5) -->
       <div id="wsub-paper" class="hidden space-y-4">
         <!-- Toolbar & Settings -->
-        <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-white to-white dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900 p-4 shadow-sm space-y-3">
+        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm space-y-3">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 class="text-sm sm:text-base font-bold flex items-center gap-2">
@@ -961,7 +1210,7 @@
     <!-- ==================== VIEW: ETF DIVIDEND & CALCULATOR ==================== -->
     <section id="view-etf" class="hidden space-y-4">
       <!-- Calculator Hero Bar -->
-      <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/40 text-white p-5 shadow-md space-y-4">
+      <div class="rounded-2xl ql-hero-dark p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
@@ -1210,7 +1459,7 @@
     <!-- ==================== VIEW: STOCK DIVIDEND & AVERAGE-DOWN / PORTFOLIO (INDEPENDENT) ==================== -->
     <section id="view-holding" class="hidden space-y-5">
       <!-- Dedicated Family / Long-term Hero Header -->
-      <div class="rounded-2xl border border-sky-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/50 text-white p-5 shadow-md space-y-4">
+      <div class="rounded-2xl ql-hero-dark p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/25 mb-1.5">
@@ -1811,7 +2060,7 @@
 
   <!-- Stock Detail Drawer -->
   <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-end bg-slate-950/60 backdrop-blur-xs">
-    <div class="w-full max-w-2xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-2xl ql-drawer-panel bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
         <div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -2081,7 +2330,7 @@
 
   <!-- v5.0 Global Official MOPS & Finance News Hub Drawer -->
   <div id="newsHubModal" class="fixed inset-0 z-50 hidden items-center justify-end bg-slate-950/60">
-    <div class="w-full max-w-3xl h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-3xl ql-drawer-panel bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
         <div>
           <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
@@ -2174,7 +2423,7 @@
 
   <!-- v5.5: Multi-Format Export / Batch Import / Share URL Modal -->
   <div id="exportListModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-4">
-    <div class="w-full max-w-xl max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-xl ql-modal-panel max-h-[90dvh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
         <div>
           <h3 id="elmTitle" class="text-sm sm:text-base font-bold">匯出／匯入・分享代號名單</h3>
@@ -2245,7 +2494,7 @@
 
   <!-- v5.5: Custom Corporate Group / Theme Editor Modal -->
   <div id="customGroupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-4">
-    <div class="w-full max-w-lg max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-lg ql-modal-panel max-h-[90dvh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
         <h3 id="cgmTitle" class="text-sm sm:text-base font-bold">新增自訂族群／集團</h3>
         <button type="button" id="cgmCloseX" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-200" aria-label="關閉">✕</button>
@@ -2290,7 +2539,7 @@
 
   <!-- v6.5: Paper Trading Buy Modal (Single or Batch Screener) -->
   <div id="paperOrderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-4">
-    <div class="w-full max-w-lg max-h-[90vh] rounded-2xl bg-white dark:bg-slate-900 border border-amber-500/35 shadow-2xl flex flex-col overflow-hidden">
+    <div class="w-full max-w-lg ql-modal-panel max-h-[90dvh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
         <div>
           <h3 id="pomTitle" class="text-sm sm:text-base font-bold flex items-center gap-1.5">
@@ -2421,7 +2670,7 @@
 
   <!-- v7.5: Full-Site 12-Key Backup / Restore & Cross-Device Sync Modal -->
   <div id="backupSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-4">
-    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4 text-xs">
+    <div class="w-full max-w-xl ql-modal-panel max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4 text-xs">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 class="text-sm font-bold flex items-center gap-1.5">
@@ -2533,7 +2782,7 @@
 
   <!-- v7.5: Stock Side-by-Side PK Comparator Modal (2~4 stocks) -->
   <div id="pkCompareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 p-3 sm:p-5">
-    <div class="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+    <div class="w-full max-w-5xl ql-modal-panel max-h-[90dvh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
         <div>
           <h3 class="text-sm sm:text-base font-bold flex items-center gap-1.5">
@@ -2564,8 +2813,8 @@
 
   <!-- v7.6: Post-Market 3-Minute Prop-Desk Briefing Modal (Zero Extra Requests) -->
   <div id="briefingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-3 sm:p-5">
-    <div class="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600/10 via-transparent to-rose-500/10">
+    <div class="w-full max-w-4xl ql-modal-panel max-h-[90dvh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900">
         <div>
           <h3 class="text-sm sm:text-base font-bold flex items-center gap-2 flex-wrap">
             <span>📋 盤後 3 分鐘自營室戰情摘要</span>
@@ -2582,7 +2831,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.14・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v8.0・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -2724,6 +2973,13 @@
       if (vt) state.vipThreshold = Number(vt) || 500;
       const theme = safeReadStorageRaw('tw_v25_theme');
       if (theme === 'light') document.documentElement.classList.remove('dark');
+      syncThemeMetaColor();
+    }
+    function syncThemeMetaColor() {
+      const meta = document.getElementById('themeColorMeta');
+      if (!meta) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      meta.setAttribute('content', isDark ? '#090A0D' : '#F6F5F1');
     }
     function safeWriteStorage(key, val) {
       try {
@@ -3166,7 +3422,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '7.14',
+        version: '8.0',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -5810,10 +6066,13 @@
 
     function loadCockpitCollapsedPref() {
       try {
-        state.cockpitCollapsed = sessionStorage.getItem(COCKPIT_COLLAPSED_SESSION_KEY) === '1';
-      } catch (e) {
-        state.cockpitCollapsed = false;
-      }
+        const saved = sessionStorage.getItem(COCKPIT_COLLAPSED_SESSION_KEY);
+        if (saved === '1' || saved === '0') {
+          state.cockpitCollapsed = saved === '1';
+          return;
+        }
+      } catch (e) {}
+      state.cockpitCollapsed = typeof window !== 'undefined' && window.innerWidth < 640;
     }
 
     function saveCockpitCollapsedPref(collapsed) {
@@ -5964,8 +6223,8 @@
         const on = btn.dataset.cockpitTab === state.cockpitTab;
         btn.setAttribute('aria-selected', on ? 'true' : 'false');
         btn.className = on
-          ? 'cockpit-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all shrink-0 inline-flex items-center gap-1 bg-indigo-600 text-white shadow-sm'
-          : 'cockpit-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shrink-0 inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700';
+          ? 'cockpit-tab-btn px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1 ql-cta'
+          : 'cockpit-tab-btn px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 ql-btn';
       });
 
       if (state.cockpitCollapsed) return;
@@ -6322,8 +6581,8 @@
       document.querySelectorAll('.scope-btn').forEach((btn) => {
         const on = btn.dataset.scope === state.stockScope;
         btn.className = on
-          ? 'scope-btn px-2.5 py-1 rounded-md bg-rose-600 text-white shadow-sm transition-all'
-          : 'scope-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-500 transition-all';
+          ? 'scope-btn px-2.5 py-1 rounded-md ql-cta transition-all'
+          : 'scope-btn px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-all';
       });
     }
 
@@ -6476,8 +6735,8 @@
       document.querySelectorAll('.preset-btn').forEach((btn) => {
         const on = btn.dataset.preset === state.activePreset;
         btn.className = on
-          ? 'preset-btn px-3 py-1.5 rounded-full text-xs font-semibold border border-rose-500 bg-rose-600 text-white shadow-sm transition-all'
-          : 'preset-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-rose-400 transition-all';
+          ? 'preset-btn px-3 py-1.5 text-xs font-semibold ql-cta transition-all'
+          : 'preset-btn px-3 py-1.5 text-xs font-medium ql-btn transition-all';
       });
       renderScreenerLabCertBar();
 
@@ -6995,8 +7254,8 @@
     // ==================== CHARTS ====================
     function renderOverviewCharts() {
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+      const tickColor = isDark ? '#9499A6' : '#6F6D66';
+      const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
       const base = getBaseStocks();
       renderMarketMoodDashboard();
       renderSectorHeatmap(base);
@@ -7578,8 +7837,8 @@
       }
 
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+      const tickColor = isDark ? '#9499A6' : '#6F6D66';
+      const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
       if (state.charts.etfCombo) { state.charts.etfCombo.destroy(); state.charts.etfCombo = null; }
       const canvas = document.getElementById('etfComboChart');
       if (canvas && window.Chart) {
@@ -8314,11 +8573,11 @@
       const fillEl = document.getElementById('hGaugeFill');
       if (nowPrice >= breakevenPrice) {
         fillEl.style.width = '100%';
-        fillEl.className = 'h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-300';
+        fillEl.className = 'h-full rounded-full bg-rose-600 dark:bg-rose-500 transition-all duration-300';
         document.getElementById('hGaugeText').innerHTML = `<span class="tw-up">目前高於成本 +${Math.abs(diffPct).toFixed(2)}%（獲利中）</span>`;
       } else {
         fillEl.style.width = `${ratioPct.toFixed(1)}%`;
-        fillEl.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-300';
+        fillEl.className = 'h-full rounded-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300';
         document.getElementById('hGaugeText').innerHTML = `<span class="tw-down">目前在成本的 ${ratioPct.toFixed(1)}% 位置（距離回本還差 ${fmtNum(breakevenPrice - nowPrice, 2)} 元 / +${needGainPct.toFixed(2)}%）</span>`;
       }
       document.getElementById('hGaugeLegend').innerHTML = `
@@ -8510,8 +8769,8 @@
           nowSeries.push(Number(effBuyPrice.toFixed(2)));
         }
         const isDark = document.documentElement.classList.contains('dark');
-        const tickColor = isDark ? '#94a3b8' : '#475569';
-        const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+        const tickColor = isDark ? '#9499A6' : '#6F6D66';
+        const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
         state.charts.hAvgCurve = new Chart(canvas, {
           type: 'line',
           data: {
@@ -9191,8 +9450,8 @@
       if (state.charts.kChipSub) { try { state.charts.kChipSub.destroy(); } catch {} state.charts.kChipSub = null; }
 
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
+      const tickColor = isDark ? '#9499A6' : '#6F6D66';
+      const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
 
       if (typeof Chart === 'undefined') {
         titleEl.textContent = mode === 'tdcc' ? '近 8 週集保大戶趨勢' : '近 20 日法人／VIP 趨勢';
@@ -9433,9 +9692,9 @@
       if (!isChipSub) subBox.classList.remove('hidden');
 
       const isDark = document.documentElement.classList.contains('dark');
-      const bg = isDark ? '#0f172a' : '#ffffff';
-      const txt = isDark ? '#94a3b8' : '#475569';
-      const grid = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(148,163,184,0.22)';
+      const bg = isDark ? '#111318' : '#FFFFFF';
+      const txt = isDark ? '#9499A6' : '#6F6D66';
+      const grid = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
       const w = Math.max(280, mainBox.clientWidth || 540);
 
       const mainChart = window.LightweightCharts.createChart(mainBox, {
@@ -9461,10 +9720,12 @@
       }
 
       // Taiwan red-up / green-down candlesticks
+      const upCol = isDark ? '#F87171' : '#B91C1C';
+      const dnCol = isDark ? '#4ADE80' : '#15803D';
       const candle = mainChart.addCandlestickSeries({
-        upColor: '#f43f5e', downColor: '#10b981',
-        borderUpColor: '#f43f5e', borderDownColor: '#10b981',
-        wickUpColor: '#f43f5e', wickDownColor: '#10b981'
+        upColor: upCol, downColor: dnCol,
+        borderUpColor: upCol, borderDownColor: dnCol,
+        wickUpColor: upCol, wickDownColor: dnCol
       });
       candle.setData(bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
 
@@ -10025,8 +10286,8 @@
       if (state.charts.ppEquity) { state.charts.ppEquity.destroy(); state.charts.ppEquity = null; }
 
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
+      const tickColor = isDark ? '#9499A6' : '#6F6D66';
+      const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
 
       if (mode === 'strat') {
         const list = sArr.filter((g) => g.t1Cnt > 0).slice(0, 6);
@@ -10558,8 +10819,8 @@
       if (state.charts.macroTrend) { state.charts.macroTrend.destroy(); state.charts.macroTrend = null; }
 
       const isDark = document.documentElement.classList.contains('dark');
-      const tickColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.22)';
+      const tickColor = isDark ? '#9499A6' : '#6F6D66';
+      const gridColor = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
       const metaEl = document.getElementById('macroTrendMeta');
       const noteEl = document.getElementById('macroTrendNote');
       const fmtLbl = (d) => String(d || '').slice(5);
@@ -10577,7 +10838,7 @@
           { type: 'bar', label: '外資(億)', data: slice.map((r) => r.twseForeignYi ?? 0), backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 3, yAxisID: 'y' },
           { type: 'bar', label: '投信(億)', data: slice.map((r) => r.twseTrustYi ?? 0), backgroundColor: 'rgba(56,189,248,0.82)', borderRadius: 3, yAxisID: 'y' },
           { type: 'bar', label: '自營商(億)', data: slice.map((r) => r.twseDealerYi ?? 0), backgroundColor: 'rgba(245,158,11,0.82)', borderRadius: 3, yAxisID: 'y' },
-          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: isDark ? '#e2e8f0' : '#0f172a', borderWidth: 2, pointRadius: 2.5, tension: 0.25, yAxisID: 'y1' }
+          { type: 'line', label: '加權指數', data: slice.map((r) => r.taiex ?? null), borderColor: isDark ? '#F3F2EE' : '#141518', borderWidth: 2, pointRadius: 2.5, tension: 0.25, yAxisID: 'y1' }
         ];
         note = '柱狀為上市三大法人每日買賣超金額（左軸：億元，來源 TWSE BFI82U），折線為加權指數（右軸）。';
       } else if (mode === 'pc') {
@@ -11740,8 +12001,8 @@
         const labels = ['起點', ...rev.map((x) => x.label)];
         const series = [0, ...rev.map((x) => { acc += x.pnl; return Math.round(acc); })];
         const isDark = document.documentElement.classList.contains('dark');
-        const tickC = isDark ? '#94a3b8' : '#475569';
-        const gridC = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.25)';
+        const tickC = isDark ? '#9499A6' : '#6F6D66';
+        const gridC = isDark ? 'rgba(148,153,166,0.12)' : 'rgba(111,109,102,0.16)';
         const lineColor = acc >= 0 ? '#f43f5e' : '#10b981';
         state.charts.tjEquity = new Chart(canvas, {
           type: 'line',
@@ -12706,13 +12967,13 @@
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         const on = btn.dataset.tab === tab;
         btn.className = on
-          ? `nav-tab px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-semibold bg-white dark:bg-slate-800 ${tab === 'holding' ? 'text-sky-600 dark:text-sky-400' : tab === 'etf' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'} shadow-sm transition-all flex items-center gap-1`
-          : 'nav-tab px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-all flex items-center gap-1';
+          ? 'nav-tab ql-tab-active px-2.5 py-1.5 text-xs lg:text-sm font-semibold transition-all flex items-center gap-1'
+          : 'nav-tab px-2.5 py-1.5 text-xs lg:text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-all flex items-center gap-1';
       });
       document.querySelectorAll('.nav-tab-mobile').forEach((btn) => {
         const on = btn.dataset.tab === tab;
         btn.className = on
-          ? 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold text-rose-500 bg-rose-500/10 flex flex-col items-center gap-0.5'
+          ? 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-900 dark:text-slate-100 bg-slate-200/70 dark:bg-slate-800 flex flex-col items-center gap-0.5'
           : 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5';
       });
       if (tab === 'vipbrokers') { renderVipBrokersView(); renderVip5dAndBacktest(); ensureArchiveIndexLoaded(); }
@@ -13122,7 +13383,7 @@
     function bindEvents() {
       document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('backToScreenerBtn').addEventListener('click', () => switchTab('screener'));
-      document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); if (state.activeTab === 'etf') renderEtfComboPanel(); if (state.activeTab === 'holding' && state.hSubTab === 'avg') calcHoldingAvg(); if (state.activeTab === 'watchlist' && state.wSubTab === 'journal') renderJournalView(); if (state.activeTab === 'watchlist' && state.wSubTab === 'paper') renderPaperView(false); if (state.selectedCode) { const cs = state.stocks.find((x) => x.code === state.selectedCode); if (cs) renderDetailKline(cs); } });
+      document.getElementById('themeToggleBtn').addEventListener('click', () => { document.documentElement.classList.toggle('dark'); syncThemeMetaColor(); saveLocalState(); if (state.activeTab === 'overview') renderOverviewCharts(); if (state.activeTab === 'etf') renderEtfComboPanel(); if (state.activeTab === 'holding' && state.hSubTab === 'avg') calcHoldingAvg(); if (state.activeTab === 'watchlist' && state.wSubTab === 'journal') renderJournalView(); if (state.activeTab === 'watchlist' && state.wSubTab === 'paper') renderPaperView(false); if (state.selectedCode) { const cs = state.stocks.find((x) => x.code === state.selectedCode); if (cs) renderDetailKline(cs); } });
       document.getElementById('vipThresholdSelect').value = String(state.vipThreshold);
       document.getElementById('vipThresholdSelect').addEventListener('change', (e) => { state.vipThreshold = Number(e.target.value) || 500; saveLocalState(); renderScreener(); renderVipBrokersView(); if (state.archiveSelectedDate && state.archiveCache[state.archiveSelectedDate]) renderArchiveViewer(state.archiveCache[state.archiveSelectedDate]); if (state.selectedCode) openDetail(state.selectedCode); showToast(`VIP 認定門檻已切換為 ≥ ${state.vipThreshold} 張`); });
       renderScopeButtons();
@@ -13374,7 +13635,16 @@
         if (e.key === 'Escape') closeMultiMenus();
       });
 
-      document.getElementById('toggleAdvancedBtn').addEventListener('click', () => { document.getElementById('advancedFilters').classList.toggle('hidden'); document.getElementById('advChevron').classList.toggle('rotate-180'); });
+      document.getElementById('toggleAdvancedBtn').addEventListener('click', () => {
+        const adv = document.getElementById('advancedFilters');
+        const btn = document.getElementById('toggleAdvancedBtn');
+        const lbl = document.getElementById('advToggleLabel');
+        const chev = document.getElementById('advChevron');
+        const isHidden = adv.classList.toggle('hidden');
+        if (chev) chev.classList.toggle('rotate-180', !isHidden);
+        if (btn) btn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+        if (lbl) lbl.textContent = isHidden ? '展開進階參數' : '收合進階參數';
+      });
       document.getElementById('resetFiltersBtn').addEventListener('click', () => resetFilters(false));
       document.getElementById('emptyResetBtn').addEventListener('click', () => resetFilters(false));
       document.getElementById('exportCsvBtn').addEventListener('click', () => exportCsv(getFilteredStocks(), `tw_vip_momentum_${state.meta.trade_date}.csv`));
