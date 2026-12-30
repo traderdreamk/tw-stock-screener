@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-29（目前上線版本：**v7.12**）  
+> **最後更新**：2026-12-29（目前上線版本：**v7.13**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.12） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；前端 VIP 四軌切分（14 純隔日沖＋5 總公司避險）、2026–2027 休市表同步、10 集團＋25 條動能次題材與 `?sector=` 深連結、四維濾網開關、首頁「⚡ 一鍵四維嚴選」與明日智慧單四維自動防雷（嚴禁任何建議張數） |
+| `index.html` | 單檔完整前端（v7.13） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；v7.13 新增寬幅災難停損（`-15%`/`-20%` 無封頂）智慧單、一鍵 `PIT_Basic` 基礎排雷、4 大高反手毒王專標與 `tw-macro-pulse` v2.2 四階倉位紅綠燈 |
 | `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.12 休市日曆同步） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`（36 日，與 `tw-macro-pulse` 一致）；含季財報週更快取、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（49 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a 2026–2027 休市日曆官方勘誤／27 家 VIP 分點原 `role` 契約保護、v7.12b `stocks.json`／`brokers.json`／`macro.json` 跨站唯讀契約守衛測試 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（57 項） | `node --test tests/test_frontend.mjs`，含 v7.11 四站生態鏈與 `fundamental_api` v2.0、v7.12a 14/5 VIP 四軌／10+25 題材／四維濾網／智慧單防雷、v7.12b UTF-16 同源儲存空間健檢、前 6 大鍵主站／姊妹站分類、安全 180 天瘦身測試與 6 分頁／12 欄／12+1 鍵保護 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（65 項） | `node --test tests/test_frontend.mjs`，含 v7.12b 儲存空間健檢與 180 天瘦身、v7.12c 分點行為微標、v7.13 寬幅災難停損 Tick 對齊／零張數、`PIT_Basic`（含金融豁免）、4 大毒王 ≥5% 判定、`position_guide` 容錯與 XSS 防護，以及 6 分頁／12 欄／12+1 鍵保護 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -203,6 +203,14 @@
   - **① 資料備份 Modal「同源瀏覽器儲存空間健檢」**：掃描同源 `localStorage` 全部鍵並以 UTF-16 byte（`(key.length + value.length) * 2`）計算佔用 KB／`5,120 KB`，呈現總使用率進度條（`>= 70%` 轉琥珀警示色並顯示溫和提醒）與前 6 大佔用鍵（明確徽章區分 `主站`〔`tw_v*`〕vs `姊妹站（唯讀）`〔`tw_lab_*`、`tw_pulse_*`、`tw_fund_*` 或其他〕，絕不提供任何刪除或修改姊妹站鍵之按鈕）。
   - **② 安全封存瘦身（清理 180 天前舊紀錄）**：點擊開啟頁內確認面板（嚴禁 `confirm()`），預覽將清理筆數（僅掃描 `tw_v45_journal` 早於 180 天前舊日記與 `tw_v65_paper` **已平倉且平倉日超過 180 天**之舊紀錄；絕不動未平倉模擬倉、自選、持股成本、自訂群組與任何姊妹站鍵）；若為 `0` 筆顯示友善提示不改動資料，若 `> 0` 確認後**先自動觸發下載完整 JSON 備份檔**，再逐鍵 `try/catch` 寫回並即時刷新配額進度條與帳本統計。
   - **③ 跨站唯讀契約守衛測試與文件收尾**：`tests/test_fetch_twse.py` 補齊 `stocks.json`、`brokers.json`、`macro.json` 核心欄位鍵名契約斷言（守護動能站與基本面站唯讀契約）；`tests/test_frontend.mjs` 補齊 UTF-16 配額、主站／姊妹站分類、180 天安全瘦身與備份優先流程測試；前後端測試總數更新為 Python **49 項**＋Node **57 項**全數通過。
+- **v7.12（v7.12c）**：**VIP 分點動態行為提醒徽章（純前端升級）**：
+  - 於「VIP 分點」分點選擇膠囊與單一分點詳情卡，讀取既已唯讀載入之 `state.labBrokerDna`，動態掛出高反手（`>= 35%`）、波段／外資偏短打（`>= 30%`）與近期正 Alpha（`t5_alpha_pct > 0`）行為微標；前端測試擴充至 **59 項**。
+- **v7.13**：**2027 實證實裝版（純前端升級，零 `data/`／Python／姊妹站異動、零新增 `localStorage` 鍵、維持單排 6 分頁與選股表 12 欄鎖定）**：
+  - **① 明日開盤智慧單新增寬幅災難停損模式（嚴守零建議張數）**：`calcSmartOrderLevels()`、`buildSmartOrderCandidates()` 與 `formatSmartOrderMemo()` 透過 `normalizeSmartStopSpec()` 支援 `-20% 災難停損（推薦・無封頂）`（`pct_20`）與 `-15% 災難停損（無封頂）`（`pct_15`），按台股 6 階 Tick 對齊（無 `atr14` 時仍可計算停損價），並將停利說明標示為「時間出場 `T+20～T+60`、不設 `+15%` 封頂」；複製備忘同步支援新模式且嚴格不含任何建議張數／股數。
+  - **② 選股器新增一鍵 `✅ 基礎獲利營收（PIT_Basic）` 開關**：新增純函式 `passesPitBasic(s, fundEntry)`（100% 支援離線 `stocks.json` 並結合 `state.fundData`），檢查月營收正成長、TTM 獲利為正與非金融本業營益為正（豁免金融／金控／保險／證券類股）；加入四維閘門膠囊與型態選單，不破壞既有 `🔥 真業績助攻` 與 `⚡ 一鍵四維嚴選`。
+  - **③ 4 大高反手毒王（`>= 5%` 無外資）專標與禁空鎖死警語**：定義 `TOP4_DT_TOXIC_BROKERS`（`凱基-城中`、`統一-城中`、`群益金鼎-大安`、`凱基-站前`）；VIP 分點膠囊與詳情卡升級為 `☠️高反手 {pct}%`（離線仍標示 4 大毒王）、`⚠️近期偏短打 {pct}%` 與 `⭐近期正Alpha`；新增 `calcTop4ToxicDumpRisk(s)`，當漲停或大漲 `>=5%` 且 4 大毒王合計買超佔當日成交量 `>=5%` 且無 8 家波段外資同買時，於 VIP 合買雷達與個股詳情抽屜亮出 `☠️ 4大毒王倒貨高危（開高0~5%慎防倒貨｜≥+5%禁空防鎖死）`（全程 XSS 跳脫）。
+  - **④ 首頁戰情室與盤後簡報串接 `tw-macro-pulse` v2.2 四階倉位紅綠燈**：`normalizePulseApi()` 向下相容補收 `position_guide`（含 `tier`、`label`、`pct_label`、`max_slots`、`reason`、`capitulation_override`、`override_note`；舊版 API 靜默不渲染）；透過 `buildPositionGuideStripHtml()` 於 `buildPulseSummaryHtml()` 與首頁戰情室標題摘要列顯示「🚦 建議倉位：`{pct_label}`（最多 `{max_slots}` 檔）」。
+  - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（前端測試擴充至 **65 項**，後端維持 **49 項**）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
