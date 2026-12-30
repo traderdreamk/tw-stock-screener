@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v7.13｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <title>台股智選 TW-Screener v7.14｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="theme-color" content="#020617" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -134,7 +134,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.13</h1>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">台股智選 v7.14</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -2582,7 +2582,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v7.13・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v7.14・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -3166,7 +3166,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '7.13',
+        version: '7.14',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -3638,9 +3638,15 @@
       { value: 'rs_leader', group: '均線／動能型態', label: '強勢領漲股（RS ≥ 85）', shortLabel: 'RS≥85' },
       { value: 'above_ma5', group: '均線／動能型態', label: '站上 5 日線', shortLabel: '站上5MA' },
       { value: 'above_ma20', group: '均線／動能型態', label: '站上 20 日線（月線）', shortLabel: '站上20MA' },
+      { value: 'above_ma60', group: '均線／動能型態', label: '站上季線（60MA）', shortLabel: '站上60MA' },
       { value: 'ma_bull', group: '均線／動能型態', label: '多頭排列（5>10>20）', shortLabel: '多頭排列' },
+      { value: 'ma_bull_4', group: '均線／動能型態', label: '四線多頭排列（5>10>20>60）', shortLabel: '四線多排' },
+      { value: 'new_high_20', group: '均線／動能型態', label: '創 20 日收盤新高', shortLabel: '創20日高' },
+      { value: 'vol_surge_15', group: '均線／動能型態', label: '帶量攻擊（量比 ≥ 1.5x）', shortLabel: '帶量≥1.5x' },
+      { value: 'macd_gold', group: '均線／動能型態', label: 'MACD 綠轉紅金叉（翻紅第1天）', shortLabel: '✨MACD綠轉紅' },
+      { value: 'macd_gold_above0', group: '均線／動能型態', label: 'MACD 零軸上金叉（主升再起）', shortLabel: '✨MACD零軸上金叉' },
       { value: 'bb_squeeze', group: '均線／動能型態', label: '布林帶寬壓縮（≤ 12%）', shortLabel: '布林壓縮' },
-      { value: 'kd_gold_low', group: '均線／動能型態', label: '低檔 KD 金叉（K<35）', shortLabel: '低檔KD金叉' },
+      { value: 'kd_gold_low', group: '均線／動能型態', label: '低檔 KD 真金叉（今日K穿D且K<35）', shortLabel: '低檔KD真金叉' },
       { value: 'bias_safe', group: '均線／動能型態', label: '未過度追高（乖離 ≤ 12%）', shortLabel: '乖離≤12%' },
       { value: 'first_limit', group: '均線／動能型態', label: '首根漲停', shortLabel: '首根漲停' },
       { value: 'jin_bao_yin', group: '均線／動能型態', label: '金包銀訊號', shortLabel: '金包銀' },
@@ -3860,9 +3866,24 @@
       if (cond === 'rs_leader') return isRsLeader(s, 85);
       if (cond === 'above_ma5') return Boolean(s.aboveMa5);
       if (cond === 'above_ma20') return Boolean(s.aboveMa20 === true || (Number(s.ma20) > 0 && Number(s.close) >= Number(s.ma20)));
+      if (cond === 'above_ma60') return Number(s.ma60) > 0 && Number(s.close) > Number(s.ma60);
       if (cond === 'ma_bull') return s.maAlign === 'bull';
+      if (cond === 'ma_bull_4') return Number(s.ma60) > 0 && Number(s.ma5) > Number(s.ma10) && Number(s.ma10) > Number(s.ma20) && Number(s.ma20) > Number(s.ma60);
+      if (cond === 'new_high_20') return s.isNewHigh20 === true;
+      if (cond === 'vol_surge_15') return Number(s.volRatioDays) >= 3 && Number(s.volRatio) >= 1.5;
+      if (cond === 'macd_gold') return s.macdPrevOsc != null && s.macdOsc != null && Number(s.macdPrevOsc) <= 0 && Number(s.macdOsc) > 0;
+      if (cond === 'macd_gold_above0') return s.macdPrevOsc != null && s.macdOsc != null && s.macdDif != null && Number(s.macdPrevOsc) <= 0 && Number(s.macdOsc) > 0 && Number(s.macdDif) > 0;
       if (cond === 'bb_squeeze') return s.bbWidthPct != null && Number(s.bbWidthPct) <= 12;
-      if (cond === 'kd_gold_low') return s.k9 != null && s.d9 != null && Number(s.k9) < 35 && Number(s.k9) > Number(s.d9);
+      if (cond === 'kd_gold_low') {
+        if (s.k9 == null || s.d9 == null) return false;
+        const k = Number(s.k9), d = Number(s.d9);
+        if (!Number.isFinite(k) || !Number.isFinite(d) || !(k < 35 && k > d)) return false;
+        if (s.prevK9 != null && s.prevD9 != null) {
+          const pk = Number(s.prevK9), pd = Number(s.prevD9);
+          if (Number.isFinite(pk) && Number.isFinite(pd)) return pk <= pd;
+        }
+        return true;
+      }
       if (cond === 'bias_safe') return s.distMa20Pct != null && Number(s.distMa20Pct) <= 12;
       if (cond === 'first_limit') return Boolean(s.isFirstLimitUp || (isStockLimitUp(s) && (s.limitUpStreak || 1) <= 1));
       if (cond === 'jin_bao_yin') return Boolean(s.isJinBaoYin);
@@ -6797,6 +6818,25 @@
       }).join('');
     }
 
+    // v7.14: Compact MACD gold cross & 20/60-day new-high badges for detail drawer
+    function buildDetailTechBadgesHtml(s) {
+      if (!s || typeof s !== 'object') return '';
+      const out = [];
+      if (s.macdPrevOsc != null && s.macdOsc != null && s.macdDif != null
+          && Number(s.macdPrevOsc) <= 0 && Number(s.macdOsc) > 0 && Number(s.macdDif) > 0) {
+        out.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/35">${escHtml('✨ MACD零軸上金叉')}</span>`);
+      } else if (s.macdPrevOsc != null && s.macdOsc != null
+          && Number(s.macdPrevOsc) <= 0 && Number(s.macdOsc) > 0) {
+        out.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/35">${escHtml('✨ MACD綠轉紅')}</span>`);
+      }
+      if (s.isNewHigh60 === true) {
+        out.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35">${escHtml('🏔️ 創60日高')}</span>`);
+      } else if (s.isNewHigh20 === true) {
+        out.push(`<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35">${escHtml('🏔️ 創20日高')}</span>`);
+      }
+      return out.join('');
+    }
+
     function openDetail(code) {
       const s = state.stocks.find((x) => x.code === code);
       if (!s) { showToast(`目前清單找不到代號 ${code}`, 'error'); return; }
@@ -6805,7 +6845,7 @@
       document.getElementById('dCode').textContent = s.code;
       document.getElementById('dMarket').textContent = s.market === 'TPEx' ? '上櫃 TPEx' : '上市 TWSE';
       document.getElementById('dSector').textContent = s.sector || '未分類';
-      document.getElementById('dSignalBadges').innerHTML = buildSignalHtml(s);
+      document.getElementById('dSignalBadges').innerHTML = buildSignalHtml(s) + buildDetailTechBadgesHtml(s);
       document.getElementById('dName').textContent = s.name;
 
       const closeEl = document.getElementById('dClose');

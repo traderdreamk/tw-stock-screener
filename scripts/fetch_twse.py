@@ -2292,17 +2292,59 @@ def _compute_rsi14(closes: list[float]) -> float:
     return round(100.0 - (100.0 / (1.0 + rs)), 1)
 
 
-def _compute_kd9(highs: list[float], lows: list[float], closes: list[float]) -> tuple[float, float]:
-    if len(closes) < 9:
-        return 0.0, 0.0
+def _compute_kd9_with_prev(
+    highs: list[float], lows: list[float], closes: list[float]
+) -> tuple[float, float, float | None, float | None]:
+    """計算 KD(9,3,3) 與前一日 (prevK9, prevD9)；不足 9 根回 (0,0,None,None)，滿 10 根才回傳昨日值。"""
+    n = len(closes)
+    if n < 9:
+        return 0.0, 0.0, None, None
     k, d = 50.0, 50.0
-    for i in range(8, len(closes)):
+    prev_k: float | None = None
+    prev_d: float | None = None
+    for i in range(8, n):
+        if i == n - 1 and n >= 10:
+            prev_k, prev_d = round(k, 1), round(d, 1)
         hh = max(highs[i - 8 : i + 1])
         ll = min(lows[i - 8 : i + 1])
         rsv = ((closes[i] - ll) / (hh - ll) * 100.0) if hh > ll else 50.0
         k = (2.0 / 3.0) * k + (1.0 / 3.0) * rsv
         d = (2.0 / 3.0) * d + (1.0 / 3.0) * k
-    return round(k, 1), round(d, 1)
+    return round(k, 1), round(d, 1), prev_k, prev_d
+
+
+def _compute_kd9(highs: list[float], lows: list[float], closes: list[float]) -> tuple[float, float]:
+    k9, d9, _, _ = _compute_kd9_with_prev(highs, lows, closes)
+    return k9, d9
+
+
+def _ema_vals(vals: list[float], period: int) -> list[float]:
+    """與前端 calcEmaVals() 完全對齊之 EMA 計算（首筆以 vals[0] 初始化）。"""
+    out: list[float] = []
+    if not vals:
+        return out
+    mult = 2.0 / (period + 1.0)
+    prev = float(vals[0])
+    for i, raw in enumerate(vals):
+        v = float(raw)
+        prev = v if i == 0 else (v - prev) * mult + prev
+        out.append(prev)
+    return out
+
+
+def _compute_macd(closes: list[float]) -> tuple[float | None, float | None, float | None, float | None]:
+    """標準 MACD(12, 26, 9)（對齊前端 calcMacdSeries）；不足 35 根 K 線回傳 (None, None, None, None)。"""
+    if len(closes) < 35:
+        return None, None, None, None
+    ema12 = _ema_vals(closes, 12)
+    ema26 = _ema_vals(closes, 26)
+    dif_vals = [ema12[i] - ema26[i] for i in range(len(closes))]
+    dem_vals = _ema_vals(dif_vals, 9)
+    dif_now = dif_vals[-1]
+    dem_now = dem_vals[-1]
+    osc_now = dif_now - dem_now
+    osc_prev = dif_vals[-2] - dem_vals[-2]
+    return round(dif_now, 3), round(dem_now, 3), round(osc_now, 3), round(osc_prev, 3)
 
 
 def _compute_atr14(highs: list[float], lows: list[float], closes: list[float]) -> tuple[float | None, float | None]:
@@ -2455,8 +2497,16 @@ def update_history_and_compute_momentum(
         s["isJinBaoYin"] = jin_bao_yin
 
         s["rsi14"] = _compute_rsi14(closes)
-        k9, d9 = _compute_kd9(highs, lows, closes)
+        k9, d9, prev_k9, prev_d9 = _compute_kd9_with_prev(highs, lows, closes)
         s["k9"], s["d9"] = k9, d9
+        s["prevK9"], s["prevD9"] = prev_k9, prev_d9
+        macd_dif, macd_dem, macd_osc, macd_prev_osc = _compute_macd(closes)
+        s["macdDif"] = macd_dif
+        s["macdDem"] = macd_dem
+        s["macdOsc"] = macd_osc
+        s["macdPrevOsc"] = macd_prev_osc
+        s["isNewHigh20"] = bool(len(closes) >= 20 and closes[-1] > 0 and closes[-1] > max(closes[-20:-1]))
+        s["isNewHigh60"] = bool(len(closes) >= 60 and closes[-1] > 0 and closes[-1] > max(closes[-60:-1]))
         atr14, atr_pct = _compute_atr14(highs, lows, closes)
         s["atr14"] = atr14
         s["atrPct"] = atr_pct
