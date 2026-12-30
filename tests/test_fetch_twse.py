@@ -1347,5 +1347,95 @@ class TestV712bCrossSiteReadOnlyContracts(unittest.TestCase):
                             "macro.json missing core market keys")
 
 
+class TestV714MacdKdAndNewHigh(unittest.TestCase):
+    """v7.14: 標準 MACD(12,26,9)、昨日 KD9 與 20/60 日創高旗標（純本地運算零額外請求）"""
+
+    def test_compute_macd_requires_min_35_bars(self):
+        closes_34 = [100.0 + i * 0.5 for i in range(34)]
+        self.assertEqual(ft._compute_macd(closes_34), (None, None, None, None))
+        dif, dem, osc, prev_osc = ft._compute_macd(closes_34 + [117.0])
+        for v in (dif, dem, osc, prev_osc):
+            self.assertIsNotNone(v)
+        self.assertAlmostEqual(osc, round(dif - dem, 3), places=2)
+
+    def test_compute_macd_gold_cross_and_above_zero_alignment(self):
+        # 構造先緩漲（維持零軸上）、回檔（轉綠柱）、再急拉（綠轉紅且 DIF > 0）
+        closes = [100.0 + i * 0.6 for i in range(30)]
+        closes += [118.0 - i * 0.9 for i in range(12)]
+        # 找翻紅第 1 天
+        found_gold_above0 = False
+        found_any_gold = False
+        for step in range(1, 15):
+            closes.append(closes[-1] + 2.2)
+            dif, dem, osc, prev_osc = ft._compute_macd(closes)
+            self.assertIsNotNone(osc)
+            self.assertIsNotNone(prev_osc)
+            if prev_osc <= 0 and osc > 0:
+                found_any_gold = True
+                if dif > 0:
+                    found_gold_above0 = True
+                # 驗證與前端 calcMacdSeries 相同的 EMA 公式與精度（3 位小數）
+                ema12 = ft._ema_vals(closes, 12)
+                ema26 = ft._ema_vals(closes, 26)
+                dif_vals = [ema12[i] - ema26[i] for i in range(len(closes))]
+                dem_vals = ft._ema_vals(dif_vals, 9)
+                self.assertEqual(dif, round(dif_vals[-1], 3))
+                self.assertEqual(dem, round(dem_vals[-1], 3))
+                self.assertEqual(osc, round(dif_vals[-1] - dem_vals[-1], 3))
+                self.assertEqual(prev_osc, round(dif_vals[-2] - dem_vals[-2], 3))
+                break
+        self.assertTrue(found_any_gold, "Expected MACD green-to-red gold cross on rebound")
+        self.assertTrue(found_gold_above0, "Expected MACD gold cross above zero axis")
+
+    def test_compute_kd9_with_prev_precision_and_backward_compat(self):
+        # 僅 9 根：當日 k9/d9 有效，但無昨日值 -> (None, None)
+        h9 = [105.0 + i for i in range(9)]
+        l9 = [95.0 + i for i in range(9)]
+        c9 = [100.0 + i for i in range(9)]
+        k9, d9, pk9, pd9 = ft._compute_kd9_with_prev(h9, l9, c9)
+        self.assertGreater(k9, 0.0)
+        self.assertIsNone(pk9)
+        self.assertIsNone(pd9)
+        self.assertEqual(ft._compute_kd9(h9, l9, c9), (k9, d9))
+
+        # 滿 10 根：prevK9/prevD9 精準等於前 9 根之 k9/d9
+        h10 = h9 + [120.0]
+        l10 = l9 + [108.0]
+        c10 = c9 + [118.0]
+        k10, d10, pk10, pd10 = ft._compute_kd9_with_prev(h10, l10, c10)
+        self.assertEqual(pk10, k9)
+        self.assertEqual(pd10, d9)
+        self.assertGreater(k10, pk10)
+        self.assertEqual(ft._compute_kd9(h10, l10, c10), (k10, d10))
+
+    def test_is_new_high_20_and_60_strict_breakout_and_flat_not_triggered(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            base_dates = [(datetime(2026, 9, 1) + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(60)]
+            # 前 59 天最高收盤 = 120.0
+            series_rows = []
+            for idx, _dt in enumerate(base_dates[:-1]):
+                c = 120.0 if idx == 45 else 100.0 + (idx % 10)
+                series_rows.append([idx, c, c + 1.0, c - 1.0, c, 1000, 0.0, 0])
+            (d / "history.json").write_text(
+                json.dumps({"v": 2, "dates": base_dates[:-1], "series": {"2330": series_rows}}),
+                encoding="utf-8",
+            )
+            # 平盤等於前高 120.0 -> 嚴格大於才算創高，因此不可誤觸！
+            flat_row = [{"code": "2330", "name": "台積電", "market": "TWSE", "open": 120.0, "high": 121.0, "low": 119.0, "close": 120.0, "change": 0.0, "changePct": 0.0, "volume": 1200}]
+            ft.update_history_and_compute_momentum(base_dates[-1], flat_row, {}, d)
+            self.assertFalse(flat_row[0]["isNewHigh20"])
+            self.assertFalse(flat_row[0]["isNewHigh60"])
+
+            # 嚴格突破 120.0 -> 121.0，同時觸發 20 日與 60 日新高（且含 MACD/prevKD 欄位）
+            brk_row = [{"code": "2330", "name": "台積電", "market": "TWSE", "open": 120.0, "high": 122.0, "low": 119.5, "close": 121.0, "change": 1.0, "changePct": 0.83, "volume": 1500}]
+            ft.update_history_and_compute_momentum(base_dates[-1], brk_row, {}, d)
+            self.assertTrue(brk_row[0]["isNewHigh20"])
+            self.assertTrue(brk_row[0]["isNewHigh60"])
+            for key in ("macdDif", "macdDem", "macdOsc", "macdPrevOsc", "prevK9", "prevD9"):
+                self.assertIn(key, brk_row[0])
+                self.assertIsNotNone(brk_row[0][key])
+
+
 if __name__ == "__main__":
     unittest.main()

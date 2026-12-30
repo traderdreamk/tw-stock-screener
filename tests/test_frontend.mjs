@@ -234,6 +234,7 @@ function buildSandbox(initialState = {}) {
     ['function', 'normalizePulseApi'],
     ['function', 'lookupPulseDumpRisk'],
     ['function', 'buildPositionGuideStripHtml'],
+    ['function', 'buildDetailTechBadgesHtml'],
     ['function', 'buildPulseSummaryHtml'],
     ['function', 'parseDeepLinkParams'],
     ['function', 'resolveDeepLinkAction'],
@@ -701,12 +702,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.13 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.13[^<]*<\/title>/.test(HTML), 'Missing v7.13 in <title>');
+  // Version v7.14 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v7\.14[^<]*<\/title>/.test(HTML), 'Missing v7.14 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.13[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.13 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.13[\s\S]*<\/footer>/.test(HTML), 'Missing v7.13 in <footer>');
+  assert.ok(/<h1[\s\S]*?v7\.14[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.14 in <h1>');
+  assert.ok(/<footer[\s\S]*v7\.14[\s\S]*<\/footer>/.test(HTML), 'Missing v7.14 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1113,7 +1114,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.13');
+  assert.equal(bPayload.version, '7.14');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1787,11 +1788,11 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v7.13 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.13, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v7\.13[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.13 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v7\.13<\/h1>/.test(HTML), 'Expected 台股智選 v7.13 in <h1>');
+test('v7.11/v7.14 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.14, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v7\.14[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.14 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v7\.14<\/h1>/.test(HTML), 'Expected 台股智選 v7.14 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v7.13') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.13 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v7.14') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.14 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -2642,7 +2643,7 @@ test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and
 
 test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
   const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
-  assert.ok(manifest.name.includes('v7.13'), `Expected v7.13 in manifest.json name, got ${manifest.name}`);
+  assert.ok(manifest.name.includes('v7.14'), `Expected v7.14 in manifest.json name, got ${manifest.name}`);
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
@@ -2653,4 +2654,90 @@ test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, z
   assert.ok(SCRIPT_SRC.includes('data-atr-mult="pct_15"'));
   assert.ok(SCRIPT_SRC.includes("val: 'pit_basic'"));
   assert.ok(SCRIPT_SRC.includes('calcTop4ToxicDumpRisk'));
+});
+
+// ==================== 20. v7.14 MACD GOLD CROSS & TECHNICAL FILTERS ====================
+test('v7.14 macd_gold and macd_gold_above0 match day-1 green-to-red flips and degrade safely on missing fields', () => {
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.15, macdOsc: 0.08, macdDif: -0.4 }, 'macd_gold'), true);
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: 0.0, macdOsc: 0.01, macdDif: 0.2 }, 'macd_gold'), true);
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: 0.05, macdOsc: 0.2, macdDif: 0.5 }, 'macd_gold'), false); // Day 2 red bar
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.2, macdOsc: -0.05, macdDif: -0.3 }, 'macd_gold'), false); // Still green
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: null, macdOsc: 0.1 }, 'macd_gold'), false); // Legacy stocks.json
+
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.1, macdOsc: 0.12, macdDif: 0.35 }, 'macd_gold_above0'), true);
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.1, macdOsc: 0.12, macdDif: 0.0 }, 'macd_gold_above0'), false);
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.1, macdOsc: 0.12, macdDif: -0.05 }, 'macd_gold_above0'), false);
+  assert.equal(fn.matchesPatternCondition({ macdPrevOsc: -0.1, macdOsc: 0.12, macdDif: null }, 'macd_gold_above0'), false);
+});
+
+test('v7.14 kd_gold_low checks true day-1 low cross with prevK9/prevD9 and falls back gracefully on legacy data', () => {
+  // True cross: yesterday K<=D, today K>D and K<35
+  assert.equal(fn.matchesPatternCondition({ prevK9: 20, prevD9: 25, k9: 28, d9: 26 }, 'kd_gold_low'), true);
+  assert.equal(fn.matchesPatternCondition({ prevK9: 25, prevD9: 25, k9: 30, d9: 27 }, 'kd_gold_low'), true);
+  // Yesterday already K>D, today still K>D -> must NOT trigger false positive
+  assert.equal(fn.matchesPatternCondition({ prevK9: 26, prevD9: 24, k9: 32, d9: 27 }, 'kd_gold_low'), false);
+  // Overheated K>=35 -> false
+  assert.equal(fn.matchesPatternCondition({ prevK9: 30, prevD9: 32, k9: 36, d9: 34 }, 'kd_gold_low'), false);
+  // Legacy fallback (missing prevK9/prevD9)
+  assert.equal(fn.matchesPatternCondition({ k9: 28, d9: 24 }, 'kd_gold_low'), true);
+  assert.equal(fn.matchesPatternCondition({ k9: 40, d9: 30 }, 'kd_gold_low'), false);
+  assert.equal(fn.matchesPatternCondition({ k9: null, d9: 20 }, 'kd_gold_low'), false);
+});
+
+test('v7.14 above_ma60 and ma_bull_4 enforce strict season-line and 4-MA alignment rules', () => {
+  assert.equal(fn.matchesPatternCondition({ close: 105, ma60: 100 }, 'above_ma60'), true);
+  assert.equal(fn.matchesPatternCondition({ close: 100, ma60: 100 }, 'above_ma60'), false);
+  assert.equal(fn.matchesPatternCondition({ close: 105, ma60: 0 }, 'above_ma60'), false);
+  assert.equal(fn.matchesPatternCondition({ close: 105, ma60: null }, 'above_ma60'), false);
+
+  assert.equal(fn.matchesPatternCondition({ ma5: 110, ma10: 105, ma20: 100, ma60: 95 }, 'ma_bull_4'), true);
+  assert.equal(fn.matchesPatternCondition({ ma5: 110, ma10: 105, ma20: 100, ma60: 100 }, 'ma_bull_4'), false);
+  assert.equal(fn.matchesPatternCondition({ ma5: 110, ma10: 105, ma20: 100, ma60: 0 }, 'ma_bull_4'), false);
+  assert.equal(fn.matchesPatternCondition({ ma5: null, ma10: 105, ma20: 100, ma60: 95 }, 'ma_bull_4'), false);
+});
+
+test('v7.14 new_high_20 and vol_surge_15 filter strictly and tolerate missing fields', () => {
+  assert.equal(fn.matchesPatternCondition({ isNewHigh20: true }, 'new_high_20'), true);
+  assert.equal(fn.matchesPatternCondition({ isNewHigh20: false }, 'new_high_20'), false);
+  assert.equal(fn.matchesPatternCondition({}, 'new_high_20'), false);
+
+  assert.equal(fn.matchesPatternCondition({ volRatioDays: 5, volRatio: 1.5 }, 'vol_surge_15'), true);
+  assert.equal(fn.matchesPatternCondition({ volRatioDays: 3, volRatio: 2.3 }, 'vol_surge_15'), true);
+  assert.equal(fn.matchesPatternCondition({ volRatioDays: 2, volRatio: 3.0 }, 'vol_surge_15'), false); // Insufficient history
+  assert.equal(fn.matchesPatternCondition({ volRatioDays: 5, volRatio: 1.49 }, 'vol_surge_15'), false);
+  assert.equal(fn.matchesPatternCondition({}, 'vol_surge_15'), false);
+});
+
+test('v7.14 buildDetailTechBadgesHtml prioritizes zero-axis MACD and 60-day new high cleanly', () => {
+  const bBothHigh = fn.buildDetailTechBadgesHtml({
+    macdPrevOsc: -0.2, macdOsc: 0.1, macdDif: 0.5, isNewHigh20: true, isNewHigh60: true,
+  });
+  assert.ok(bBothHigh.includes('✨ MACD零軸上金叉'));
+  assert.equal(bBothHigh.includes('✨ MACD綠轉紅'), false);
+  assert.ok(bBothHigh.includes('🏔️ 創60日高'));
+  assert.equal(bBothHigh.includes('🏔️ 創20日高'), false);
+
+  const bBelow0And20 = fn.buildDetailTechBadgesHtml({
+    macdPrevOsc: -0.2, macdOsc: 0.1, macdDif: -0.1, isNewHigh20: true, isNewHigh60: false,
+  });
+  assert.ok(bBelow0And20.includes('✨ MACD綠轉紅'));
+  assert.ok(bBelow0And20.includes('🏔️ 創20日高'));
+
+  assert.equal(fn.buildDetailTechBadgesHtml({}), '');
+  assert.equal(fn.buildDetailTechBadgesHtml(null), '');
+});
+
+test('v7.14 pattern filter options and red-line invariants (6 tabs, 12 cols, 12+1 keys)', () => {
+  const vals = new Set([...fn.PATTERN_FILTER_OPTIONS.map((o) => o.value)]);
+  for (const v of ['macd_gold', 'macd_gold_above0', 'kd_gold_low', 'above_ma60', 'ma_bull_4', 'new_high_20', 'vol_surge_15']) {
+    assert.ok(vals.has(v), `Missing pattern option ${v}`);
+  }
+  const kdOpt = fn.PATTERN_FILTER_OPTIONS.find((o) => o.value === 'kd_gold_low');
+  assert.equal(kdOpt.label, '低檔 KD 真金叉（今日K穿D且K<35）');
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
 });

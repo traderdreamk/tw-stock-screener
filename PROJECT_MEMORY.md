@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-29（目前上線版本：**v7.13**）  
+> **最後更新**：2026-12-30（目前上線版本：**v7.14**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v7.13） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；v7.13 新增寬幅災難停損（`-15%`/`-20%` 無封頂）智慧單、一鍵 `PIT_Basic` 基礎排雷、4 大高反手毒王專標與 `tw-macro-pulse` v2.2 四階倉位紅綠燈 |
-| `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.12 休市日曆同步） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`（36 日，與 `tw-macro-pulse` 一致）；含季財報週更快取、全市場當沖、借券時間閘門、期交所十大特定法人期貨、90 日 `macro.json` 與全市場普通股 RS Rating (1–99) |
+| `index.html` | 單檔完整前端（v7.14） | 維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；四站生態鏈唯讀對齊（`tw-backtest-lab`／`tw-macro-pulse`／`tw-fundamental-lab`）；v7.14 新增 `MACD` 綠轉紅／零軸上金叉、`KD` 真金叉、季線／四線多排、創 20 日高、帶量攻擊與抽屜技術徽章（舊資料缺失時優雅降級） |
+| `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.14 技術指標補齊） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`；v7.14 零額外請求補齊 `macdDif`/`macdDem`/`macdOsc`/`macdPrevOsc`（對齊前端 `calcMacdSeries`）、`prevK9`/`prevD9` 與 `isNewHigh20`/`isNewHigh60` |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
-| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（49 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a 2026–2027 休市日曆官方勘誤／27 家 VIP 分點原 `role` 契約保護、v7.12b `stocks.json`／`brokers.json`／`macro.json` 跨站唯讀契約守衛測試 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（65 項） | `node --test tests/test_frontend.mjs`，含 v7.12b 儲存空間健檢與 180 天瘦身、v7.12c 分點行為微標、v7.13 寬幅災難停損 Tick 對齊／零張數、`PIT_Basic`（含金融豁免）、4 大毒王 ≥5% 判定、`position_guide` 容錯與 XSS 防護，以及 6 分頁／12 欄／12+1 鍵保護 |
+| `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（53 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a/b 契約守衛與 v7.14 `_compute_macd`、`_compute_kd9_with_prev`、`isNewHigh20/60` 單元測試 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（71 項） | `node --test tests/test_frontend.mjs`，含 v7.13 實證功能與 v7.14 `macd_gold`／`macd_gold_above0`／`kd_gold_low` 真金叉／`above_ma60`／`ma_bull_4`／`new_high_20`／`vol_surge_15` 與詳情徽章測試 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -211,6 +211,11 @@
   - **③ 4 大高反手毒王（`>= 5%` 無外資）專標與禁空鎖死警語**：定義 `TOP4_DT_TOXIC_BROKERS`（`凱基-城中`、`統一-城中`、`群益金鼎-大安`、`凱基-站前`）；VIP 分點膠囊與詳情卡升級為 `☠️高反手 {pct}%`（離線仍標示 4 大毒王）、`⚠️近期偏短打 {pct}%` 與 `⭐近期正Alpha`；新增 `calcTop4ToxicDumpRisk(s)`，當漲停或大漲 `>=5%` 且 4 大毒王合計買超佔當日成交量 `>=5%` 且無 8 家波段外資同買時，於 VIP 合買雷達與個股詳情抽屜亮出 `☠️ 4大毒王倒貨高危（開高0~5%慎防倒貨｜≥+5%禁空防鎖死）`（全程 XSS 跳脫）。
   - **④ 首頁戰情室與盤後簡報串接 `tw-macro-pulse` v2.2 四階倉位紅綠燈**：`normalizePulseApi()` 向下相容補收 `position_guide`（含 `tier`、`label`、`pct_label`、`max_slots`、`reason`、`capitulation_override`、`override_note`；舊版 API 靜默不渲染）；透過 `buildPositionGuideStripHtml()` 於 `buildPulseSummaryHtml()` 與首頁戰情室標題摘要列顯示「🚦 建議倉位：`{pct_label}`（最多 `{max_slots}` 檔）」。
   - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（前端測試擴充至 **65 項**，後端維持 **49 項**）。
+- **v7.14**：**MACD 紅綠柱金叉 ＋ 基礎技術篩選強化（零新增網路請求、零 `data/` 異動、零新增 `localStorage` 鍵、維持單排 6 分頁與選股表 12 欄鎖定）**：
+  - **① 後端純本地技術指標補齊（`scripts/fetch_twse.py`）**：新增與前端 `calcMacdSeries()` 公式完全對齊之 `_ema_vals()`／`_compute_macd(closes)`（滿 35 根才輸出，否則 `None`），寫入 `macdDif`、`macdDem`、`macdOsc`、`macdPrevOsc`（3 位小數）；擴充 `_compute_kd9_with_prev()` 補存 `prevK9`、`prevD9`（保留既有 `_compute_kd9()` 介面與 `k9`/`d9` 不變）；由 `closes` 直接計算 `isNewHigh20`、`isNewHigh60`（嚴格大於前高，平盤不誤觸）。
+  - **② 前端複選篩選強化與舊資料優雅降級（`index.html`）**：`均線／動能型態` 新增 `macd_gold`（MACD 綠轉紅翻紅第 1 天）、`macd_gold_above0`（MACD 零軸上金叉）、`above_ma60`（站上季線）、`ma_bull_4`（四線多頭排列 5>10>20>60）、`new_high_20`（創 20 日收盤新高）、`vol_surge_15`（帶量攻擊量比 `>= 1.5x` 且有效天數 `>= 3`）；既有 `kd_gold_low` 升級為真正的今日低檔金叉（有 `prevK9/prevD9` 時須滿足昨日 `K<=D`、今日 `K>D` 且 `K<35`；舊資料缺 `prevK9/prevD9` 時向下相容退回原判）。
+  - **③ 個股詳情抽屜 `openDetail(code)` 精簡技術徽章**：新增 `buildDetailTechBadgesHtml(s)`，依序顯示 `✨ MACD零軸上金叉`／`✨ MACD綠轉紅` 與 `🏔️ 創60日高`／`🏔️ 創20日高`（全程 `escHtml()` 跳脫）。
+  - 同步更新 `manifest.json`、`AGENTS.md`、`tests/test_fetch_twse.py`（**53 項**）與 `tests/test_frontend.mjs`（**71 項**）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
