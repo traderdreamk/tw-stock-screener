@@ -702,12 +702,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v7.14 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v7\.14[^<]*<\/title>/.test(HTML), 'Missing v7.14 in <title>');
+  // Version v8.0 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v8\.0[^<]*<\/title>/.test(HTML), 'Missing v8.0 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v7\.14[\s\S]*?<\/h1>/.test(HTML), 'Missing v7.14 in <h1>');
-  assert.ok(/<footer[\s\S]*v7\.14[\s\S]*<\/footer>/.test(HTML), 'Missing v7.14 in <footer>');
+  assert.ok(/<h1[\s\S]*?v8\.0[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.0 in <h1>');
+  assert.ok(/<footer[\s\S]*v8\.0[\s\S]*<\/footer>/.test(HTML), 'Missing v8.0 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1114,7 +1114,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '7.14');
+  assert.equal(bPayload.version, '8.0');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1788,11 +1788,11 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v7.14 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v7.14, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v7\.14[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v7.14 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v7\.14<\/h1>/.test(HTML), 'Expected 台股智選 v7.14 in <h1>');
+test('v7.11/v8.0 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.0, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v8\.0[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.0 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v8\.0<\/h1>/.test(HTML), 'Expected 台股智選 v8.0 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v7.14') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v7.14 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v8.0') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.0 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -2643,7 +2643,7 @@ test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and
 
 test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
   const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
-  assert.ok(manifest.name.includes('v7.14'), `Expected v7.14 in manifest.json name, got ${manifest.name}`);
+  assert.ok(manifest.name.includes('v8.0'), `Expected v8.0 in manifest.json name, got ${manifest.name}`);
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
@@ -2740,4 +2740,68 @@ test('v7.14 pattern filter options and red-line invariants (6 tabs, 12 cols, 12+
   assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
   assert.equal(/\bonclick\s*=/i.test(HTML), false);
   assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+});
+
+// ==================== 21. v8.0 QUIET LUXURY DESIGN SYSTEM & PROGRESSIVE DISCLOSURE ====================
+test('v8.0 Quiet Luxury dual-theme tokens, Google Fonts, color-scheme meta, dvh modals, and zero gradients', () => {
+  assert.ok(/<html[^>]*class="[^"]*\bql-theme\b/.test(HTML), 'Expected ql-theme class on <html>');
+  assert.ok(/<meta name="color-scheme" content="light dark" \/>/.test(HTML), 'Expected color-scheme meta');
+  assert.ok(/<meta id="themeColorMeta" name="theme-color" content="#090A0D" \/>/.test(HTML), 'Expected dynamic themeColorMeta');
+  for (const token of ['--ql-bg: #F6F5F1', '--ql-surface: #FFFFFF', '--ql-cta-bg: #141518', '--ql-bg: #090A0D', '--ql-surface: #111318', '--ql-cta-bg: #F3F2EE']) {
+    assert.ok(HTML.includes(token), `Missing design token ${token}`);
+  }
+  for (const font of ['Inter', 'Noto+Sans+TC', 'JetBrains+Mono']) {
+    assert.ok(HTML.includes(font), `Missing Google Font ${font}`);
+  }
+  assert.ok(HTML.includes('scrollbar-color: var(--ql-scroll-thumb) transparent;'), 'Missing standard scrollbar-color');
+  assert.ok(HTML.includes('@supports not (scrollbar-color: auto)'), 'Missing scrollbar fallback');
+  assert.ok(HTML.includes('max-height: 90dvh;'), 'Missing 90dvh modal height');
+  assert.ok(HTML.includes('height: 100dvh;'), 'Missing 100dvh drawer height');
+  assert.equal(/bg-gradient-/.test(HTML), false, 'Unexpected leftover bg-gradient- utility');
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
+  assert.equal(manifest.background_color, '#090A0D');
+  assert.equal(manifest.theme_color, '#090A0D');
+});
+
+test('v8.0 #advancedFilters defaults hidden and loadCockpitCollapsedPref auto-collapses on mobile with sessionStorage override', () => {
+  assert.ok(/<div id="advancedFilters"[^>]*class="[^"]*\bhidden\b/.test(HTML), 'Expected #advancedFilters hidden by default');
+  assert.ok(/<button[^>]*id="toggleAdvancedBtn"[^>]*aria-expanded="false"[^>]*aria-controls="advancedFilters"/.test(HTML), 'Expected #toggleAdvancedBtn aria-expanded="false"');
+  assert.ok(HTML.includes('id="advToggleLabel">展開進階參數</span>'), 'Expected default label 展開進階參數');
+
+  const loadCode = extractDecl(SCRIPT_SRC, 'function', 'loadCockpitCollapsedPref');
+  const runPref = (innerWidth, saved) => {
+    const store = new Map();
+    if (saved !== null) store.set('tw_cockpit_collapsed', saved);
+    const ctx = {
+      COCKPIT_COLLAPSED_SESSION_KEY: 'tw_cockpit_collapsed',
+      state: { cockpitCollapsed: false },
+      window: { innerWidth },
+      sessionStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null) }
+    };
+    vm.runInNewContext(`${loadCode}; loadCockpitCollapsedPref();`, ctx);
+    return ctx.state.cockpitCollapsed;
+  };
+  assert.equal(runPref(375, null), true, 'Mobile (<640px) should collapse cockpit by default');
+  assert.equal(runPref(1280, null), false, 'Desktop (>=640px) should expand cockpit by default');
+  assert.equal(runPref(375, '0'), false, 'sessionStorage="0" should override mobile default collapse');
+  assert.equal(runPref(1280, '1'), true, 'sessionStorage="1" should override desktop default expand');
+});
+
+test('v8.0 red-line invariants preserved (6 tabs, 12 cols, 12+1 keys, privacy meta, zero onclick/dialogs/sizing)', () => {
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  assert.equal((HTML.match(/class="nav-tab-mobile\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+  assert.ok(SCRIPT_SRC.includes("'tw_v75_alerts'"));
+  assert.ok(HTML.includes('noindex, nofollow'));
+  assert.ok(HTML.includes('name="referrer" content="no-referrer"'));
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+  const cockpitStart = SCRIPT_SRC.indexOf('v7.9 PROP-DESK COCKPIT');
+  const toastIdx = SCRIPT_SRC.indexOf('function showToast', cockpitStart);
+  const cockpitSlice = SCRIPT_SRC.slice(cockpitStart, toastIdx);
+  for (const banned of ['建議買進張數', '建議張數', '買進張數']) {
+    assert.equal(cockpitSlice.includes(banned), false, `Forbidden sizing wording: ${banned}`);
+  }
 });
