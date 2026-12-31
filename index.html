@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v8.0｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <title>台股智選 TW-Screener v8.1｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="color-scheme" content="light dark" />
   <meta id="themeColorMeta" name="theme-color" content="#090A0D" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -383,7 +383,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.0</h1>
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.1</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ql-btn">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -943,6 +943,11 @@
               <select id="tjMonthFilter" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold">
                 <option value="ALL">全部月份</option>
               </select>
+              <label class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium ql-btn cursor-pointer select-none whitespace-nowrap" title="開啟時僅輸出報酬率 %，不外洩任何金額、本金與張數（不存入 localStorage）">
+                <input id="tjCoachPrivacyCheck" type="checkbox" checked class="rounded accent-slate-800 dark:accent-slate-200" />
+                <span>隱私模式(僅出%)</span>
+              </label>
+              <button type="button" id="tjCopyCoachPromptBtn" class="px-2.5 py-1 text-[11px] font-medium ql-btn whitespace-nowrap" title="一鍵複製月度自營交易教練覆盤 Prompt（可貼給 Claude / Gemini / ChatGPT）">🧠 交易教練覆盤</button>
               <button type="button" id="tjExportBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯出備份</button>
               <label for="tjImportInput" class="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯入</label>
               <input id="tjImportInput" type="file" accept=".json" class="hidden" />
@@ -1064,6 +1069,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
               <button type="button" id="ppQuickAddBtn" class="px-3 py-1.5 rounded-xl font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm">+ 手動模擬買進</button>
+              <button type="button" id="ppCopyCoachPromptBtn" class="px-2.5 py-1.5 text-[11px] font-medium ql-btn whitespace-nowrap" title="一鍵複製模擬倉教練覆盤 Prompt（同步套用隱私模式開關）">🧠 模擬倉教練覆盤</button>
               <button type="button" id="ppExportBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯出 JSON</button>
               <label for="ppImportInput" class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">匯入</label>
               <input id="ppImportInput" type="file" accept=".json" class="hidden" />
@@ -2831,7 +2837,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v8.0・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v8.1・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -3422,7 +3428,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '8.0',
+        version: '8.1',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -11885,6 +11891,286 @@
       return { isClosed, exitPx, pnl, roi, name: s ? s.name : (t.name || '') };
     }
 
+
+    // v8.1: Pure builder for Monthly Prop-Desk Trading Coach Review Prompt — zero DOM/localStorage
+    function buildTradingCoachPrompt(records, stats, opts = {}) {
+      const list = Array.isArray(records) ? records.filter((r) => r && typeof r === 'object') : [];
+      if (!list.length) return '';
+
+      const source = opts.source === 'paper' ? 'paper' : 'journal';
+      const hideMoney = opts.hideMoney !== false;
+      const monthLabel = String(opts.monthLabel || '全部').trim() || '全部';
+      const pulseSummary = opts.pulseSummary ? String(opts.pulseSummary).trim() : '';
+      const sourceLabel = source === 'paper' ? '模擬倉（Paper Trading）' : '實盤交易日誌（Journal）';
+      const st = (stats && typeof stats === 'object') ? stats : {};
+
+      const toNum = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const fmtPct = (v, d = 2) => {
+        const n = toNum(v);
+        if (n === null) return 'N/A';
+        return `${n >= 0 ? '+' : ''}${n.toFixed(d)}%`;
+      };
+      const cleanCell = (v) => String(v ?? '').replace(/\|/g, '／').replace(/\s+/g, ' ').trim();
+
+      const calcHoldDays = (r) => {
+        const explicit = toNum(r.holdDays);
+        if (explicit !== null && explicit >= 0) return Math.round(explicit);
+        const start = String(r.date || '').slice(0, 10);
+        const end = String(r.exitDate || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null;
+        const d1 = Date.parse(`${start}T00:00:00Z`);
+        const d2 = Date.parse(`${end}T00:00:00Z`);
+        if (!Number.isFinite(d1) || !Number.isFinite(d2)) return null;
+        return Math.max(0, Math.round((d2 - d1) / 86400000));
+      };
+
+      const closed = list.filter((r) => Boolean(r.isClosed));
+      const openList = list.filter((r) => !r.isClosed);
+      const chronClosed = [...closed].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+      const closedRois = chronClosed.map((r) => toNum(r.roi)).filter((v) => v !== null);
+      const winRois = closedRois.filter((v) => v >= 0);
+      const lossRois = closedRois.filter((v) => v < 0);
+
+      const winRatePct = toNum(st.winRatePct) !== null
+        ? toNum(st.winRatePct)
+        : (closedRois.length ? (winRois.length / closedRois.length) * 100 : null);
+      const avgWinPct = toNum(st.avgWinPct) !== null
+        ? toNum(st.avgWinPct)
+        : (winRois.length ? winRois.reduce((a, b) => a + b, 0) / winRois.length : null);
+      const avgLossPct = toNum(st.avgLossPct) !== null
+        ? toNum(st.avgLossPct)
+        : (lossRois.length ? lossRois.reduce((a, b) => a + b, 0) / lossRois.length : null);
+      const payoffRatio = toNum(st.payoffRatio) !== null
+        ? toNum(st.payoffRatio)
+        : (avgWinPct !== null && avgLossPct !== null && Math.abs(avgLossPct) > 0
+          ? avgWinPct / Math.abs(avgLossPct)
+          : null);
+      const expectancyPct = toNum(st.expectancyPct) !== null
+        ? toNum(st.expectancyPct)
+        : (closedRois.length ? closedRois.reduce((a, b) => a + b, 0) / closedRois.length : null);
+
+      let maxConsecLoss = 0;
+      let curLoss = 0;
+      for (const r of chronClosed) {
+        const roi = toNum(r.roi);
+        if (roi !== null && roi < 0) {
+          curLoss += 1;
+          if (curLoss > maxConsecLoss) maxConsecLoss = curLoss;
+        } else if (roi !== null) {
+          curLoss = 0;
+        }
+      }
+      if (toNum(st.maxConsecLoss) !== null) maxConsecLoss = Math.max(0, Math.round(toNum(st.maxConsecLoss)));
+
+      // Strategy breakdown
+      const stratMap = {};
+      for (const r of closed) {
+        const k = cleanCell(r.strat || '未分類策略') || '未分類策略';
+        if (!stratMap[k]) stratMap[k] = { n: 0, wins: 0, rois: [], winRois: [], lossRois: [], pnlSum: 0 };
+        const bucket = stratMap[k];
+        bucket.n += 1;
+        const roi = toNum(r.roi);
+        if (roi !== null) {
+          bucket.rois.push(roi);
+          if (roi >= 0) { bucket.wins += 1; bucket.winRois.push(roi); }
+          else { bucket.lossRois.push(roi); }
+        }
+        const pnl = toNum(r.pnl);
+        if (!hideMoney && pnl !== null) bucket.pnlSum += pnl;
+      }
+      const stratRows = Object.entries(stratMap).map(([name, b]) => {
+        const wr = b.rois.length ? (b.wins / b.rois.length) * 100 : null;
+        const avg = b.rois.length ? b.rois.reduce((a, c) => a + c, 0) / b.rois.length : null;
+        const aw = b.winRois.length ? b.winRois.reduce((a, c) => a + c, 0) / b.winRois.length : null;
+        const al = b.lossRois.length ? b.lossRois.reduce((a, c) => a + c, 0) / b.lossRois.length : null;
+        const pf = (aw !== null && al !== null && Math.abs(al) > 0) ? (aw / Math.abs(al)) : null;
+        const extra = hideMoney ? '' : ` | ${b.pnlSum >= 0 ? '+' : '-'}${Math.round(Math.abs(b.pnlSum)).toLocaleString('en-US')}`;
+        return `| ${name} | ${b.n} | ${wr === null ? 'N/A' : `${wr.toFixed(1)}%`} | ${fmtPct(avg)} | ${pf === null ? 'N/A' : pf.toFixed(2)}${extra} |`;
+      });
+
+      // Day-of-week win rate
+      const dowNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const dowStats = { 1: { n: 0, w: 0 }, 2: { n: 0, w: 0 }, 3: { n: 0, w: 0 }, 4: { n: 0, w: 0 }, 5: { n: 0, w: 0 } };
+      for (const r of closed) {
+        const ds = String(r.date || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
+        const d = new Date(`${ds}T00:00:00Z`).getUTCDay();
+        if (!dowStats[d]) continue;
+        dowStats[d].n += 1;
+        const roi = toNum(r.roi);
+        if (roi !== null && roi >= 0) dowStats[d].w += 1;
+      }
+      const dowLines = [1, 2, 3, 4, 5].map((d) => {
+        const b = dowStats[d];
+        const wr = b.n ? `${((b.w / b.n) * 100).toFixed(1)}%` : '無樣本';
+        return `- ${dowNames[d]}：${b.n} 筆（勝率 ${wr}）`;
+      });
+
+      // Per-trade table (strict privacy filter when hideMoney === true)
+      const tradeHeader = hideMoney
+        ? '| 日期 | 代號／名稱 | 策略 | 持有天數 | 報酬率 % | 狀態 | 交易筆記 |\n| :--- | :--- | :--- | ---: | ---: | :--- | :--- |'
+        : '| 日期 | 代號／名稱 | 策略 | 持有天數 | 數量 | 報酬率 % | 損益金額 | 狀態 | 交易筆記 |\n| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |';
+
+      const tradeRows = list.map((r) => {
+        const ds = cleanCell(r.date || '--');
+        const label = cleanCell(`${r.code || ''} ${r.name || ''}`.trim() || '--');
+        const strat = cleanCell(r.strat || '其他');
+        const hd = calcHoldDays(r);
+        const hdText = hd === null ? '--' : `${hd}天`;
+        const roiText = fmtPct(r.roi);
+        const statusText = r.isClosed ? '已平倉' : '持有中';
+        const memo = cleanCell(r.memo || '--') || '--';
+        if (hideMoney) {
+          return `| ${ds} | ${label} | ${strat} | ${hdText} | ${roiText} | ${statusText} | ${memo} |`;
+        }
+        const lots = toNum(r.lots);
+        const qtyText = lots === null ? '--' : (lots < 1 ? `${Math.round(lots * 1000)}股` : `${lots}張`);
+        const pnl = toNum(r.pnl);
+        const pnlText = pnl === null ? 'N/A' : `${pnl >= 0 ? '+' : '-'}${Math.round(Math.abs(pnl)).toLocaleString('en-US')}元`;
+        return `| ${ds} | ${label} | ${strat} | ${hdText} | ${qtyText} | ${roiText} | ${pnlText} | ${statusText} | ${memo} |`;
+      });
+
+      const moneySummaryLines = [];
+      if (!hideMoney) {
+        const initCap = toNum(st.initialCap);
+        const realizedPnl = toNum(st.realizedPnl);
+        const openPnl = toNum(st.openPnl);
+        if (initCap !== null) moneySummaryLines.push(`- 初始本金：${Math.round(initCap).toLocaleString('en-US')}元`);
+        if (realizedPnl !== null) moneySummaryLines.push(`- 已實現損益：${realizedPnl >= 0 ? '+' : '-'}${Math.round(Math.abs(realizedPnl)).toLocaleString('en-US')}元`);
+        if (openPnl !== null) moneySummaryLines.push(`- 持有中浮動損益：${openPnl >= 0 ? '+' : '-'}${Math.round(Math.abs(openPnl)).toLocaleString('en-US')}元`);
+      }
+
+      const stratHeader = hideMoney
+        ? '| 策略 | 筆數 | 勝率 | 平均報酬 % | 盈虧比 |\n| :--- | ---: | ---: | ---: | ---: |'
+        : '| 策略 | 筆數 | 勝率 | 平均報酬 % | 盈虧比 | 損益合計 |\n| :--- | ---: | ---: | ---: | ---: | ---: |';
+
+      const parts = [
+        '你現在是頂級自營交易部的「風控主管兼交易心理教練」。請用繁體中文（台灣口語），直白毒舌、證據導向，不講安慰廢話，嚴禁腦補不存在的數據。',
+        '',
+        `## 覆盤資料來源`,
+        `- 來源：${sourceLabel}`,
+        `- 區間：${monthLabel}`,
+        `- 隱私模式：${hideMoney ? '已開啟（僅提供百分比與行為紀錄，未提供真實本金與部位規模）' : '已關閉（含真實損益金額與部位資訊）'}`,
+        pulseSummary ? `- 盤勢背景參考：${cleanCell(pulseSummary)}` : '',
+        '',
+        '## 一、核心統計摘要',
+        `- 總筆數：${list.length} 筆（已平倉 ${closed.length} 筆 / 持有中 ${openList.length} 筆）`,
+        `- 勝率：${winRatePct === null ? 'N/A' : `${winRatePct.toFixed(1)}%`}`,
+        `- 平均獲利 %：${fmtPct(avgWinPct)}`,
+        `- 平均虧損 %：${fmtPct(avgLossPct)}`,
+        `- 盈虧比（Payoff Ratio）：${payoffRatio === null ? 'N/A' : payoffRatio.toFixed(2)}`,
+        `- 單筆期望值 %：${fmtPct(expectancyPct)}`,
+        `- 最大連虧筆數：${maxConsecLoss} 筆`,
+        ...moneySummaryLines,
+        '',
+        '## 二、各策略績效拆解',
+        stratHeader,
+        ...(stratRows.length ? stratRows : ['| 尚無已平倉紀錄 | 0 | N/A | N/A | N/A |']),
+        '',
+        '## 三、星期幾勝率分布（週一至週五）',
+        ...dowLines,
+        '',
+        '## 四、逐筆交易明細',
+        tradeHeader,
+        ...tradeRows,
+        '',
+        '## 五、請務必完成以下 6 大覆盤章節',
+        '1. ① 本期績效總評與真實盈虧歸因（區分運氣／行情順風 vs 可複製優勢）',
+        '2. ② 各策略期望值分組（明確點名哪些該加碼、哪些該停做或限縮條件）',
+        '3. ③ 行為與心理破綻診斷（檢視筆記與連虧序列，揪出追高／凹單／過早停利／報復性交易）',
+        '4. ④ 持有週期與時間節奏分析（持有天數、進場星期幾是否拖累績效）',
+        '5. ⑤ 毒舌風控官 3 個最燒錢壞習慣（直接講痛點，列出對應案例）',
+        '6. ⑥ 下個月 3 條可量化執行的交易紀律紅線（含具體觸發條件與違規處置）',
+        '',
+        '## 六、請產出 3 張診斷圖表',
+        '1. ① 累計報酬率曲線與回撤圖',
+        '2. ② 各策略勝率 × 期望值雙軸對比圖',
+        '3. ③ 單筆報酬分佈直方圖（看右尾大賺 vs 左尾大賠）',
+        '',
+        '## 七、跨 AI 自動成檔協議',
+        '- 若你在 Claude Artifacts 或 Gemini Canvas：請直接產出「單檔 Quiet Luxury 淺色可印 PDF HTML 報告」，內嵌 Chart.js 或 SVG 上述 3 張圖表與列印按鈕。',
+        '- 若你在 ChatGPT：請用 Python（matplotlib）繪製上述 3 張圖表並連同報告打包成可下載檔案。',
+        '- 若你在純文字環境：請輸出完整 Markdown 覆盤報告，並附上一段可雙擊開啟的單檔 HTML 程式碼。'
+      ];
+
+      return parts.filter((line) => line !== undefined && line !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    function collectJournalCoachPayload() {
+      const moSel = document.getElementById('tjMonthFilter');
+      const monthVal = moSel?.value || 'ALL';
+      const monthLabel = monthVal === 'ALL' ? '全部月份' : monthVal;
+      const withFee = document.getElementById('tjWithFee')?.checked ?? true;
+      const hideMoney = document.getElementById('tjCoachPrivacyCheck')?.checked ?? true;
+      const filtered = (state.journal || [])
+        .filter((t) => monthVal === 'ALL' || (t.date || '').startsWith(monthVal))
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      let realizedPnl = 0;
+      let openPnl = 0;
+      const records = filtered.map((t) => {
+        const res = calcTradePnl(t, withFee);
+        if (res.isClosed) realizedPnl += res.pnl;
+        else openPnl += res.pnl;
+        return {
+          date: t.date || '',
+          exitDate: t.exitDate || '',
+          code: t.code || '',
+          name: res.name || t.name || '',
+          strat: t.strat || '其他',
+          lots: t.lots,
+          roi: res.roi,
+          pnl: res.pnl,
+          isClosed: res.isClosed,
+          memo: t.memo || ''
+        };
+      });
+      const pulse = state.pulseData;
+      const pulseSummary = pulse && pulse.stageLabel
+        ? `${pulse.stageLabel}${pulse.positionGuide?.pctLabel ? `／建議倉位 ${pulse.positionGuide.pctLabel}` : ''}`
+        : null;
+      return { records, stats: { realizedPnl, openPnl }, opts: { source: 'journal', hideMoney, monthLabel, pulseSummary } };
+    }
+
+    function collectPaperCoachPayload() {
+      const hideMoney = document.getElementById('tjCoachPrivacyCheck')?.checked ?? true;
+      const withFee = state.paper?.withFee !== false;
+      const orders = state.paper?.orders || [];
+      let realizedPnl = 0;
+      let openPnl = 0;
+      const records = orders.map((o) => {
+        const ev = evaluatePaperOrder(o, withFee);
+        if (ev.o.filled) {
+          if (ev.isClosed) realizedPnl += ev.pnl;
+          else openPnl += ev.pnl;
+        }
+        return {
+          date: o.signalDate || o.date || '',
+          exitDate: o.exitDate || '',
+          code: o.code || '',
+          name: ev.name || o.name || '',
+          strat: o.strategy || '未分類策略',
+          lots: o.lots,
+          roi: ev.roi,
+          pnl: ev.pnl,
+          isClosed: ev.isClosed,
+          memo: o.memo || o.filterDesc || ''
+        };
+      });
+      const pulse = state.pulseData;
+      const pulseSummary = pulse && pulse.stageLabel
+        ? `${pulse.stageLabel}${pulse.positionGuide?.pctLabel ? `／建議倉位 ${pulse.positionGuide.pctLabel}` : ''}`
+        : null;
+      return {
+        records,
+        stats: { initialCap: state.paper?.initialCap || 1000000, realizedPnl, openPnl },
+        opts: { source: 'paper', hideMoney, monthLabel: '全部', pulseSummary }
+      };
+    }
+
     function renderJournalView() {
       const cntB = document.getElementById('journalCountBadge');
       if (cntB) cntB.textContent = String(state.journal.length);
@@ -13895,6 +14181,12 @@
         renderJournalView();
         showToast('已載入 3 筆示範交易，可隨時刪除', 'success');
       });
+      document.getElementById('tjCopyCoachPromptBtn')?.addEventListener('click', () => {
+        const payload = collectJournalCoachPayload();
+        const prompt = buildTradingCoachPrompt(payload.records, payload.stats, payload.opts);
+        if (!prompt) { showToast('尚無交易紀錄可覆盤', 'error'); return; }
+        copyTextSafe(prompt, `已複製交易教練覆盤 Prompt（${payload.opts.hideMoney ? '隱私模式：僅含 %' : '完整模式：含金額'}）`);
+      });
       document.getElementById('tjExportBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state.journal, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -14463,6 +14755,12 @@
         btn.textContent = '重設模擬倉';
         saveLocalState(); renderPaperView(false);
         showToast('已清空模擬倉紀錄');
+      });
+      document.getElementById('ppCopyCoachPromptBtn')?.addEventListener('click', () => {
+        const payload = collectPaperCoachPayload();
+        const prompt = buildTradingCoachPrompt(payload.records, payload.stats, payload.opts);
+        if (!prompt) { showToast('尚無交易紀錄可覆盤', 'error'); return; }
+        copyTextSafe(prompt, `已複製模擬倉教練覆盤 Prompt（${payload.opts.hideMoney ? '隱私模式：僅含 %' : '完整模式：含金額'}）`);
       });
       document.getElementById('ppExportBtn').addEventListener('click', () => {
         if (!(state.paper.orders || []).length) { showToast('目前沒有模擬單可匯出', 'error'); return; }
