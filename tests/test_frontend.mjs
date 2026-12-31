@@ -702,12 +702,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v8.0 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v8\.0[^<]*<\/title>/.test(HTML), 'Missing v8.0 in <title>');
+  // Version v8.1 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v8\.1[^<]*<\/title>/.test(HTML), 'Missing v8.1 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v8\.0[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.0 in <h1>');
-  assert.ok(/<footer[\s\S]*v8\.0[\s\S]*<\/footer>/.test(HTML), 'Missing v8.0 in <footer>');
+  assert.ok(/<h1[\s\S]*?v8\.1[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.1 in <h1>');
+  assert.ok(/<footer[\s\S]*v8\.1[\s\S]*<\/footer>/.test(HTML), 'Missing v8.1 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1114,7 +1114,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '8.0');
+  assert.equal(bPayload.version, '8.1');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1788,11 +1788,11 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v8.0 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.0, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v8\.0[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.0 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v8\.0<\/h1>/.test(HTML), 'Expected 台股智選 v8.0 in <h1>');
+test('v7.11/v8.1 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.1, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v8\.1[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.1 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v8\.1<\/h1>/.test(HTML), 'Expected 台股智選 v8.1 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v8.0') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.0 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v8.1') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.1 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -2643,7 +2643,7 @@ test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and
 
 test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
   const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
-  assert.ok(manifest.name.includes('v8.0'), `Expected v8.0 in manifest.json name, got ${manifest.name}`);
+  assert.ok(manifest.name.includes('v8.1'), `Expected v8.1 in manifest.json name, got ${manifest.name}`);
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
@@ -2805,3 +2805,84 @@ test('v8.0 red-line invariants preserved (6 tabs, 12 cols, 12+1 keys, privacy me
     assert.equal(cockpitSlice.includes(banned), false, `Forbidden sizing wording: ${banned}`);
   }
 });
+
+// ==================== 22. v8.1 TRADING COACH REVIEW PROMPT ====================
+test('v8.1 buildTradingCoachPrompt hides all money/capital/lot values when hideMoney=true', () => {
+  const coachCode = extractDecl(SCRIPT_SRC, 'function', 'buildTradingCoachPrompt');
+  const ctx = {};
+  vm.runInNewContext(`${coachCode}; this.build = buildTradingCoachPrompt;`, ctx);
+  const sampleRecords = [
+    { date: '2026-12-01', exitDate: '2026-12-04', code: '2330', name: '台積電', strat: '首根漲停', lots: 3, roi: 8.5, pnl: 255000, isClosed: true, memo: '突破追進後分批停利' },
+    { date: '2026-12-02', exitDate: '2026-12-03', code: '3026', name: '禾伸堂', strat: '放量轉強', lots: 5, roi: -4.2, pnl: -24500, isClosed: true, memo: '跌破5MA停損' },
+    { date: '2026-12-08', exitDate: '', code: '4979', name: '華星光', strat: 'VIP合買', lots: 2, roi: 2.1, pnl: 8200, isClosed: false, memo: '續抱觀察' }
+  ];
+  const prompt = ctx.build(sampleRecords, { initialCap: 1500000, realizedPnl: 230500, openPnl: 8200 }, { source: 'journal', hideMoney: true, monthLabel: '2026-12', pulseSummary: '中性偏多／建議倉位 60%' });
+  assert.ok(prompt.length > 200);
+  // Zero real money / capital / lots leakage
+  for (const leaked of ['1,500,000', '1500000', '255,000', '255000', '24,500', '24500', '230,500', '8,200', '3張', '5張', '2張', '損益金額', '初始本金']) {
+    assert.equal(prompt.includes(leaked), false, `Privacy leak detected: ${leaked}`);
+  }
+  assert.ok(prompt.includes('+8.50%'));
+  assert.ok(prompt.includes('-4.20%'));
+  assert.ok(prompt.includes('盈虧比（Payoff Ratio）'));
+  assert.ok(prompt.includes('最大連虧筆數：1 筆'));
+  assert.ok(prompt.includes('盤勢背景參考：中性偏多／建議倉位 60%'));
+});
+
+test('v8.1 buildTradingCoachPrompt includes real PnL, capital, and lots when hideMoney=false', () => {
+  const coachCode = extractDecl(SCRIPT_SRC, 'function', 'buildTradingCoachPrompt');
+  const ctx = {};
+  vm.runInNewContext(`${coachCode}; this.build = buildTradingCoachPrompt;`, ctx);
+  const sampleRecords = [
+    { date: '2026-12-01', exitDate: '2026-12-05', code: '6213', name: '聯茂', strat: 'VIP合買', lots: 2, roi: 9.2, pnl: 21500, isClosed: true, memo: '波段續抱出場' }
+  ];
+  const prompt = ctx.build(sampleRecords, { initialCap: 1000000, realizedPnl: 21500, openPnl: 0 }, { source: 'paper', hideMoney: false, monthLabel: '全部' });
+  assert.ok(prompt.includes('模擬倉（Paper Trading）'));
+  assert.ok(prompt.includes('初始本金：1,000,000元'));
+  assert.ok(prompt.includes('已實現損益：+21,500元'));
+  assert.ok(prompt.includes('2張'));
+  assert.ok(prompt.includes('+21,500元'));
+});
+
+test('v8.1 buildTradingCoachPrompt returns empty string for empty records', () => {
+  const coachCode = extractDecl(SCRIPT_SRC, 'function', 'buildTradingCoachPrompt');
+  const ctx = {};
+  vm.runInNewContext(`${coachCode}; this.build = buildTradingCoachPrompt;`, ctx);
+  assert.equal(ctx.build([], {}, { source: 'journal', hideMoney: true }), '');
+  assert.equal(ctx.build(null, {}, { source: 'paper', hideMoney: true }), '');
+});
+
+test('v8.1 coach prompt contains 6 chapters, 3 charts, cross-AI protocol, DOM controls, and zero new localStorage keys', () => {
+  const coachCode = extractDecl(SCRIPT_SRC, 'function', 'buildTradingCoachPrompt');
+  const ctx = {};
+  vm.runInNewContext(`${coachCode}; this.build = buildTradingCoachPrompt;`, ctx);
+  const prompt = ctx.build([{ date: '2026-12-10', code: '2330', name: '台積電', strat: '首根漲停', roi: 5.0, isClosed: true, memo: '測試' }], {}, { source: 'journal', hideMoney: true });
+  for (const needle of [
+    '① 本期績效總評與真實盈虧歸因',
+    '② 各策略期望值分組',
+    '③ 行為與心理破綻診斷',
+    '④ 持有週期與時間節奏分析',
+    '⑤ 毒舌風控官 3 個最燒錢壞習慣',
+    '⑥ 下個月 3 條可量化執行的交易紀律紅線',
+    '① 累計報酬率曲線與回撤圖',
+    '② 各策略勝率 × 期望值雙軸對比圖',
+    '③ 單筆報酬分佈直方圖',
+    'Claude Artifacts',
+    'Gemini Canvas',
+    'ChatGPT',
+    'Quiet Luxury'
+  ]) {
+    assert.ok(prompt.includes(needle), `Missing coach prompt section: ${needle}`);
+  }
+  assert.ok(/<input[^>]*id="tjCoachPrivacyCheck"[^>]*type="checkbox"[^>]*checked/.test(HTML), 'Missing default-checked #tjCoachPrivacyCheck');
+  assert.ok(HTML.includes('id="tjCopyCoachPromptBtn"'), 'Missing #tjCopyCoachPromptBtn');
+  assert.ok(HTML.includes('id="ppCopyCoachPromptBtn"'), 'Missing #ppCopyCoachPromptBtn');
+  assert.equal(SCRIPT_SRC.includes('localStorage.setItem') && /localStorage\.setItem\([^)]*coach/i.test(SCRIPT_SRC), false, 'Privacy checkbox must not persist to localStorage');
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+});
+
