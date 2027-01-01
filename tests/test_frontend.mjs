@@ -702,12 +702,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v8.1 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v8\.1[^<]*<\/title>/.test(HTML), 'Missing v8.1 in <title>');
+  // Version v8.2 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v8\.2[^<]*<\/title>/.test(HTML), 'Missing v8.2 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v8\.1[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.1 in <h1>');
-  assert.ok(/<footer[\s\S]*v8\.1[\s\S]*<\/footer>/.test(HTML), 'Missing v8.1 in <footer>');
+  assert.ok(/<h1[\s\S]*?v8\.2[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.2 in <h1>');
+  assert.ok(/<footer[\s\S]*v8\.2[\s\S]*<\/footer>/.test(HTML), 'Missing v8.2 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1114,7 +1114,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '8.1');
+  assert.equal(bPayload.version, '8.2');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1788,11 +1788,11 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v8.1 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.1, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v8\.1[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.1 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v8\.1<\/h1>/.test(HTML), 'Expected 台股智選 v8.1 in <h1>');
+test('v7.11/v8.2 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.2, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v8\.2[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.2 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v8\.2<\/h1>/.test(HTML), 'Expected 台股智選 v8.2 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v8.1') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.1 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v8.2') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.2 four-site footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
@@ -2643,7 +2643,7 @@ test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and
 
 test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
   const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
-  assert.ok(manifest.name.includes('v8.1'), `Expected v8.1 in manifest.json name, got ${manifest.name}`);
+  assert.ok(manifest.name.includes('v8.2'), `Expected v8.2 in manifest.json name, got ${manifest.name}`);
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
@@ -2878,6 +2878,130 @@ test('v8.1 coach prompt contains 6 chapters, 3 charts, cross-AI protocol, DOM co
   assert.ok(HTML.includes('id="tjCopyCoachPromptBtn"'), 'Missing #tjCopyCoachPromptBtn');
   assert.ok(HTML.includes('id="ppCopyCoachPromptBtn"'), 'Missing #ppCopyCoachPromptBtn');
   assert.equal(SCRIPT_SRC.includes('localStorage.setItem') && /localStorage\.setItem\([^)]*coach/i.test(SCRIPT_SRC), false, 'Privacy checkbox must not persist to localStorage');
+  assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
+  const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
+  assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
+  assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
+  assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+});
+
+// ==================== 23. v8.2 CROSS-SITE TENSION DETECTOR ====================
+function loadTensionFn() {
+  const code = [
+    extractDecl(SCRIPT_SRC, 'const', 'BROKER_HQ_NAMES'),
+    extractDecl(SCRIPT_SRC, 'function', 'normalizeBrokerRole'),
+    extractDecl(SCRIPT_SRC, 'function', 'isEtf'),
+    extractDecl(SCRIPT_SRC, 'function', 'calcVipPurity'),
+    extractDecl(SCRIPT_SRC, 'function', 'calcCrossSiteTension'),
+  ].join('\n');
+  const ctx = {};
+  vm.runInNewContext(`${code}; this.calc = calcCrossSiteTension;`, ctx);
+  return ctx.calc;
+}
+
+test('v8.2 calcCrossSiteTension detects bullWake with all 4 gates and ignition triggers', () => {
+  const calc = loadTensionFn();
+  const baseStock = {
+    code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業',
+    rsRating: 68, distMa20Pct: 3.5, close: 1050, ma20: 1015,
+    volRatio: 1.5, changePct: 2.1, macdPrevOsc: -0.2, macdOsc: 0.4,
+    vipBuyBrokers: [{ name: '摩根士丹利', role: '外資券商', net: 800 }],
+  };
+  const baseFund = { verdict: 1, vp: 22, rm: 0, ry: 28.5, fl: 64, db: 0, hasCb: false, hasSpo: false, seps: 0, seas: 1 };
+  const res = calc(baseStock, baseFund, false);
+  assert.equal(res.bullWake, true);
+  assert.equal(res.bearCrack, false);
+  assert.ok(res.bullReasons.some((r) => r.includes('真業績領先')));
+  assert.ok(res.bullReasons.some((r) => r.includes('淡季不淡')));
+  assert.ok(res.bullReasons.some((r) => r.includes('MACD 綠轉紅金叉')));
+
+  // Fail gate: valuation too expensive (vp > 30)
+  assert.equal(calc(baseStock, { ...baseFund, vp: 31 }, false).bullWake, false);
+  // Fail gate: revenue growth too low (ry < 15)
+  assert.equal(calc(baseStock, { ...baseFund, ry: 14.9 }, false).bullWake, false);
+  // Fail gate: hard mine (rm > 0)
+  assert.equal(calc(baseStock, { ...baseFund, rm: 4 }, false).bullWake, false);
+  // Fail gate: pure day-trade heavy
+  const dtStock = { ...baseStock, vipBuyBrokers: [{ name: '凱基-台北', role: '純隔日沖', net: 900 }] };
+  assert.equal(calc(dtStock, baseFund, false).bullWake, false);
+  // Fail gate: no ignition trigger
+  const noIgn = { ...baseStock, macdPrevOsc: 0.5, macdOsc: 0.6, volRatio: 0.9, bbWidthPct: 25, isNewHigh20: false, vipBuyBrokers: [] };
+  assert.equal(calc(noIgn, baseFund, false).bullWake, false);
+});
+
+test('v8.2 calcCrossSiteTension rejects overextended chasing (RS 90 or distMa20Pct > 12) from bullWake', () => {
+  const calc = loadTensionFn();
+  const s = {
+    code: '2454', name: '聯發科', market: 'TWSE', sector: '半導體業',
+    rsRating: 90, distMa20Pct: 4.0, close: 1300, ma20: 1250,
+    volRatio: 1.8, changePct: 3.0, macdPrevOsc: -0.1, macdOsc: 0.5,
+    vipBuyBrokers: [],
+  };
+  const f = { verdict: 1, vp: 18, rm: 0, ry: 30, fl: 0 };
+  assert.equal(calc(s, f, false).bullWake, false, 'RS 90 must not trigger bullWake');
+  assert.equal(calc({ ...s, rsRating: 70, distMa20Pct: 12.5 }, f, false).bullWake, false, 'distMa20Pct > 12 must not trigger bullWake');
+  assert.equal(calc({ ...s, rsRating: 44 }, f, false).bullWake, false, 'RS < 45 must not trigger bullWake');
+  assert.equal(calc({ ...s, rsRating: 84, distMa20Pct: 12.0 }, f, false).bullWake, true, 'Boundary RS 84 & dist 12 should pass');
+});
+
+test('v8.2 calcCrossSiteTension bearCrack requires >=2 cracks and never triggers on standalone CB (fl & 4)', () => {
+  const calc = loadTensionFn();
+  const hotStock = {
+    code: '6213', name: '聯茂', market: 'TWSE', sector: '電子零組件業',
+    rsRating: 88, isNewHigh20: true, changePct: 6.2,
+    vipBuyBrokers: [],
+  };
+  // Standalone CB at high vp=80 -> ONLY 1 crack -> MUST NOT trigger bearCrack
+  const cbOnly = calc(hotStock, { verdict: 2, vp: 80, rm: 0, ry: 10, fl: 4 }, false);
+  assert.equal(cbOnly.crackCount, 1);
+  assert.equal(cbOnly.bearCrack, false, 'Standalone CB must never trigger bearCrack');
+
+  // CB + SPO (2 cracks) -> MUST trigger bearCrack
+  const cbAndSpo = calc(hotStock, { verdict: 2, vp: 80, rm: 0, ry: 10, fl: 12 }, false);
+  assert.equal(cbAndSpo.crackCount, 2);
+  assert.equal(cbAndSpo.bearCrack, true);
+  assert.ok(cbAndSpo.bearReasons.some((r) => r.includes('現增撥券')));
+  assert.ok(cbAndSpo.bearReasons.some((r) => r.includes('流通 CB')));
+
+  // Air verdict + rm bitmask (2 cracks)
+  const airAndRm = calc(hotStock, { verdict: 5, vp: 90, rm: 5, ry: -5, fl: 0 }, false);
+  assert.equal(airAndRm.bearCrack, true);
+  assert.ok(airAndRm.bearReasons.some((r) => r.includes('現金流')));
+  assert.ok(airAndRm.bearReasons.some((r) => r.includes('高設質')));
+  assert.ok(airAndRm.bearReasons.some((r) => r.includes('純籌碼空氣局')));
+});
+
+test('v8.2 calcCrossSiteTension lowers bearCrack RS threshold from 85 to 80 in bear regime', () => {
+  const calc = loadTensionFn();
+  const s = {
+    code: '3231', name: '緯創', market: 'TWSE', sector: '電腦及週邊設備業',
+    rsRating: 82, isNewHigh20: false, isLimitUp: false, changePct: 1.5,
+    vipBuyBrokers: [{ name: '凱基-台北', role: 'day_trade', net: 900 }],
+  };
+  const f = { verdict: 5, vp: 88, rm: 0, ry: -2, fl: 0 };
+  assert.equal(calc(s, f, false).bearCrack, false, 'RS 82 in bull/sideways should not pass condA');
+  assert.equal(calc(s, f, true).bearCrack, true, 'RS 82 in bear regime should trigger condA + 2 cracks');
+});
+
+test('v8.2 calcCrossSiteTension degrades gracefully on ETF or missing fundRec', () => {
+  const calc = loadTensionFn();
+  const etf = { code: '0050', name: '元大台灣50', market: 'TWSE', sector: 'ETF', rsRating: 90, changePct: 6 };
+  const f = { verdict: 5, vp: 95, rm: 3, ry: -10, fl: 8 };
+  assert.deepEqual(JSON.parse(JSON.stringify(calc(etf, f, true))), { bullWake: false, bearCrack: false, bullReasons: [], bearReasons: [], crackCount: 0 });
+  const normal = { code: '2330', name: '台積電', market: 'TWSE', sector: '半導體業', rsRating: 70 };
+  assert.deepEqual(JSON.parse(JSON.stringify(calc(normal, null, false))), { bullWake: false, bearCrack: false, bullReasons: [], bearReasons: [], crackCount: 0 });
+});
+
+test('v8.2 tension DOM hooks, filter options, and red-line invariants', () => {
+  const vals = new Set([...fn.PATTERN_FILTER_OPTIONS.map((o) => o.value)]);
+  assert.ok(vals.has('tension_bull_wake'), 'Missing tension_bull_wake option');
+  assert.ok(vals.has('tension_bear_crack'), 'Missing tension_bear_crack option');
+  assert.ok(HTML.includes("val: 'tension_bull_wake'"), 'Missing bullWake capsule in #fourDimGateBar');
+  assert.ok(HTML.includes("val: 'tension_bear_crack'"), 'Missing bearCrack capsule in #fourDimGateBar');
+  assert.ok(HTML.includes('dTensionBullStrip'), 'Missing dTensionBullStrip in detail drawer');
+  assert.ok(HTML.includes('dTensionBearStrip'), 'Missing dTensionBearStrip in detail drawer');
+  assert.ok(HTML.includes('⚡ 高檔撕裂（點詳情檢視）'), 'Missing smart-order bearCrack badge');
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
