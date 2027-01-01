@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2026-12-31（目前上線版本：**v8.1**）  
+> **最後更新**：2027-01-01（目前上線版本：**v8.2**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -37,11 +37,11 @@
 
 | 路徑 | 角色 | 備註 |
 | :--- | :--- | :--- |
-| `index.html` | 單檔完整前端（v8.0） | Quiet Luxury 靜奢私人機構終端雙主題（暖象牙雪花石膏淺色 × 啞光黑曜石暗色）、維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵、四站生態鏈唯讀對齊；預設收合 `#advancedFilters`、手機端預設收合 `#homeCockpitBody`；含 v7.14 技術指標篩選與抽屜徽章 |
+| `index.html` | 單檔完整前端（v8.2） | Quiet Luxury 靜奢私人機構終端雙主題、維持單排 6 分頁與選股表 12 欄鎖定、零新增 `localStorage` 鍵；v8.2 新增純函式 `calcCrossSiteTension()` 跨站張力照妖鏡（`💎 錯殺初醒` × `⚡ 高檔撕裂`）、`#fourDimGateBar` 張力膠囊、詳情抽屜張力提示條與智慧單防呆微標 |
 | `scripts/fetch_twse.py` | 每日盤後＋季財報週更＋總經＋新聞＋冷備份主抓取腳本（v7.8＋v7.14 技術指標補齊） | 27 家 VIP 分點（維持原 `role` 契約不動）；同步 2026–2027 官方勘誤版 `TW_MARKET_HOLIDAYS`；v7.14 零額外請求補齊 `macdDif`/`macdDem`/`macdOsc`/`macdPrevOsc`（對齊前端 `calcMacdSeries`）、`prevK9`/`prevD9` 與 `isNewHigh20`/`isNewHigh60` |
 | `scripts/backfill_history.py` | 一次性歷史日 K 線回補工具（v7.8） | 可於手動維護時回補 30 / 60 / 90 日歷史 K 線 |
 | `tests/test_fetch_twse.py` | 後端核心邏輯單元測試（53 項） | `python3 -m unittest discover -s tests -v`，含 v7.12a/b 契約守衛與 v7.14 `_compute_macd`、`_compute_kd9_with_prev`、`isNewHigh20/60` 單元測試 |
-| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（74 項） | `node --test tests/test_frontend.mjs`，含 v7.13/v7.14 功能測試與 v8.0 Quiet Luxury 主題變數、預設收合與紅線守護測試 |
+| `tests/test_frontend.mjs` | 零相依前端自動化單元測試（84 項） | `node --test tests/test_frontend.mjs`，含 v8.1 交易教練 Prompt 與 v8.2 `calcCrossSiteTension` 邊界／空頭門檻／CB 不誤殺／優雅降級測試 |
 | `requirements.txt` | Python 套件版本釘定（v7.0 更新） | `requests==2.32.3` |
 | `.github/workflows/daily-fetch.yml` | 主排程（早報＋盤後價量／法人／期權／VIP 分點／融資／21:30 借券與冷備份＋季財報週更） | 平日 5 班；含 `ref: main`、`rebase --abort` 衝突快敗、2 次 push 重試、手動 `force_fundamentals` 選項與顯式納入 `data/fundamentals_cache.json`／`data/fundamentals_history.json` |
 | `.github/workflows/news-refresh.yml` | 獨立輕量新聞自動更新排程 | 平日每 2 小時＋週末 3 次；與主排程共用 `concurrency` 防撞檔 |
@@ -226,6 +226,12 @@
   - **① UI 入口（不影響首頁，沿用 v8.0 `.ql-btn` 樣式）**：於自選 → 交易日誌（`#wsub-journal`）工具列新增 `#tjCoachPrivacyCheck`（預設勾選 `隱私模式(僅出%)`，不寫入 `localStorage`）與 `#tjCopyCoachPromptBtn`（`🧠 交易教練覆盤`）；於模擬倉（`#wsub-paper`）工具列新增 `#ppCopyCoachPromptBtn`（`🧠 模擬倉教練覆盤`，同步套用隱私模式開關）。
   - **② 純函式 `buildTradingCoachPrompt(records, stats, opts)`**：嚴格隱私保護（`hideMoney === true` 時不輸出任何本金、損益金額、張數或成本總額，僅輸出勝率、均賺／均賠 %、盈虧比、期望值 %、最大連虧、策略拆解、星期勝率與逐筆 % 明細）；無紀錄時回傳空字串並以 Toast 提醒「尚無交易紀錄可覆盤」；內建 6 大自營教練覆盤章節、3 張診斷圖表規格與跨 AI（Claude Artifacts / Gemini Canvas / ChatGPT / 純文字）自動成檔協議。
   - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（新增 4 項測試，總計前端 **78 項**＋後端 **53 項**全數通過）。
+- **v8.2**：**跨站張力照妖鏡（錯殺初醒 × 高檔撕裂，純前端零後端與資料檔異動、零新增 `localStorage` 鍵、維持單排 6 分頁與 12 欄鎖定）**：
+  - **① 純函式引擎 `calcCrossSiteTension(s, fundRec, isBearRegime)`**：直接複用 `data/stocks.json`、`fundamental_api.json`（5 欄 `[vm, vp, rm, ry, fl]`）與 `market_pulse_api.json` 體制狀態；ETF 或缺 `fundRec` 時優雅降級不誤擋。
+    - `bullWake`（💎 錯殺初醒）：真業績（`verdict === 1`、`ry >= 15`）＋便宜區（`vp <= 30`）＋零硬地雷且非隔日沖主導＋位置限制（`RS 45~84`、`distMa20Pct` `[-2, 12]` 或站上 `20MA`）＋至少 1 項剛點火訊號（MACD 綠轉紅／量增站上 20MA／低波動收斂創高／純波段外資站上月線）。
+    - `bearCrack`（⚡ 高檔撕裂）：盤面強勢（創 20 日高／漲停／漲幅 `>=5%`／`RS >= 85`，空頭體制降至 `80`）**且**底層結構裂縫 `>= 2` 項（隔日沖主導／紅燈 bitmask／空氣局或高檔鈍化／現增撥券／自結轉虧／深度塞貨／高估值 `vp >= 75` 伴隨流通 CB 輔助證據；單獨 CB 絕不誤觸）。
+  - **② `#fourDimGateBar` 張力膠囊與詳情抽屜／智慧單提示**：在既有四維閘門列分隔線後新增 `💎 錯殺初醒` 與 `⚡ 高檔撕裂` 一鍵切換膠囊（含即時命中檔數與 `aria-pressed`）；`renderDetailAdvStrip()` 動態顯示 `#dTensionBullStrip`／`#dTensionBearStrip`（未命中完全不佔位）；明日開盤智慧單卡片若命中 `bearCrack` 自動加註 `⚡ 高檔撕裂（點詳情檢視）`。
+  - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（新增 6 項測試，總計前端 **84 項**＋後端 **53 項**全數通過）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 

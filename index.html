@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v8.1｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <title>台股智選 TW-Screener v8.2｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="color-scheme" content="light dark" />
   <meta id="themeColorMeta" name="theme-color" content="#090A0D" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -383,7 +383,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.1</h1>
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.2</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ql-btn">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -2837,7 +2837,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v8.1・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v8.2・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -3428,7 +3428,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '8.1',
+        version: '8.2',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -3897,6 +3897,8 @@
       { value: 'pulse_top3_subtheme', group: '四維外部閘門（動能／基本面）', label: '🌊 動能站 Top 3 次題材（主流題材聯集）', shortLabel: '🌊 動能Top3題材', extApi: 'pulse' },
       { value: 'fund_real_earnings', group: '四維外部閘門（動能／基本面）', label: '🔥 真業績助攻（基本面站真業績判定）', shortLabel: '🔥 真業績助攻', extApi: 'fund' },
       { value: 'fund_no_redflag', group: '四維外部閘門（動能／基本面）', label: '🛡️ 排除基本面紅燈（財報紅燈／現增／自結雷／塞貨）', shortLabel: '🛡️ 排除基本面紅燈', extApi: 'fund' },
+      { value: 'tension_bull_wake', group: '四維外部閘門（動能／基本面）', label: '💎 跨站正向張力：錯殺初醒（便宜強成長＋剛點火）', shortLabel: '💎 錯殺初醒', extApi: 'fund' },
+      { value: 'tension_bear_crack', group: '四維外部閘門（動能／基本面）', label: '⚡ 跨站負向張力：高檔撕裂（強勢盤面＋多重裂縫）', shortLabel: '⚡ 高檔撕裂', extApi: 'fund' },
       { value: 'rs_leader', group: '均線／動能型態', label: '強勢領漲股（RS ≥ 85）', shortLabel: 'RS≥85' },
       { value: 'above_ma5', group: '均線／動能型態', label: '站上 5 日線', shortLabel: '站上5MA' },
       { value: 'above_ma20', group: '均線／動能型態', label: '站上 20 日線（月線）', shortLabel: '站上20MA' },
@@ -3955,6 +3957,119 @@
         || (opMargin == null && Boolean(fundEntry) && (((Number(fundEntry.rm) || 0) & 2) === 0));
 
       return Boolean(revOk && ttmProfitOk && opOk);
+    }
+
+
+    // v8.2: Cross-site tension detector (zero DOM/localStorage)
+    function calcCrossSiteTension(s, fundRec, isBearRegime = false) {
+      const empty = { bullWake: false, bearCrack: false, bullReasons: [], bearReasons: [], crackCount: 0 };
+      if (!s || isEtf(s) || !fundRec || typeof fundRec !== 'object') return empty;
+
+      const num = (v) => {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const vm = num(fundRec.vm);
+      const verdict = fundRec.verdict != null ? num(fundRec.verdict) : (vm != null ? Math.floor(vm / 10) : null);
+      const vp = num(fundRec.vp);
+      const rm = Number(fundRec.rm) || 0;
+      const ry = num(fundRec.ry);
+      const fl = Number(fundRec.fl) || 0;
+      const db = fundRec.db != null ? Number(fundRec.db) : (fl & 3);
+      const hasCb = Boolean(fundRec.hasCb || (fl & 4));
+      const hasSpo = Boolean(fundRec.hasSpo || (fl & 8));
+      const seps = fundRec.seps != null ? Number(fundRec.seps) : ((fl >> 4) & 3);
+      const seas = fundRec.seas != null ? Number(fundRec.seas) : ((fl >> 6) & 3);
+
+      const purity = calcVipPurity(s, 0);
+      const rs = num(s.rsRating);
+      const distMa20 = num(s.distMa20Pct);
+      const close = num(s.close);
+      const ma20 = num(s.ma20);
+      const volRatio = num(s.volRatio);
+      const changePct = num(s.changePct) ?? 0;
+      const bbWidthPct = num(s.bbWidthPct);
+
+      // Positive tension: bullWake (underpriced strong growth + zero hard mines + early ignition)
+      const bullReasons = [];
+      const fundLeadOk = verdict === 1 && ry !== null && ry >= 15;
+      const cheapOk = vp !== null && vp <= 30;
+      const cleanOk = rm === 0 && !hasSpo && seps !== 3 && db !== 3 && !purity.isDayTradeHeavy;
+      const posOk = rs !== null && rs >= 45 && rs <= 84
+        && (distMa20 !== null ? (distMa20 >= -2 && distMa20 <= 12) : (close !== null && ma20 !== null && ma20 > 0 && close >= ma20));
+
+      const ignitions = [];
+      if (s.macdPrevOsc != null && s.macdOsc != null && Number(s.macdPrevOsc) <= 0 && Number(s.macdOsc) > 0) {
+        ignitions.push('MACD 綠轉紅金叉');
+      }
+      if (ma20 !== null && ma20 > 0 && close !== null && close >= ma20 && volRatio !== null && volRatio >= 1.3 && changePct > 0) {
+        ignitions.push('量增站上 20MA');
+      }
+      if (bbWidthPct !== null && bbWidthPct <= 18 && s.isNewHigh20 === true) {
+        ignitions.push('低波動收斂突破');
+      }
+      if (purity.isPureSwingForeign && ma20 !== null && ma20 > 0 && close !== null && close >= ma20 && changePct >= 0) {
+        ignitions.push('純波段外資進駐站上月線');
+      }
+
+      const bullWake = Boolean(fundLeadOk && cheapOk && cleanOk && posOk && ignitions.length > 0);
+      if (bullWake) {
+        bullReasons.push(`真業績領先（3月均營收 YoY +${ry.toFixed(1)}%${seas === 1 ? '・淡季不淡' : ''}）`);
+        bullReasons.push(`4 年估值便宜區（位階 ${Math.round(vp)}%）`);
+        bullReasons.push('基本面零硬地雷且非隔日沖主導');
+        bullReasons.push(`剛點火（RS ${Math.round(rs)}）：${ignitions.join('、')}`);
+      }
+
+      // Negative tension: bearCrack (strong tape + >=2 structural cracks)
+      const rsThreshold = isBearRegime ? 80 : 85;
+      const condA = Boolean(
+        s.isNewHigh20 === true
+        || s.isLimitUp === true
+        || changePct >= 5
+        || (rs !== null && rs >= rsThreshold)
+      );
+
+      const bearReasons = [];
+      if (purity.isDayTradeHeavy) {
+        bearReasons.push('純 14 家隔日沖主導（佔比 ≥70%）');
+      }
+      if (rm > 0) {
+        const rmTags = [];
+        if (rm & 1) rmTags.push('現金流');
+        if (rm & 2) rmTags.push('本業純度');
+        if (rm & 4) rmTags.push('高設質');
+        if (rm & 8) rmTags.push('內部人賣股');
+        if (rm & 16) rmTags.push('財務壓力');
+        bearReasons.push(`基本面紅燈（${rmTags.length ? rmTags.join('／') : '多項警訊'}）`);
+      }
+      if (verdict === 5 || (verdict !== null && verdict >= 4 && vp !== null && vp >= 85)) {
+        bearReasons.push('純籌碼空氣局或高檔鈍化');
+      }
+      if (hasSpo) {
+        bearReasons.push('近 14 日現增撥券高危');
+      }
+      if (seps === 3) {
+        bearReasons.push('注意股自結轉虧／低於預期');
+      }
+      if (db === 3) {
+        bearReasons.push('深度財報存貨塞貨警報');
+      }
+      // Auxiliary evidence ONLY — never triggers bearCrack alone (requires crackCount >= 2)
+      if (hasCb && vp !== null && vp >= 75) {
+        bearReasons.push('高估值位階伴隨流通 CB 潛在套利壓');
+      }
+
+      const crackCount = bearReasons.length;
+      const bearCrack = Boolean(condA && crackCount >= 2);
+      return { bullWake, bearCrack, bullReasons, bearReasons, crackCount };
+    }
+
+    function isCurrentBearRegime() {
+      return Boolean(
+        (state.labScorecard && state.labScorecard.current_regime === 'bear')
+        || (state.pulseData && state.pulseData.bear_override === true)
+      );
     }
 
     function resolvePulseTop3SubthemeCodes(pulseData, groups) {
@@ -4124,6 +4239,14 @@
         if (!extReady) return true; // 外部基本面 API 未就緒時優雅放行不誤擋
         const d = lookupFundamentalDecoded(s.code, fundData);
         return !hasFundamentalHardMine(d);
+      }
+      if (cond === 'tension_bull_wake' || cond === 'tension_bear_crack') {
+        const extReady = Boolean(fundData && fundData.s && Object.keys(fundData.s).length > 0);
+        if (!extReady) return true; // 外部基本面 API 未就緒時優雅放行不誤擋
+        const d = lookupFundamentalDecoded(s.code, fundData);
+        const bearFlag = Boolean(isWrapped && ctx.isBearRegime);
+        const tRes = calcCrossSiteTension(s, d, bearFlag);
+        return cond === 'tension_bull_wake' ? tRes.bullWake : tRes.bearCrack;
       }
       if (cond === 'rs_leader') return isRsLeader(s, 85);
       if (cond === 'above_ma5') return Boolean(s.aboveMa5);
@@ -6385,6 +6508,11 @@
                             <span class="font-bold text-slate-800 dark:text-slate-100 group-hover:text-rose-500 truncate">${escHtml(c.name)}</span>
                             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 tabular-nums">RS ${c.rsRating}</span>
                             ${c.vipPure ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">純波段VIP</span>' : ''}
+                            ${(() => {
+                              const rawS = state.stocks.find((x) => x.code === c.code) || c;
+                              const tRes = calcCrossSiteTension(rawS, lookupFundamentalDecoded(c.code, state.fundData), Boolean(smartRes.isBearRegime || isCurrentBearRegime()));
+                              return tRes.bearCrack ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35">⚡ 高檔撕裂（點詳情檢視）</span>' : '';
+                            })()}
                           </div>
                           <div class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">${escHtml(c.sector)}・昨收 ${fmtTwTickPrice(lv.prevClose)} <span class="${colorClass(c.changePct)} font-bold">(${fmtSigned(c.changePct, 1)}%)</span>・${fmtNum(c.turnover, 1)}億</div>
                         </button>
@@ -6617,6 +6745,7 @@
           pulseData: state.pulseData,
           groups: BUILTIN_GROUPS,
           top3SubthemeInfo,
+          isBearRegime: isCurrentBearRegime(),
         });
       }).sort((a, b) => {
         const k = state.sortKey;
@@ -7417,13 +7546,49 @@
             title: '排除財報紅燈／現增撥券／自結轉虧／深度塞貨（保留一般流通 CB 不誤殺）；資料未就緒時自動放行',
           },
         ];
-        fourDimBar.innerHTML = `<span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-0.5 shrink-0">四維閘門：</span>` + gateDefs.map((g) => {
+        let bullWakeCnt = 0;
+        let bearCrackCnt = 0;
+        if (extFundReady) {
+          const bearNow = isCurrentBearRegime();
+          const baseRows = getBaseStocks();
+          for (let i = 0; i < baseRows.length; i += 1) {
+            const stItem = baseRows[i];
+            const fdItem = lookupFundamentalDecoded(stItem.code, state.fundData);
+            if (!fdItem) continue;
+            const tr = calcCrossSiteTension(stItem, fdItem, bearNow);
+            if (tr.bullWake) bullWakeCnt += 1;
+            if (tr.bearCrack) bearCrackCnt += 1;
+          }
+        }
+        const tensionDefs = [
+          {
+            key: 'ma5', val: 'tension_bull_wake', label: `💎 錯殺初醒`,
+            count: extFundReady ? bullWakeCnt : null,
+            on: f.ma5.includes('tension_bull_wake'), pending: extFundReady ? '' : '待同步',
+            onCls: 'bg-sky-600 text-white border-sky-600 shadow-xs',
+            title: '跨站正向張力：真業績強成長＋4年估值便宜區＋零硬地雷＋非隔日沖＋剛點火（RS 45~84）',
+          },
+          {
+            key: 'ma5', val: 'tension_bear_crack', label: `⚡ 高檔撕裂`,
+            count: extFundReady ? bearCrackCnt : null,
+            on: f.ma5.includes('tension_bear_crack'), pending: extFundReady ? '' : '待同步',
+            onCls: 'bg-rose-600 text-white border-rose-600 shadow-xs',
+            title: '跨站負向張力：盤面強勢吸睛＋底層 ≥2 項結構裂縫（隔日沖／紅燈／空氣局／現增／自結雷／塞貨／高估值CB）',
+          },
+        ];
+        const renderGateBtn = (g) => {
           const baseCls = g.on
             ? g.onCls
             : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700';
           const pendBadge = g.pending ? `<span class="text-[9px] opacity-75">(${escHtml(g.pending)})</span>` : '';
-          return `<button type="button" data-toggle-4d-key="${g.key}" data-toggle-4d-val="${g.val}" aria-pressed="${g.on ? 'true' : 'false'}" title="${escHtml(g.title)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all whitespace-nowrap ${baseCls}"><span>${escHtml(g.label)}</span>${pendBadge}</button>`;
-        }).join('');
+          const cntBadge = g.count != null ? `<span class="text-[10px] tabular-nums opacity-85">${g.count}</span>` : '';
+          return `<button type="button" data-toggle-4d-key="${g.key}" data-toggle-4d-val="${g.val}" aria-pressed="${g.on ? 'true' : 'false'}" title="${escHtml(g.title)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all whitespace-nowrap ${baseCls}"><span>${escHtml(g.label)}</span>${cntBadge}${pendBadge}</button>`;
+        };
+        const dividerHtml = '<span class="hidden sm:inline-block w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5 shrink-0" aria-hidden="true"></span>';
+        fourDimBar.innerHTML = `<span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-0.5 shrink-0">四維閘門：</span>`
+          + gateDefs.map(renderGateBtn).join('')
+          + dividerHtml
+          + tensionDefs.map(renderGateBtn).join('');
       }
 
       const pillsBar = document.getElementById('activeMultiPillsBar');
@@ -9878,6 +10043,18 @@
           <span>均線結構：<strong class="${s.maAlign === 'bull' ? 'tw-up' : s.maAlign === 'bear' ? 'tw-down' : 'text-slate-400'}">${s.maAlign === 'bull' ? '多頭排列' : s.maAlign === 'bear' ? '空頭排列' : '糾結震盪'}</strong></span>
         </div>
         ${buildFundamentalsStripHtml(s)}
+        ${(() => {
+          const fd = lookupFundamentalDecoded(s.code, state.fundData);
+          const tRes = calcCrossSiteTension(s, fd, isCurrentBearRegime());
+          let out = '';
+          if (tRes.bullWake) {
+            out += `<div id="dTensionBullStrip" class="col-span-2 sm:col-span-4 rounded-xl border border-sky-400/40 dark:border-sky-500/35 bg-sky-50/70 dark:bg-sky-950/25 px-3 py-2 text-[11px] text-sky-900 dark:text-sky-200 space-y-0.5"><div class="font-semibold">💎 跨站正向張力・錯殺初醒</div><ul class="list-disc list-inside text-[10px] leading-relaxed opacity-90">${tRes.bullReasons.map((r) => `<li>${escHtml(r)}</li>`).join('')}</ul></div>`;
+          }
+          if (tRes.bearCrack) {
+            out += `<div id="dTensionBearStrip" class="col-span-2 sm:col-span-4 rounded-xl border border-rose-400/45 dark:border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/25 px-3 py-2 text-[11px] text-rose-900 dark:text-rose-200 space-y-0.5"><div class="font-semibold">⚡ 跨站負向張力・高檔撕裂警戒（${tRes.crackCount} 項裂縫）</div><ul class="list-disc list-inside text-[10px] leading-relaxed opacity-90">${tRes.bearReasons.map((r) => `<li>${escHtml(r)}</li>`).join('')}</ul></div>`;
+          }
+          return out;
+        })()}
       `;
     }
 
