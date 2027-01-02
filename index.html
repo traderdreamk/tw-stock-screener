@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="googlebot" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="no-referrer" />
-  <title>台股智選 TW-Screener v8.2｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
+  <title>台股智選 TW-Screener v8.2.1｜首頁自營戰情室 × 明日智慧單價位 × 四站生態鏈</title>
   <meta name="color-scheme" content="light dark" />
   <meta id="themeColorMeta" name="theme-color" content="#090A0D" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -369,8 +369,13 @@
              class="px-2.5 py-1 rounded-md border border-transparent hover:border-slate-300/70 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition shrink-0">
             📊 白話基本面
           </a>
+          <a href="https://traderdreamk.github.io/tw-industry-atlas/"
+             target="_blank" rel="noopener noreferrer"
+             class="px-2.5 py-1 rounded-md border border-transparent hover:border-slate-300/70 dark:hover:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 font-medium transition shrink-0">
+            🗺️ 產業圖譜
+          </a>
         </nav>
-        <span class="hidden md:inline-flex items-center text-[10px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">台股四站生態鏈 · 免費公開資料</span>
+        <span class="hidden md:inline-flex items-center text-[10px] text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">台股五站生態鏈 · 免費公開資料</span>
       </div>
     </div>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -383,7 +388,7 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.2</h1>
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">台股智選 v8.2.1</h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium ql-btn">動能 × VIP分點</span>
           </div>
           <p id="dataStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">示範行情模式・部署後自動讀取每日盤後行情與 VIP 分點買賣超</p>
@@ -2837,7 +2842,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <footer class="border-t border-slate-200/70 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    台股智選 TW-Screener v8.2・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
+    台股智選 TW-Screener v8.2.1・資料源：TWSE / TPEx / 期交所 TAIFEX（含十大特定法人期貨）、季財報 EPS／三率（TWSE/TPEx OpenAPI）、MOPS 每日重訊、美股盤後行情、財經公開 RSS、集保大戶、全市場當沖與借券（TWT93U／TPEx）、嘉實 eBrokerDJ VIP分點 &amp; 唯讀四站生態鏈（tw-backtest-lab／tw-macro-pulse／tw-fundamental-lab）・圖表由 TradingView Lightweight Charts 驅動・僅供個人研究參考
   </footer>
 
   <script>
@@ -3428,7 +3433,7 @@
       return {
         app: 'tw-stock-screener',
         schema: 'tw_backup_v1',
-        version: '8.2',
+        version: '8.2.1',
         exportedAt: new Date().toISOString(),
         data: {
           tw_v25_watchlist: Array.isArray(st.watchlist) ? [...st.watchlist] : [],
@@ -7324,7 +7329,8 @@
       const encCode = encodeURIComponent(s.code);
       const encMkt = encodeURIComponent(s.market || 'TWSE');
       const fundLinkHtml = !isEtf(s)
-        ? `<a href="${safeHttpUrl(`${FUND_SITE_URL}?code=${encCode}`)}" target="_blank" rel="noopener noreferrer" class="col-span-2 flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-500/35 transition-colors"><span>📊 白話基本面 30 秒體檢</span><span class="text-indigo-600 dark:text-indigo-300">↗</span></a>`
+        ? `<a href="${safeHttpUrl(`${FUND_SITE_URL}?code=${encCode}`)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-500/35 transition-colors"><span>📊 白話基本面 30 秒體檢</span><span class="text-indigo-600 dark:text-indigo-300">↗</span></a>`
+          + `<a href="${safeHttpUrl(`https://traderdreamk.github.io/tw-industry-atlas/?tab=stock&stock=${encCode}`)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"><span>🗺️ 產業上下游</span><span class="text-slate-500 dark:text-slate-400">↗</span></a>`
         : '';
       document.getElementById('dBrokerLinks').innerHTML = fundLinkHtml + [
         ['玩股網・主力券商進出', `https://www.wantgoo.com/stock/${encCode}/major-investors/main-trend`],
@@ -12268,8 +12274,10 @@
         '2. ② 各策略勝率 × 期望值雙軸對比圖',
         '3. ③ 單筆報酬分佈直方圖（看右尾大賺 vs 左尾大賠）',
         '',
-        '## 七、跨 AI 自動成檔協議',
-        '- 若你在 Claude Artifacts 或 Gemini Canvas：請直接產出「單檔 Quiet Luxury 淺色可印 PDF HTML 報告」，內嵌 Chart.js 或 SVG 上述 3 張圖表與列印按鈕。',
+        '## 七、跨 AI 自動成檔與 PDF 沙盒防呆協議',
+        '- 若你在 Claude Artifacts 或 Gemini Canvas：請直接產出「單檔 Quiet Luxury 淺色紙本可印 PDF HTML 報告」（預設白底黑字＋深淺主題切換鈕）。',
+        '- 圖表強制使用「原生高解析度內嵌 `<svg>`」繪製上述 3 張診斷圖表（禁止依賴外部 Chart.js CDN 或 `<canvas>`，防止手機列印 PDF 空白）。',
+        '- 列印按鈕須偵測是否處於受限 `iframe` 沙盒（例如 `window.self !== window.top`）：若受限或無法列印，改於頁內顯示友善提示引導複製 HTML 貼至 https://traderdreamk.github.io/tw-fundamental-lab/report-pdf.html 轉存 PDF。',
         '- 若你在 ChatGPT：請用 Python（matplotlib）繪製上述 3 張圖表並連同報告打包成可下載檔案。',
         '- 若你在純文字環境：請輸出完整 Markdown 覆盤報告，並附上一段可雙擊開啟的單檔 HTML 程式碼。'
       ];

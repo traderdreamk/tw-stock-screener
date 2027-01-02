@@ -702,12 +702,12 @@ test('index.html adheres to AGENTS.md red lines (12 keys + tw_v75_alerts, no ale
   const dupFns = [...counts.entries()].filter(([, c]) => c > 1).map(([n]) => n);
   assert.deepEqual(dupFns, [], `Duplicate top-level functions detected in index.html: ${dupFns.join(', ')}`);
 
-  // Version v8.2 synced in title, h1, footer
-  assert.ok(/<title>[^<]*v8\.2[^<]*<\/title>/.test(HTML), 'Missing v8.2 in <title>');
+  // Version v8.2.1 synced in title, h1, footer
+  assert.ok(/<title>[^<]*v8\.2\.1[^<]*<\/title>/.test(HTML), 'Missing v8.2.1 in <title>');
   assert.equal(/<title>[^<]*雙站實驗室 v5\.2[^<]*<\/title>/.test(HTML), false, 'Hardcoded 雙站實驗室 v5.2 should be removed from <title>');
   assert.ok(/<title>[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected 四站生態鏈 in <title>');
-  assert.ok(/<h1[\s\S]*?v8\.2[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.2 in <h1>');
-  assert.ok(/<footer[\s\S]*v8\.2[\s\S]*<\/footer>/.test(HTML), 'Missing v8.2 in <footer>');
+  assert.ok(/<h1[\s\S]*?v8\.2\.1[\s\S]*?<\/h1>/.test(HTML), 'Missing v8.2.1 in <h1>');
+  assert.ok(/<footer[\s\S]*v8\.2\.1[\s\S]*<\/footer>/.test(HTML), 'Missing v8.2.1 in <footer>');
 
   // v7.9.1 dividend outlier guard toggle defaults ON
   assert.ok(/<button[^>]*id="sdExcludeOutlierBtn"[^>]*aria-pressed="true"/.test(HTML), 'Expected #sdExcludeOutlierBtn to default to aria-pressed="true"');
@@ -1114,7 +1114,7 @@ test('v7.8 legacy string tw_v45_custom_presets normalize cleanly across preset l
   assert.equal(applied.customPresets[2].filters.minRs, '85');
 
   const bPayload = fn.buildFullBackupPayload({ customPresets: norm }, true);
-  assert.equal(bPayload.version, '8.2');
+  assert.equal(bPayload.version, '8.2.1');
 });
 
 test('v7.8 resolveLabStrategyForFilter supports multi-select arrays, minRs>=85, inst_sync, and legacy strings', () => {
@@ -1788,18 +1788,18 @@ test('v7.10 ecosystem switcher micro-bar, read-only Pulse API contract, zero Git
 });
 
 // ==================== v7.11 / v7.12 FOUR-SITE ECOSYSTEM & FUNDAMENTAL LAB TESTS ====================
-test('v7.11/v8.2 ecoSwitcherBar upgrades to 4-site ecosystem bar, title/footer bumped to v8.2, and FUND_API_URL wired safely', () => {
-  assert.ok(/<title>[^<]*v8\.2[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.2 四站生態鏈 in <title>');
-  assert.ok(/<h1[^>]*>台股智選 v8\.2<\/h1>/.test(HTML), 'Expected 台股智選 v8.2 in <h1>');
+test('v7.11/v8.2.1 ecoSwitcherBar upgrades to 5-site ecosystem bar, title/footer bumped to v8.2.1, and FUND_API_URL wired safely', () => {
+  assert.ok(/<title>[^<]*v8\.2\.1[^<]*四站生態鏈[^<]*<\/title>/.test(HTML), 'Expected v8.2.1 四站生態鏈 in <title>');
+  assert.ok(/<h1[^>]*>台股智選 v8\.2\.1<\/h1>/.test(HTML), 'Expected 台股智選 v8.2.1 in <h1>');
   const footerMatch = HTML.match(/<footer[\s\S]*?<\/footer>/);
-  assert.ok(footerMatch && footerMatch[0].includes('v8.2') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.2 four-site footer');
+  assert.ok(footerMatch && footerMatch[0].includes('v8.2.1') && footerMatch[0].includes('唯讀四站生態鏈') && footerMatch[0].includes('tw-fundamental-lab'), 'Expected v8.2.1 footer');
 
   const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
   assert.ok(ecoMatch, 'Expected #ecoSwitcherBar directly inside <header>');
   const ecoHtml = ecoMatch[1];
   assert.ok(/href="https:\/\/traderdreamk\.github\.io\/tw-fundamental-lab\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/.test(ecoHtml), 'Missing safe link to tw-fundamental-lab');
   assert.ok(ecoHtml.includes('📊 白話基本面'), 'Expected 📊 白話基本面 button label');
-  assert.ok(ecoHtml.includes('台股四站生態鏈 · 免費公開資料'), 'Expected 4-site caption');
+  assert.ok(ecoHtml.includes('台股五站生態鏈 · 免費公開資料'), 'Expected 5-site caption');
 
   assert.equal(fn.FUND_API_URL, 'https://raw.githubusercontent.com/traderdreamk/tw-fundamental-lab/main/data/api/fundamental_api.json');
   assert.equal(fn.FUND_SITE_URL, 'https://traderdreamk.github.io/tw-fundamental-lab/');
@@ -2643,7 +2643,7 @@ test('v7.13 buildPulseSummaryHtml renders position_guide traffic-light strip and
 
 test('v7.13 manifest sync and red-line invariants (6 tabs, 12 cols, 12+1 keys, zero onclick/dialogs)', () => {
   const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.json'), 'utf-8'));
-  assert.ok(manifest.name.includes('v8.2'), `Expected v8.2 in manifest.json name, got ${manifest.name}`);
+  assert.ok(manifest.name.includes('v8.2.1'), `Expected v8.2.1 in manifest.json name, got ${manifest.name}`);
   assert.equal((HTML.match(/class="nav-tab\s/g) || []).length, 6);
   const scrHead = HTML.match(/<section id="view-screener"[\s\S]*?<thead>([\s\S]*?)<\/thead>/);
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
@@ -3007,6 +3007,37 @@ test('v8.2 tension DOM hooks, filter options, and red-line invariants', () => {
   assert.equal((scrHead[1].match(/<th\b/g) || []).length, 12);
   assert.equal(fn.FULL_BACKUP_CORE_KEYS.length, 12);
   assert.equal(/\bonclick\s*=/i.test(HTML), false);
+  assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
+});
+
+// ==================== 24. v8.2.1 FIVE-SITE BAR, INDUSTRY ATLAS & PDF SANDBOX ====================
+test('v8.2.1 ecoSwitcherBar includes 5th research site tw-industry-atlas with safe link attrs', () => {
+  const ecoMatch = HTML.match(/<header[\s\S]*?(<div id="ecoSwitcherBar"[\s\S]*?<\/div>\s*<\/div>)[\s\S]*?<nav class="hidden md:flex/);
+  assert.ok(ecoMatch, 'Expected #ecoSwitcherBar inside <header>');
+  const ecoHtml = ecoMatch[1];
+  assert.ok(ecoHtml.includes('🗺️ 產業圖譜'), 'Expected 🗺️ 產業圖譜 label');
+  assert.ok(/href="https:\/\/traderdreamk\.github\.io\/tw-industry-atlas\/"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/.test(ecoHtml), 'Missing safe link to tw-industry-atlas');
+  assert.ok(ecoHtml.includes('台股五站生態鏈 · 免費公開資料'), 'Expected 5-site caption');
+});
+
+test('v8.2.1 openDetail cross-site links include safe tw-industry-atlas upstream/downstream button', () => {
+  assert.ok(SCRIPT_SRC.includes('https://traderdreamk.github.io/tw-industry-atlas/?tab=stock&stock=${encCode}'), 'Missing tw-industry-atlas stock deep-link');
+  assert.ok(SCRIPT_SRC.includes('🗺️ 產業上下游'), 'Missing 🗺️ 產業上下游 button label');
+});
+
+test('v8.2.1 buildTradingCoachPrompt enforces SVG-only light paper PDF sandbox guardrails', () => {
+  const coachCode = extractDecl(SCRIPT_SRC, 'function', 'buildTradingCoachPrompt');
+  const ctx = {};
+  vm.runInNewContext(`${coachCode}; this.build = buildTradingCoachPrompt;`, ctx);
+  const prompt = ctx.build([{ date: '2027-01-04', code: '2355', name: '敬鵬', strat: '首根漲停', roi: 4.5, isClosed: true, memo: '跨年檢視' }], {}, { source: 'journal', hideMoney: true });
+  for (const needle of [
+    '預設白底黑字＋深淺主題切換鈕',
+    '原生高解析度內嵌 `<svg>`',
+    'iframe',
+    'https://traderdreamk.github.io/tw-fundamental-lab/report-pdf.html',
+  ]) {
+    assert.ok(prompt.includes(needle), `Missing PDF guardrail clause: ${needle}`);
+  }
   assert.equal(/\b(?:alert|confirm|prompt)\s*\(/i.test(SCRIPT_SRC), false);
 });
 

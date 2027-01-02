@@ -1437,5 +1437,58 @@ class TestV714MacdKdAndNewHigh(unittest.TestCase):
                 self.assertIsNotNone(brk_row[0][key])
 
 
+class TestV821CrossYear2027(unittest.TestCase):
+    """v8.2.1: 2026→2027（民國 115→116）跨年邊界單元測試"""
+
+    def test_roc_116_jan_04_date_parsers(self):
+        self.assertEqual(ft.parse_tw_date_iso("116/01/04"), "2027-01-04")
+        self.assertEqual(ft.parse_tw_date_iso("1160104"), "2027-01-04")
+        self.assertEqual(ft.parse_tw_date_iso("116年1月4日"), "2027-01-04")
+        self.assertEqual(ft.roc_to_iso("1160104"), "2027-01-04")
+        self.assertEqual(ft._roc_or_ymd_to_iso("116/01/04"), "2027-01-04")
+        self.assertEqual(ft._parse_fin_period("115", "4"), ("2026-Q4", "2026 Q1\u2013Q4 累計"))
+        self.assertEqual(ft._parse_fin_period("116", "1"), ("2027-Q1", "2027 Q1"))
+
+    def test_2027_all_18_holidays_and_trading_day_step(self):
+        h2027 = sorted(d for d in ft.TW_MARKET_HOLIDAYS if d.startswith("2027-"))
+        self.assertEqual(len(h2027), 18)
+        self.assertIn("2027-01-01", ft.TW_MARKET_HOLIDAYS)
+        self.assertNotIn("2027-01-04", ft.TW_MARKET_HOLIDAYS)
+        # 2027-01-04 (週一) 前一交易日應略過週末與元旦回到 2026-12-31
+        self.assertEqual(ft.prev_weekday_iso("2027-01-04"), "2026-12-31")
+        # 2027-02-11 (開紅盤) 前一交易日應略過春節與結算日回到 2027-02-01 (封關)
+        self.assertEqual(ft.prev_weekday_iso("2027-02-11"), "2027-02-01")
+        self.assertEqual(ft.next_weekday_dt(datetime(2027, 1, 1)).strftime("%Y-%m-%d"), "2027-01-04")
+
+    def test_fetch_monthly_revenue_parses_roc_11512_and_11601(self):
+        fake_twse = [
+            {"公司代號": "2330", "資料年月": "11512", "營業收入-上月比較增減(%)": "2.5", "營業收入-去年同月增減(%)": "30.1", "累計營業收入-前期比較增減(%)": "28.4", "營業收入-當月營收": "280000000"},
+        ]
+        fake_tpex = [
+            {"SecuritiesCompanyCode": "4979", "資料年月": "11601", "營業收入-上月比較增減(%)": "1.2", "營業收入-去年同月增減(%)": "18.5", "累計營業收入-前期比較增減(%)": "18.5", "營業收入-當月營收": "350000"},
+        ]
+        def fake_get(url, **kwargs):
+            return fake_twse if "t187ap05_L" in url else fake_tpex
+        with mock.patch.object(ft, "safe_get_json", side_effect=fake_get):
+            rev = ft.fetch_monthly_revenue()
+        self.assertEqual(rev["2330"]["revYm"], "2026-12")
+        self.assertEqual(rev["4979"]["revYm"], "2027-01")
+
+    def test_etf_dividend_annualization_cross_year_2026_to_2027(self):
+        raw_by_date = {
+            "2026-01-16": {"exDate": "2026-01-16", "payDate": "2026-02-11", "div": 0.5},
+            "2026-04-16": {"exDate": "2026-04-16", "payDate": "2026-05-12", "div": 0.5},
+            "2026-07-16": {"exDate": "2026-07-16", "payDate": "2026-08-11", "div": 0.5},
+            "2026-10-16": {"exDate": "2026-10-16", "payDate": "2026-11-11", "div": 0.5},
+            "2027-01-15": {"exDate": "2027-01-15", "payDate": "2027-02-15", "div": 0.55},
+        }
+        res = ft.build_etf_dividend_fields("0056", "元大高股息", 40.0, 4.0, "2027-01-04", raw_by_date)
+        self.assertEqual(res["etfFreq"], "季配")
+        self.assertEqual(res["etfDivCount1Y"], 4)
+        self.assertEqual(res["etfNextExDate"], "2027-01-15")
+        self.assertEqual(res["etfNextLastBuy"], "2027-01-14")
+        self.assertAlmostEqual(res["yield"], 5.0, places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

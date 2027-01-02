@@ -1,6 +1,6 @@
 # 台股智選 TW-Screener — 專案記憶與交接文件 (`PROJECT_MEMORY.md`)
 
-> **最後更新**：2027-01-01（目前上線版本：**v8.2**）  
+> **最後更新**：2027-01-02（目前上線版本：**v8.2.1**）  
 > **定位**：100% 免費（`$0/月`）、全自動更新的台股盤後選股、籌碼分點與長線存股個人研究工具（純靜態前端 + GitHub Actions 定時排程 + 每日稀缺資料壓縮冷備份）。  
 > **給未來新對話視窗／協作 AI 的用途**：換新視窗或長對話壓縮後，先讀完此檔即可完整掌握設計原則、不可更動的本機存檔鍵名、排程結構、每日冷備份 `data/archive/` 格式、`data_quality` 品質中樞與歷史踩坑紀錄，避免誤刪功能或重犯舊錯。*(本檔隨每次改版同步更新，不含任何帳號密碼、API 金鑰或個人持股隱私。)*
 
@@ -232,6 +232,11 @@
     - `bearCrack`（⚡ 高檔撕裂）：盤面強勢（創 20 日高／漲停／漲幅 `>=5%`／`RS >= 85`，空頭體制降至 `80`）**且**底層結構裂縫 `>= 2` 項（隔日沖主導／紅燈 bitmask／空氣局或高檔鈍化／現增撥券／自結轉虧／深度塞貨／高估值 `vp >= 75` 伴隨流通 CB 輔助證據；單獨 CB 絕不誤觸）。
   - **② `#fourDimGateBar` 張力膠囊與詳情抽屜／智慧單提示**：在既有四維閘門列分隔線後新增 `💎 錯殺初醒` 與 `⚡ 高檔撕裂` 一鍵切換膠囊（含即時命中檔數與 `aria-pressed`）；`renderDetailAdvStrip()` 動態顯示 `#dTensionBullStrip`／`#dTensionBearStrip`（未命中完全不佔位）；明日開盤智慧單卡片若命中 `bearCrack` 自動加註 `⚡ 高檔撕裂（點詳情檢視）`。
   - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（新增 6 項測試，總計前端 **84 項**＋後端 **53 項**全數通過）。
+- **v8.2.1**：**2027 跨年邊界稽核防雷 ＋ 5 座研究站統一導覽列 ＋ AI 教練報告 PDF 沙盒防呆（零 `data/` 異動、零新增 `localStorage` 鍵、維持單排 6 分頁與 12 欄鎖定）**：
+  - **① 2026→2027（民國 115→116）深度稽核與測試**：逐項檢核 `parse_tw_date_iso`、`roc_to_iso`、`_roc_or_ymd_to_iso`、`_parse_fin_period`、`fetch_monthly_revenue`（`11512`→`2026-12`／`11601`→`2027-01`）、2027 全 18 日 `TW_MARKET_HOLIDAYS`、`build_etf_dividend_fields` 跨年年化與 `calcCrossSiteTension` 邊界值，**未查出跨年程式暗病**；於 `tests/test_fetch_twse.py` 補上 4 項 2027/民國 116 跨年單元測試（後端總數 **57 項**）。
+  - **② 5 座研究站統一導覽列與產業圖譜直連**：於頂部 `#ecoSwitcherBar` 新增第 5 顆研究站連結 `🗺️ 產業圖譜`（`https://traderdreamk.github.io/tw-industry-atlas/`）；於個股詳情抽屜 `openDetail(code)` 跨站連結區新增 `🗺️ 產業上下游`（`?tab=stock&stock=${code}`，帶 `target="_blank" rel="noopener noreferrer"`）。
+  - **③ AI 交易教練報告 PDF 沙盒防呆標準**：更新 `buildTradingCoachPrompt()` HTML 報告規範為預設 Quiet Luxury 淺色紙本（白底黑字＋深淺切換鈕）、強制原生高解析度內嵌 `<svg>` 圖表（防手機列印 PDF 空白），並要求列印按鈕偵測受限 `iframe` 沙盒、受限時於頁內引導複製 HTML 貼至 `https://traderdreamk.github.io/tw-fundamental-lab/report-pdf.html` 轉存 PDF。
+  - 同步更新 `manifest.json`、`AGENTS.md` 與 `tests/test_frontend.mjs`（新增 3 項測試，前端總數 **87 項**）。
 
 ## 8. 未來候選擴充方向（尚未實作）
 
